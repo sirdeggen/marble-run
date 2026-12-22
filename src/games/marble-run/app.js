@@ -110,6 +110,10 @@ export function mountApp(root, { audio, onHome }) {
         G.gen += 1;
         G.timers = [];
         G.scene?.destroy?.();
+        // nothing of the old scene may stay on the pieces layer
+        const pc = stage.ctx.pieces;
+        pc.setTransform(1, 0, 0, 1, 0, 0);
+        pc.clearRect(0, 0, stage.pieces.width, stage.pieces.height);
         stage.ui.replaceChildren();
         stage.input.replaceChildren();
         stage.input.onpointerdown = null;
