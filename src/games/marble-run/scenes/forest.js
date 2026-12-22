@@ -97,18 +97,25 @@ export function paintForest(ctx, W, H, G, o) {
   if (dryness > 0.2) { ctx.save(); ctx.globalAlpha = dryness; ctx.strokeStyle = 'rgba(25,14,8,.55)'; ctx.lineWidth = 1.5; const r = rng(7); for (let i = 0; i < 90 * dryness; i += 1) { let x = r() * W; let y = gy + 20 + r() * (H - gy - 20); ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 4; k += 1) { x += (r() - 0.5) * 44; y += (r() - 0.2) * 20; ctx.lineTo(x, y); } ctx.stroke(); } ctx.restore(); }
   // the trickle across the bottom right
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(190,245,245,.35)'; ctx.lineWidth = 6 * S; ctx.beginPath(); ctx.moveTo(W * 0.55, H); ctx.bezierCurveTo(W * 0.7, H * 0.92, W * 0.85, H * 0.9, W, H * 0.84); ctx.stroke(); ctx.restore();
-  // hollows: a dry patch of cracked earth with a small dark seed (no number, no lock)
+  // hollows: a patch of dry, cracked earth with a small dark seed in it (no number, no lock)
   for (const id of SPECIES_IDS) {
     if (woken.has(id) || id === 'great-kapok') continue;
     const f = footOf(G, id);
     ctx.save(); ctx.translate(f.x, f.y);
-    const gr = ctx.createRadialGradient(0, -2 * S, 0, 0, 0, 24 * S);
-    gr.addColorStop(0, '#9A7A52'); gr.addColorStop(1, 'rgba(110,80,50,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, 26 * S, 9 * S, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(40,24,12,.6)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
-    for (let k = 0; k < 5; k += 1) { const a = (k / 5) * TAU + 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 6 * S, Math.sin(a) * 2.5 * S); ctx.lineTo(Math.cos(a) * 20 * S, Math.sin(a) * 7 * S); ctx.stroke(); }
-    ctx.fillStyle = '#2B1C12'; ctx.beginPath(); ctx.ellipse(0, -1 * S, 5 * S, 3.2 * S, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-1.5 * S, -2 * S, 1.8 * S, 0.8 * S, 0, 0, TAU); ctx.fill();
+    const R = 34 * S;
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    gr.addColorStop(0, '#C9A877'); gr.addColorStop(0.7, '#A8855A'); gr.addColorStop(1, 'rgba(120,90,60,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, R, R * 0.36, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,36,18,.55)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const cr = rng(Math.round(f.x * 7 + f.y));
+    for (let k = 0; k < 7; k += 1) {
+      let x = (cr() - 0.5) * R * 1.4; let y = (cr() - 0.5) * R * 0.4;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let j = 0; j < 3; j += 1) { x += (cr() - 0.5) * 12 * S; y += (cr() - 0.5) * 5 * S; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#2B1C12'; ctx.beginPath(); ctx.ellipse(0, -1 * S, 5.5 * S, 3.4 * S, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(-1.8 * S, -2.2 * S, 2 * S, 0.9 * S, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
   finish(ctx, W, H, hr);
