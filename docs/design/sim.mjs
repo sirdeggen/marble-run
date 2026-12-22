@@ -98,10 +98,12 @@ function wheelSegs(w) {
 }
 
 /**
- * Run one release. puzzle.source = {x,y,drops,gap}; spawn jitter {dx,vx}.
- * Returns { events, won, t, drops }. Events: {t,type,...}.
+ * Start a release. puzzle.sources = [{x,y,drops,gap,delay,mass}]; spawn jitter {dx,vx}.
+ * The returned state is advanced with step(); run() below is just a loop over step().
+ * (The game draws from this state every frame: world.seesaws and world.wheels hold the
+ * angles, drops holds every live drop, events grows as things happen.)
  */
-export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = false, stopOnWin = true } = {}) {
+export function create(puzzle, placed, { dx = 0, vx = 0, trace = false } = {}) {
   const world = build(puzzle, placed);
   const sources = (puzzle.sources || [puzzle.source]).map((s) => ({ gap: 1.0, delay: 0, ...s, emitted: 0, nextAt: s.delay || 0 }));
   const targets = (puzzle.targets || []).map((t) => ({ ...t, need: t.need ?? 1, vmax: t.vmax ?? DRINK_V, drunk: 0 }));
@@ -117,153 +119,177 @@ export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = fals
     drops.push({ id: nextId, m, r, x: ex, y: ey, vx: 0, vy: 0, rest: 0, on: null, dead: false, bead: true, x0: ex });
     nextId += 1;
   }
-  const events = [];
-  const frames = [];
-  let t = 0;
+  return { world, sources, targets, drops, nextId, events: [], frames: [], t: 0, i: 0, dx, vx, trace };
+}
+
+/** Advance one fixed step (1/120 s). */
+export function step(S) {
+  const { world, sources, targets, drops, events } = S;
+  const { dx, vx } = S;
+  const i = S.i;
+  const t = i * DT;
+  S.t = t;
+  for (const src of sources) {
+    if (src.emitted < src.drops && t >= src.nextAt) {
+      drops.push({ id: S.nextId, m: src.mass ?? 1, r: R1 * Math.cbrt(src.mass ?? 1), x: src.x + dx, y: src.y, vx, vy: 0.3, rest: 0, on: null, dead: false, from: src });
+      events.push({ t, type: 'fall', id: S.nextId });
+      S.nextId += 1;
+      src.emitted += 1;
+      src.nextAt = t + src.gap;
+    }
+  }
+  // moving parts: torque and drive
+  for (const ss of world.seesaws) {
+    let tau = ss.rest * SEESAW.ballast;
+    for (const d of drops) {
+      if (d.dead || d.on !== ss.id) continue;
+      const along = (d.x - ss.px) * Math.cos(ss.phi) + (d.y - ss.py) * Math.sin(ss.phi);
+      tau += d.m * along;
+    }
+    const goal = Math.abs(tau) < 0.02 ? Math.sign(ss.phi) * SEESAW.phi0 : Math.sign(tau) * SEESAW.phi0;
+    if (ss.goal !== undefined && goal !== ss.goal) events.push({ t, type: 'tip', id: ss.id });
+    ss.goal = goal;
+    const stp = SEESAW.flip * DT;
+    const prev = ss.phi;
+    if (Math.abs(goal - ss.phi) <= stp) ss.phi = goal;
+    else ss.phi += Math.sign(goal - ss.phi) * stp;
+    ss.omega = (ss.phi - prev) / DT;
+  }
+  for (const w of world.wheels) {
+    const loaded = drops.some((d) => !d.dead && d.on === w.id);
+    const goal = loaded ? w.dir * WHEEL.omega : 0;
+    const stp = WHEEL.ramp * DT * (loaded ? 1 : 0.8);
+    if (Math.abs(goal - w.w) <= stp) w.w = goal;
+    else w.w += Math.sign(goal - w.w) * stp;
+    w.th += w.w * DT;
+  }
+  const segs = [...world.statics];
+  for (const ss of world.seesaws) segs.push(...seesawSegs(ss));
+  for (const w of world.wheels) segs.push(...wheelSegs(w));
+
+  for (const d of drops) {
+    if (d.dead) continue;
+    const py0 = d.y;
+    d.vy += G * DT;
+    d.x += d.vx * DT;
+    d.y += d.vy * DT;
+    let touched = null;
+    for (let iter = 0; iter < 3; iter += 1) {
+      for (const s of segs) {
+        const { px, py } = segClosest(s, d.x, d.y);
+        let nx = d.x - px;
+        let ny = d.y - py;
+        const dist = Math.hypot(nx, ny);
+        const rr = d.r + PAD;
+        if (dist >= rr || dist === 0) continue;
+        nx /= dist;
+        ny /= dist;
+        d.x = px + nx * rr;
+        d.y = py + ny * rr;
+        let sx = 0;
+        let sy = 0;
+        if (s.kind === 'seesaw') {
+          const rx = px - s.obj.px;
+          const ry = py - s.obj.py;
+          sx = -s.obj.omega * ry;
+          sy = s.obj.omega * rx;
+        } else if (s.kind === 'wheel') {
+          const rx = px - s.obj.cx;
+          const ry = py - s.obj.cy;
+          sx = -s.obj.w * ry;
+          sy = s.obj.w * rx;
+        }
+        const rvx = d.vx - sx;
+        const rvy = d.vy - sy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const m = MAT[s.mat];
+          const e = -vn > 1.4 ? m.e : 0;
+          const jn = -vn * (1 + e);
+          const tx = -ny;
+          const ty = nx;
+          let vt = rvx * tx + rvy * ty;
+          const fr = Math.min(Math.abs(vt), m.mu * jn) * Math.sign(vt);
+          vt -= fr;
+          const nvn = -vn * e;
+          d.vx = sx + nx * nvn + tx * vt;
+          d.vy = sy + ny * nvn + ty * vt;
+          if (-vn > 1.0) events.push({ t, type: 'hit', mat: s.mat, speed: -vn, x: d.x, y: d.y, owner: s.owner, id: d.id, nx, ny });
+        }
+        touched = s.kind === 'seesaw' || s.kind === 'wheel' ? s.owner : touched || s.owner;
+        if (s.kind === 'seesaw' || s.kind === 'wheel') touched = s.owner;
+      }
+    }
+    d.on = touched;
+    // sensors
+    for (const tg of targets) {
+      if (tg.done || d.dead) continue;
+      const hw = tg.w ?? 0.45;
+      if (py0 < tg.y && d.y >= tg.y && Math.abs(d.x - tg.x) <= hw) {
+        const sp = Math.hypot(d.vx, d.vy);
+        if (sp <= tg.vmax && d.m >= (tg.minMass ?? 0)) {
+          tg.drunk += d.m;
+          events.push({ t, type: 'drink', target: tg.id, speed: sp, m: d.m, x: d.x, id: d.id });
+          if (tg.drunk >= tg.need) { tg.done = true; events.push({ t, type: 'bloom', target: tg.id }); }
+        } else {
+          events.push({ t, type: 'splash', target: tg.id, speed: sp, x: d.x, id: d.id, vx: d.vx, vy: d.vy });
+        }
+        d.dead = true;
+      }
+    }
+    if (d.dead) continue;
+    const sp = Math.hypot(d.vx, d.vy);
+    if (sp > VCAP) { d.vx *= VCAP / sp; d.vy *= VCAP / sp; }
+    if (d.y >= BOARD.soil) { d.dead = true; events.push({ t, type: 'soil', x: d.x, speed: sp, id: d.id }); continue; }
+    if (d.x < -0.6 || d.x > BOARD.w + 0.6) { d.dead = true; events.push({ t, type: 'away', x: d.x, id: d.id }); continue; }
+    d.rest = sp < 0.12 && d.on && !(d.bead && Math.abs(d.x - d.x0) < 0.3) ? d.rest + DT : 0;
+    if (d.rest > 2.5) { d.dead = true; events.push({ t, type: 'sink', x: d.x, y: d.y, id: d.id }); }
+  }
+  // merge
+  for (let a = 0; a < drops.length; a += 1) {
+    for (let b = a + 1; b < drops.length; b += 1) {
+      const p = drops[a];
+      const q = drops[b];
+      if (p.dead || q.dead) continue;
+      if (Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r) {
+        const m = p.m + q.m;
+        p.x = (p.x * p.m + q.x * q.m) / m;
+        p.y = (p.y * p.m + q.y * q.m) / m;
+        p.vx = (p.vx * p.m + q.vx * q.m) / m;
+        p.vy = (p.vy * p.m + q.vy * q.m) / m;
+        p.m = m;
+        p.r = R1 * Math.cbrt(m);
+        q.dead = true;
+        events.push({ t, type: 'merge', m, id: p.id, gone: q.id });
+      }
+    }
+  }
+  if (S.trace && i % 4 === 0) S.frames.push({ t, drops: drops.filter((d) => !d.dead).map((d) => [d.x, d.y, d.m]) });
+  S.i += 1;
+}
+
+/** True once every plant is satisfied. */
+export function won(S) {
+  return S.targets.length > 0 && S.targets.every((tg) => tg.done);
+}
+
+/** Nothing more can happen: every source has fallen and every drop is gone or resting still in a cradle. */
+export function over(S) {
+  if (!S.sources.every((q) => q.emitted >= q.drops)) return false;
+  return S.drops.every((d) => d.dead || (d.bead && Math.hypot(d.vx, d.vy) < 0.12 && d.on !== null));
+}
+
+/** Run one release to its end (batch form used by the proofs and the search). Returns { events, won, t, targets, frames }. */
+export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = false, stopOnWin = true } = {}) {
+  const S = create(puzzle, placed, { dx, vx, trace });
   const steps = Math.round(seconds / DT);
   for (let i = 0; i < steps; i += 1) {
-    t = i * DT;
-    for (const src of sources) {
-      if (src.emitted < src.drops && t >= src.nextAt) {
-        drops.push({ id: nextId, m: src.mass ?? 1, r: R1 * Math.cbrt(src.mass ?? 1), x: src.x + dx, y: src.y, vx, vy: 0.3, rest: 0, on: null, dead: false });
-        events.push({ t, type: 'fall', id: nextId });
-        nextId += 1;
-        src.emitted += 1;
-        src.nextAt = t + src.gap;
-      }
-    }
-    // moving parts: torque and drive
-    for (const ss of world.seesaws) {
-      let tau = ss.rest * SEESAW.ballast;
-      for (const d of drops) {
-        if (d.dead || d.on !== ss.id) continue;
-        const along = (d.x - ss.px) * Math.cos(ss.phi) + (d.y - ss.py) * Math.sin(ss.phi);
-        tau += d.m * along;
-      }
-      const goal = Math.abs(tau) < 0.02 ? Math.sign(ss.phi) * SEESAW.phi0 : Math.sign(tau) * SEESAW.phi0;
-      if (ss.goal !== undefined && goal !== ss.goal) events.push({ t, type: 'tip', id: ss.id });
-      ss.goal = goal;
-      const step = SEESAW.flip * DT;
-      const prev = ss.phi;
-      if (Math.abs(goal - ss.phi) <= step) ss.phi = goal;
-      else ss.phi += Math.sign(goal - ss.phi) * step;
-      ss.omega = (ss.phi - prev) / DT;
-    }
-    for (const w of world.wheels) {
-      const loaded = drops.some((d) => !d.dead && d.on === w.id);
-      const goal = loaded ? w.dir * WHEEL.omega : 0;
-      const step = WHEEL.ramp * DT * (loaded ? 1 : 0.8);
-      if (Math.abs(goal - w.w) <= step) w.w = goal;
-      else w.w += Math.sign(goal - w.w) * step;
-      w.th += w.w * DT;
-    }
-    const segs = [...world.statics];
-    for (const ss of world.seesaws) segs.push(...seesawSegs(ss));
-    for (const w of world.wheels) segs.push(...wheelSegs(w));
-
-    for (const d of drops) {
-      if (d.dead) continue;
-      const py0 = d.y;
-      d.vy += G * DT;
-      d.x += d.vx * DT;
-      d.y += d.vy * DT;
-      let touched = null;
-      for (let iter = 0; iter < 3; iter += 1) {
-        for (const s of segs) {
-          const { px, py } = segClosest(s, d.x, d.y);
-          let nx = d.x - px;
-          let ny = d.y - py;
-          const dist = Math.hypot(nx, ny);
-          const rr = d.r + PAD;
-          if (dist >= rr || dist === 0) continue;
-          nx /= dist;
-          ny /= dist;
-          d.x = px + nx * rr;
-          d.y = py + ny * rr;
-          let sx = 0;
-          let sy = 0;
-          if (s.kind === 'seesaw') {
-            const rx = px - s.obj.px;
-            const ry = py - s.obj.py;
-            sx = -s.obj.omega * ry;
-            sy = s.obj.omega * rx;
-          } else if (s.kind === 'wheel') {
-            const rx = px - s.obj.cx;
-            const ry = py - s.obj.cy;
-            sx = -s.obj.w * ry;
-            sy = s.obj.w * rx;
-          }
-          const rvx = d.vx - sx;
-          const rvy = d.vy - sy;
-          const vn = rvx * nx + rvy * ny;
-          if (vn < 0) {
-            const m = MAT[s.mat];
-            const e = -vn > 1.4 ? m.e : 0;
-            const jn = -vn * (1 + e);
-            let tx = -ny;
-            let ty = nx;
-            let vt = rvx * tx + rvy * ty;
-            const fr = Math.min(Math.abs(vt), m.mu * jn) * Math.sign(vt);
-            vt -= fr;
-            const nvn = -vn * e;
-            d.vx = sx + nx * nvn + tx * vt;
-            d.vy = sy + ny * nvn + ty * vt;
-            if (-vn > 1.0) events.push({ t, type: 'hit', mat: s.mat, speed: -vn, x: d.x, y: d.y, owner: s.owner });
-          }
-          touched = s.kind === 'seesaw' || s.kind === 'wheel' ? s.owner : touched || s.owner;
-          if (s.kind === 'seesaw' || s.kind === 'wheel') touched = s.owner;
-        }
-      }
-      d.on = touched;
-      // sensors
-      for (const tg of targets) {
-        if (tg.done || d.dead) continue;
-        const hw = tg.w ?? 0.45;
-        if (py0 < tg.y && d.y >= tg.y && Math.abs(d.x - tg.x) <= hw) {
-          const sp = Math.hypot(d.vx, d.vy);
-          if (sp <= tg.vmax && d.m >= (tg.minMass ?? 0)) {
-            tg.drunk += d.m;
-            events.push({ t, type: 'drink', target: tg.id, speed: sp, m: d.m, x: d.x });
-            if (tg.drunk >= tg.need) { tg.done = true; events.push({ t, type: 'bloom', target: tg.id }); }
-          } else {
-            events.push({ t, type: 'splash', target: tg.id, speed: sp, x: d.x });
-          }
-          d.dead = true;
-        }
-      }
-      if (d.dead) continue;
-      const sp = Math.hypot(d.vx, d.vy);
-      if (sp > VCAP) { d.vx *= VCAP / sp; d.vy *= VCAP / sp; }
-      if (d.y >= BOARD.soil) { d.dead = true; events.push({ t, type: 'soil', x: d.x, speed: sp }); continue; }
-      if (d.x < -0.6 || d.x > BOARD.w + 0.6) { d.dead = true; events.push({ t, type: 'away', x: d.x }); continue; }
-      d.rest = sp < 0.12 && d.on && !(d.bead && Math.abs(d.x - d.x0) < 0.3) ? d.rest + DT : 0;
-      if (d.rest > 2.5) { d.dead = true; events.push({ t, type: 'sink', x: d.x, y: d.y }); }
-    }
-    // merge
-    for (let a = 0; a < drops.length; a += 1) {
-      for (let b = a + 1; b < drops.length; b += 1) {
-        const p = drops[a];
-        const q = drops[b];
-        if (p.dead || q.dead) continue;
-        if (Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r) {
-          const m = p.m + q.m;
-          p.x = (p.x * p.m + q.x * q.m) / m;
-          p.y = (p.y * p.m + q.y * q.m) / m;
-          p.vx = (p.vx * p.m + q.vx * q.m) / m;
-          p.vy = (p.vy * p.m + q.vy * q.m) / m;
-          p.m = m;
-          p.r = R1 * Math.cbrt(m);
-          q.dead = true;
-          events.push({ t, type: 'merge', m });
-        }
-      }
-    }
-    if (trace && i % 4 === 0) frames.push({ t, drops: drops.filter((d) => !d.dead).map((d) => [d.x, d.y, d.m]) });
-    if (stopOnWin && targets.length && targets.every((tg) => tg.done)) break;
-    if (sources.every((q) => q.emitted >= q.drops) && drops.every((d) => d.dead || (d.bead && t > 9))) break;
+    step(S);
+    const t = S.t;
+    if (stopOnWin && S.targets.length && S.targets.every((tg) => tg.done)) break;
+    if (S.sources.every((q) => q.emitted >= q.drops) && S.drops.every((d) => d.dead || (d.bead && t > 9))) break;
   }
-  const won = targets.every((tg) => tg.done);
-  return { won, events, t, targets, frames };
+  return { won: S.targets.every((tg) => tg.done), events: S.events, t: S.t, targets: S.targets, frames: S.frames };
 }
 
 /** Does the layout win for every jitter? Returns { ok, worst } */

@@ -1,4 +1,3 @@
-import './style.css';
 import { mount } from './games/marble-run/game.js';
 import { installGuards } from './guards.js';
 import { registerServiceWorker } from './pwa.js';

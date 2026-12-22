@@ -14,6 +14,7 @@ export const NARRATORS = {
   bakery: { voice: 'F3', speed: 0.78, pitch: 1 },
   'toy-factory': { voice: 'F3', speed: 0.78, pitch: 1 },
   'juniper-greenhouse': { voice: 'F3', speed: 0.78, pitch: 1 },
+  'marble-run': { voice: 'F3', speed: 0.78, pitch: 1 },
 };
 
 /** Any other game, or a game that has not picked a narrator yet. */
