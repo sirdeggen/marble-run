@@ -1,0 +1,103 @@
+// node docs/design/make-doc.mjs  -> writes docs/DESIGN.md from parts/*.md and the verified data files.
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { PUZZLES } from './puzzles.mjs';
+import { PROLOGUE, CHAPTERS, ENDING, PUZZLE_LINES, GENERIC } from './story.mjs';
+import { run } from './sim.mjs';
+
+const sols = JSON.parse(readFileSync(new URL('./solutions.json', import.meta.url), 'utf8'));
+const part = (f) => readFileSync(new URL(`./parts/${f}`, import.meta.url), 'utf8');
+const esc = (s) => String(s).replace(/\|/g, '\\|');
+
+const COMMENT = {
+  'first-drop': 'A four-year-old can do it: one leaf, 38 different layouts work. The sleeper has no gentleness limit yet. The only thing to learn is "put the leaf under the drop and tilt it toward the plant".',
+  'over-the-root': 'Two leaves. The drop must leave a leaf end above the top of the root (y 3.4) and fly over. Learn: a drop leaving a slide keeps going. Six robust layouts were found: it asks her to look.',
+  'both-sides': 'Two sources (the second falls 1.2 s later), two leaves, a spare long leaf. Each leaf must slope away from the trunk. Learn: one thing at a time, then two. 69 layouts.',
+  'softly': 'The first splash. A free fall arrives at 7 u/s and the fiddlehead tolerates 3.6, so a drop straight from a leaf splashes and she sees the streak and the flinch. Moss (landing on it kills most of the speed) solves it. Three pieces are needed in most layouts; 15 found.',
+  'the-bank': 'The sleeper sits high on a ledge, so the water must come down and across softly. Three families of layouts: moss first, moss last, moss in the middle. Learn: slow the drop on the way, not only at the end.',
+  'long-way-down': 'A mound blocks the way low down, the sleeper is far away and soft arrival is needed. Speed to clear the mound, then slow. 24 layouts with 3 or 4 pieces: she plans a path with two jobs.',
+  'the-jump': 'Guess first. The source is low, on a cliff; the leaf must throw the drop across the gap. One long leaf at about 15 degrees works alone; combinations with a second leaf also work. Learn: a longer, steeper slide throws farther.',
+  'springy': 'The springy leaf bounces; its tilt aims the bounce over the wall. Ten layouts; tilting it 0 to 15 degrees works with the leaf at 15 to 45 degrees. Guess first.',
+  'double-bounce': 'The orchid perch is high. One bounce cannot reach, so two springy leaves and a feeder leaf are needed; each bounce loses a little height (e = 0.72), which she can see. Seven robust layouts (and many more that are not robust and so were not kept).',
+  'tip-the-log': 'The first lever. The drop is a big drop (mass 2); landing it on the log\u2019s high end (the left end, x about 2.6 to 3.3) tips the log and the bead in the cradle is thrown up and across to the staghorn. Thirteen layouts, one leaf each. Learn: a weight far from the middle pushes harder.',
+  'heavy-enough': 'Two small drops (mass 1 each) 0.5 s apart. A single small drop never tips the log (it would need to land 1.35 units from the pivot, past the lip), but two that join do. One leaf is enough if both drops reach the log\u2019s end together; moss makes the first wait for the second. Learn: two drops join.',
+  'throw-far': 'She places the log herself (the bead goes with it), so she chooses where the throw reaches. The orchid is high and far (x 8.4, y 3.4). Placing it (about 2 to 3 units left of the orchid and a little below it) and feeding its high end is the whole job. 26 layouts.',
+  'one-scoop': 'The first wheel. The moth orchid tolerates 3.2 u/s and a free fall arrives at 7; the wheel hands the drop on at 2.4 to 2.9 u/s. The wheel must sit with a scoop under the arriving drop (0.3 to 0.4 u off centre), not under an axle tip. Seven layouts with the wheel; one fiddly leaf-only layout also exists.',
+  'up-and-down': 'The bead is lifted by the log and has to come down softly. A leaf near the sleeper catches it; the wheel is used by the stored layouts as the feeder that carries the heavy drop gently onto the log\u2019s high end. Six robust layouts: she must see two jobs for two tools.',
+  'great-kapok': 'Two sources, two sleepers, one tray. Left: a big drop must tip the log so the bead reaches the vanilla orchid. Right: two small drops (0.5 s apart) must arrive as one gulp of mass 2 at the great kapok, softly (limit 3.2). The stored layouts put the wheel high on the right so the two drops merge in a scoop, then slide down the moss. It was built by hand from verified halves (blind search did not find it); four layouts are verified.',
+};
+
+function fmtPiece(p) {
+  if (p.kind === 'seesaw') return `log (${p.x}, ${p.y}) bead side ${p.rest}`;
+  if (p.kind === 'wheel') return `wheel (${p.x}, ${p.y}) spin ${p.dir}`;
+  if (p.kind === 'bowl') return `bowl (${p.x}, ${p.y})`;
+  return `${p.kind} (${p.x}, ${p.y}) turn ${p.a}`;
+}
+const fmtFixed = (f) => f.type === 'seg' ? `${f.mat || 'wood'} \`${f.id}\` (${f.x1}, ${f.y1}) to (${f.x2}, ${f.y2})` : f.type === 'seesaw' ? `cradle log \`${f.id}\` at (${f.x}, ${f.y}), bead side ${f.rest}` : f.type === 'bowl' ? `dew cup at (${f.x}, ${f.y})` : JSON.stringify(f);
+
+function puzzleSection() {
+  let o = `## 4. The puzzles
+
+Fifteen designed puzzles in five chapters. The data is in \`docs/design/puzzles.mjs\` and \`docs/design/solutions.json\`; the tables below are generated from them by \`make-doc.mjs\`, never retyped. Every stored solution was run in the reference simulator (\`sim.mjs\`) at the real step and passes with the spawn x moved by up to 0.06 units and its sideways speed by up to 0.12 u/s (a guard against floating-point differences between V8 and JavaScriptCore). An empty board never wins. Run \`node docs/design/verify.mjs\`.
+
+### 4.1 Reading the data
+
+* Board units (section 3.1), y down. Sleepers sit with their mouth line at \`y\` (soil sleepers at 7.3). A sleeper \`w\` is its half width; \`vmax\` its gentleness limit in u/s (99 means none); \`need\` the mass it must drink (default 1); \`minMass\` the least mass of a single gulp.
+* Sources: \`drops\` beads fall, \`gap\` seconds apart (default 1), starting \`delay\` seconds after the first fall; \`mass\` 1 by default. They hang from a dew leaf at \`(x, y)\`.
+* Pieces are listed **in solving order**; \`turn\` is degrees (positive: right end lower). Placement is on the 0.5 grid.
+* **Difficulty** 1 to 10: 1 a four-year-old can do it at once (one piece, many right answers); 3 one idea twice; 5 needs the chapter's new idea; 7 two ideas at once or a precise placement; 8 plan a chain of two jobs; 10 an adult pauses. It is a designer's scale, not shown to her.
+* "Layouts found" is the number of different robust layouts the hill-climbing search met (a lower bound; none of this is shown to the player): it shows how open each puzzle is. The stored two are the shortest found and the most different from it.
+
+### 4.2 The ladder
+
+| # | Id | Chapter | Diff | New idea | Tray | Sleepers | Layouts found |
+|---|---|---|---|---|---|---|---|
+`;
+  PUZZLES.forEach((p, i) => {
+    o += `| ${i + 1} | \`${p.id}\` | ${p.chapter} | ${p.diff} | ${esc(p.idea)} | ${Object.entries(p.tray).map(([k, n]) => `${n} ${k}`).join(', ')} | ${p.targets.length} | ${sols[p.id].found}${p.id === 'great-kapok' ? ' (hand-built)' : ''} |\n`;
+  });
+  o += `\nProgression: chapter 1 (1 to 3) is single ideas with many answers; chapter 2 (4 to 6) adds the gentle limit and the first real planning; chapter 3 (5 to 7) adds flight and prediction (the jump is a 5 because its first idea is simple, the bounces 6 and 7 are harder); chapter 4 (5, 6, 8) is the lever and joining; chapter 5 (7, 8, 10) is the wheel and everything together. A chapter's first puzzle is always a gentle entry to its idea (so chapters 3 and 4 open at 5 after a 5).\n\n### 4.3 The puzzles\n`;
+  PUZZLES.forEach((p, i) => {
+    const pl = PUZZLE_LINES[p.id];
+    const e = sols[p.id];
+    o += `\n#### ${i + 1}. ${p.title} (\`${p.id}\`)\n\nChapter ${p.chapter}, difficulty ${p.diff}${p.guess ? ', **guess first** (section 3.7)' : ''}. **The one new idea:** ${p.idea} Wakes: ${pl.name} (\`${pl.species}\`). ${COMMENT[p.id]}\n\n`;
+    o += `![plan of ${p.id}](design/img/${p.id}.png)\n\n`;
+    o += `* Sources: ${p.sources.map((s) => `(${s.x}, ${s.y}) ${s.drops} drop${s.drops > 1 ? 's' : ''}${s.mass ? ` of mass ${s.mass}` : ''}${s.drops > 1 ? `, gap ${s.gap ?? 1}` : ''}${s.delay ? `, delay ${s.delay}` : ''}`).join('; ')}\n`;
+    o += `* Sleepers: ${p.targets.map((t) => `\`${t.id}\` mouth (${t.x}, ${t.y}) half width ${t.w ?? 0.45}${t.vmax < 90 ? `, gentle limit ${t.vmax}` : ', no limit'}${t.need ? `, needs ${t.need}` : ''}${t.minMass ? `, one gulp of at least ${t.minMass}` : ''}`).join('; ')}\n`;
+    o += `* Fixed scenery: ${(p.fixed || []).length ? p.fixed.map(fmtFixed).join('; ') : 'none (the art adds decoration only)'}\n`;
+    o += `* Tray: ${Object.entries(p.tray).map(([k, n]) => `${n} ${k}`).join(', ')}\n`;
+    e.solutions.forEach((s, k) => {
+      const r = run(p, s, {});
+      o += `* Stored solution ${k + 1} (${s.length} piece${s.length > 1 ? 's' : ''}): ${s.map(fmtPiece).join(' ; ')}. Result: ${r.events.filter((x) => x.type === 'drink' || x.type === 'bloom').map((x) => x.type === 'drink' ? `drinks at ${x.speed.toFixed(1)} u/s` : 'blooms').join(', ')} at ${r.t.toFixed(1)} s.\n`;
+    });
+    o += `* Exact data (machine form): \`${JSON.stringify(e.solutions.map((s) => s.map(({ id, ...r }) => r)))}\`\n`;
+    o += `* Lines: invite "${pl.invite}"; success "${pl.success}"; hint 1 "${pl.hint1}"; field note "${pl.note}"\n`;
+  });
+  return o;
+}
+
+function linesSection() {
+  const row = (l) => `| \`${l.id}\` | ${l.who} | ${esc(l.text)} |\n`;
+  let o = '#### Prologue (five panels)\n\n| id | who | line | picture |\n|---|---|---|---|\n';
+  PROLOGUE.forEach((l) => { o += `| \`${l.id}\` | ${l.who} | ${esc(l.text)} | ${esc(l.art)} |\n`; });
+  o += '\n#### Chapters\n\n| id | who | line |\n|---|---|---|\n';
+  CHAPTERS.forEach((c) => { [...c.intro, ...c.idea, ...c.close].forEach((l) => { o += row(l); }); });
+  o += '\n#### Puzzles (spoken: invite on opening, success on blooming; hint 1 from the hint button; the field note when she taps the species card)\n\n| puzzle | species and name | invite | success | hint 1 | field note |\n|---|---|---|---|---|---|\n';
+  for (const [id, p] of Object.entries(PUZZLE_LINES)) o += `| \`${id}\` | \`${p.species}\`, ${esc(p.name)} | ${esc(p.invite)} | ${esc(p.success)} | ${esc(p.hint1)} | ${esc(p.note)} |\n`;
+  o += '\n#### Generic lines (used by every puzzle as the section 3 tables say)\n\n| id | who | line |\n|---|---|---|\n';
+  GENERIC.forEach((l) => { o += row(l); });
+  o += '\n#### Ending (four panels, then the resting scene)\n\n| id | who | line | picture |\n|---|---|---|---|\n';
+  ENDING.forEach((l) => { o += `| \`${l.id}\` | ${l.who} | ${esc(l.text)} | ${esc(l.art)} |\n`; });
+  o += '\nFacts taught, checked: dew and rain forest layers; kapok (Ceiba pentandra) grows over 150 ft; heliconia bracts look like lobster claws; ferns reproduce by spores, not seeds or flowers; a fiddlehead is the unrolling young frond; calathea leaves fold at night; bird\u2019s-nest ferns, staghorns, orchids, bromeliads and air plants are epiphytes (they grow on other plants and take rain, not soil); a bromeliad\u2019s rosette holds a pool of water; cecropia has large lobed leaves; passionflower climbs by tendrils; moth orchids have flat white moth-shaped flowers; slipper orchids have a pouch lip; maidenhair ferns have thin dark stems; red-eyed tree frogs sleep through the day. Physics: steeper slope is faster; rough surfaces slow a sliding thing; a lever turns about a fulcrum and a weight farther from it has more turning effect; two water drops that touch join into one because water sticks to itself; a wheel on an axle turns. Nothing says the forest "needs" a child; rain is the last thing and it is not caused by her.\n';
+  return o;
+}
+
+const order = readdirSync(new URL('./parts/', import.meta.url)).sort();
+let doc = '';
+for (const f of order) {
+  let t = part(f);
+  if (f.startsWith('02')) t = t.replace('<!--LINES-->', linesSection());
+  doc += t.trimEnd() + '\n\n';
+  if (f.startsWith('03')) doc += puzzleSection().trimEnd() + '\n\n';
+}
+writeFileSync(new URL('../DESIGN.md', import.meta.url), doc.trimEnd() + '\n');
+console.log('wrote docs/DESIGN.md', doc.length, 'chars');

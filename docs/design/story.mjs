@@ -106,7 +106,7 @@ export const GENERIC = [
   { id: 'g-hint-2', who: 'narrator', text: 'Pip shows one leaf. Put it right here.' },
   { id: 'g-hint-3', who: 'narrator', text: 'Pip sets out the whole path. Now let it fall.' },
   { id: 'g-wiggle', who: 'narrator', text: 'Pip hops. He is not in a hurry.' },
-  { id: 'g-place', who: 'narrator', text: 'Drag a leaf from the basket, or tap it, then tap the board.' },
+  { id: 'g-place', who: 'narrator', text: 'Drag a leaf onto the board, or tap twice.' },
   { id: 'g-turn', who: 'narrator', text: 'Tap a leaf, then turn it with the arrows.' },
   { id: 'g-newgame', who: 'narrator', text: 'Start a new story? The forest you woke will be forgotten.' },
   { id: 'g-pause', who: 'narrator', text: 'Pip is yawning. This is a good place to rest.' },
