@@ -522,10 +522,8 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
     const s = k === 'l' ? -1 : 1;
     const tx = q[`${k}x`];
     const ty = q[`${k}y`];
-    const o = k === 'l' ? sh : { lx: sh.rx, ly: sh.ry };
     const ox = k === 'l' ? sh.lx : sh.rx;
     const oy = k === 'l' ? sh.ly : sh.ry;
-    void o;
     // the pose numbers are given as hand offsets from the shoulder, with x mirrored for the left arm
     const j = ik(ox, oy, ox + tx * (k === 'l' ? 1 : 1) * 1, oy + ty, 14, 13, s * 1);
     return { s, j, ox, oy };

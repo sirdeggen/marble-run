@@ -1,6 +1,6 @@
 // Scene changes: a huge lit leaf sweeps across (700 ms); under reduced motion a 250 ms crossfade.
 import { h } from '../ui/pods.js';
-import { litLeaf, makeCanvas } from './recipes.js';
+import { litLeaf } from './recipes.js';
 
 export function createWipe(host) {
   const el = h('div', { class: 'wipe', 'aria-hidden': 'true' });
@@ -49,9 +49,4 @@ export function createWipe(host) {
     },
     destroy() { el.remove(); },
   };
-}
-
-export function leafBitmap(w, h) {
-  const c = makeCanvas(w, h);
-  return c;
 }

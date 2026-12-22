@@ -1,8 +1,7 @@
 // New game (the confirmation) and the note for grown-ups.
 import { VOICE_CREDIT } from '../../../sound.js';
 import { Audrey, Pip } from '../render/characters.js';
-import { HOURS } from '../render/palette.js';
-import { TAU, blurred, drawSoft } from '../render/recipes.js';
+import { blurred, drawSoft } from '../render/recipes.js';
 import { scaleOf } from '../render/scenes.js';
 import { paintForest } from './forest.js';
 import { h, place, pod, speechLeaf } from '../ui/pods.js';
@@ -105,4 +104,3 @@ function grownups(G) {
     setLine() {},
   };
 }
-void HOURS; void TAU;

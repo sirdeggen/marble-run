@@ -1,7 +1,7 @@
 // The title: a living illustration with the name lettered into it, and the picture buttons.
-import { CHAPTERS } from '../data/story.js';
+import { CHAPTERS, PUZZLE_LINES } from '../data/story.js';
+import { plantSprite } from '../render/plants.js';
 import { PUZZLES } from '../data/puzzles.js';
-import { SPECIES } from '../data/species.js';
 import { titleLayout } from '../layout.js';
 import { hasProgress } from '../save.js';
 import { paintTitle, createTitleLive } from '../render/title.js';
@@ -20,8 +20,21 @@ export function createTitle(G) {
     if (!save.story.prologue) G.go('prologue');
     else G.go('play', { puzzleId: save.story.puzzle });
   };
-  const primary = pod({ icon: has ? 'next' : 'drop', label: has ? 'Continue' : 'Begin', name: has ? 'continue' : 'begin', big: true, cls: 'primary', onPress: begin });
-  if (has) primary.insertAdjacentHTML('beforeend', `<span class="sub">${chapter.title}</span>`);
+  const primary = pod({ icon: has ? 'next' : 'drop', label: has ? 'Continue' : 'Begin', name: has ? 'continue' : 'begin', big: true, cls: has ? 'primary has' : 'primary', onPress: begin });
+  if (has) {
+    primary.insertAdjacentHTML('beforeend', `<span class="sub">${chapter.title}</span>`);
+    // a small picture of the sleeper she is on
+    const id = PUZZLE_LINES[cur.id].species;
+    const cv = document.createElement('canvas');
+    cv.width = 112; cv.height = 112; cv.className = 'sleeper';
+    const g = cv.getContext('2d');
+    const w = 15;
+    const sp = plantSprite(id, w, 0.5, { stem: w * 1.2, tender: false, dpr: 1 });
+    g.beginPath(); g.arc(56, 56, 52, 0, Math.PI * 2); g.clip();
+    const bg = g.createRadialGradient(56, 44, 4, 56, 56, 56); bg.addColorStop(0, '#2FA070'); bg.addColorStop(1, '#0A3B3A'); g.fillStyle = bg; g.fillRect(0, 0, 112, 112);
+    g.drawImage(sp.canvas, 56 - sp.ox, 66 - sp.oy);
+    primary.append(cv);
+  }
   const newGame = pod({ icon: 'newgame', label: 'New game', name: 'newGame', onPress: () => { G.sounds.press(); G.go('confirm'); } });
   const freePlay = pod({ icon: 'free', label: 'Free play', name: 'freePlay', onPress: () => { G.sounds.press(); G.go('free'); } });
   const forest = pod({ icon: 'forest', label: 'Forest', name: 'forest', onPress: () => { G.sounds.press(); G.go('forest'); } });
@@ -29,7 +42,6 @@ export function createTitle(G) {
   const sound = pod({ icon: 'sound', label: 'Sound', name: 'sound', onPress: () => cycleSound() });
   const grown = pod({ icon: 'grownups', label: 'Grown-ups', aria: 'Note for grown-ups', name: 'grownups', onPress: () => { G.sounds.press(); G.go('grownups'); } });
   const calm = pod({ icon: 'bead', label: 'Rain', name: 'calm', cls: 'hidden', onPress: () => {} });
-  void calm;
   const list = has ? [primary, newGame, freePlay, forest, home, sound, grown] : [primary, freePlay, home, sound, grown];
   ui.append(...list);
   function cycleSound() {
@@ -68,4 +80,3 @@ export function createTitle(G) {
     setLine() {},
   };
 }
-void SPECIES;

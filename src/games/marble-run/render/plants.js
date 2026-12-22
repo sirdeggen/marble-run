@@ -1,7 +1,7 @@
 // The 17 sleepers (docs/DESIGN.md 6.4). Each has a sleeping and an awake drawing, blended by k (0 asleep, 1 awake).
 // Origin = the centre of the mouth (the flower cup); w = half width of the mouth in px; the stem runs down by o.stem.
 import { P } from './palette.js';
-import { TAU, clamp, lerp, litLeaf, makeCanvas, mix, rng } from './recipes.js';
+import { TAU, lerp, litLeaf, makeCanvas, mix, rng } from './recipes.js';
 
 export const PLANT_IDS = ['heliconia', 'fern', 'calathea', 'ginger', 'fiddlehead', 'nest-fern', 'cecropia', 'passionflower', 'bromeliad', 'orchid', 'staghorn', 'air-plant', 'slipper-orchid', 'moth-orchid', 'maidenhair', 'vanilla', 'great-kapok'];
 

@@ -126,12 +126,14 @@ export async function play({ page, shot, reload, assert, tap, drag }) {
   await shot('title-saved');
   s = await press('continue', (q) => q.scene === 'play' && q.puzzle === 'both-sides', 'continued', 3000);
   assert(s.placed.length === 1, `the piece was restored, found ${s.placed.length}`);
+  await sleep(900);
   await shot('continued');
   const continued = true;
 
   await reload();
   await until((q) => q.scene === 'title', 10000, 'the title');
   s = await press('newGame', (q) => q.scene === 'confirm', 'asked to confirm', 3000);
+  await sleep(900);
   await shot('confirm');
   s = await press('startOver', (q) => q.scene === 'title' && q.buttons.begin, 'started over', 3000);
   assert(s.woken.length === 0, 'nothing is woken after Start over');

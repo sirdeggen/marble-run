@@ -1,21 +1,19 @@
 // The play scene: the board, the basket, the dewdrop, the sleepers, Pip and Audrey. Also free play (the canopy).
-import { hushPointers } from '../../../press.js';
 import { CHAPTERS, PUZZLE_LINES } from '../data/story.js';
-import { SPECIES, noteOf } from '../data/species.js';
+import { SPECIES } from '../data/species.js';
 import { px, unpx } from '../layout.js';
-import { valid } from '../place.js';
 import { Audrey, Pip } from '../render/characters.js';
 import { drawBead, drawDrop, drawSpray } from '../render/drop.js';
 import { drawLog, drawWheel, paintDewLeaf, paintGround, paintPerch, paintScenery, sprite, tileCanvas } from '../render/board.js';
 import { HOURS, hourOf } from '../render/palette.js';
 import { plantSprite } from '../render/plants.js';
-import { TAU, clamp, lerp, rr } from '../render/recipes.js';
+import { drawVisitor } from '../render/visitors.js';
+import { TAU, clamp, lerp } from '../render/recipes.js';
 import { finish, paintPlate, paintWorld } from '../render/scenes.js';
-import { BOARD, DT, WHEEL, SEESAW, create, over, pieceSegs, step, won } from '../sim.js';
-import { FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, chapterEnd, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, newId, nudge, snap, swapped, trayOf, turned, freeField } from '../rules.js';
+import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
+import { FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField } from '../rules.js';
 import { bindPress } from '../../../press.js';
 import { beads, h, pod, place, speechLeaf } from '../ui/pods.js';
-import { cleanFreePieces } from '../save.js';
 
 const SIM_KINDS = ['leaf', 'longleaf', 'moss', 'cap', 'bowl', 'seesaw', 'wheel'];
 const deg = (d) => (d * Math.PI) / 180;
@@ -64,7 +62,6 @@ export function createPlay(G, args) {
   const sources = () => field().sources;
   const trayList = () => (free ? FREE_ORDER.map((k) => ({ kind: k, count: FREE_ALL_LIMITS[k] })) : trayOf(puzzle));
   const left = (kind) => (free ? FREE_ALL_LIMITS[kind] - S.placed.filter((p) => p.kind === kind).length : leftInTray(puzzle, S.placed, kind));
-  const L0 = () => G.L;
 
   function persist() {
     if (free) {
@@ -251,7 +248,6 @@ export function createPlay(G, args) {
       pTurnL.querySelector('.w').textContent = 'Turn'; pTurnR.querySelector('.w').textContent = 'Turn'; pSwap.querySelector('.w').textContent = 'Swap';
       pTurnL.setAttribute('aria-label', 'Turn left'); pTurnR.setAttribute('aria-label', 'Turn right'); pSwap.setAttribute('aria-label', 'Swap');
     }
-    void L;
   }
 
   // ---- placing, turning, picking up -----------------------------------------------------------------------------------
@@ -265,6 +261,7 @@ export function createPlay(G, args) {
     refreshTiles();
     G.markPieces();
     board.setAttribute('aria-label', describe());
+    refreshProxies();
     if (sound) G.sounds[sound]?.();
     S.idle = 0;
     if (free) refreshFreeBg();
@@ -514,6 +511,35 @@ export function createPlay(G, args) {
   }
   G.stage.input.onpointerdown = boardDown;
 
+  // keyboard and switch control: Tab walks the controls and the placed pieces, Enter selects, arrows move by half a unit,
+  // [ and ] turn, Delete picks up, Space lets the drop fall
+  const proxies = h('div', { class: 'sr proxies' });
+  ui.append(proxies);
+  function refreshProxies() {
+    proxies.replaceChildren();
+    for (const p of S.placed) {
+      const b = h('button', { type: 'button', 'aria-label': `${PIECE_NAMES[p.kind]} at ${p.x}, ${p.y}${p.a ? `, turned ${p.a} degrees` : ''}${S.selected === p.id ? ', selected' : ''}` });
+      b.addEventListener('click', () => { if (S.phase === 'build' || S.phase === 'after') { S.selected = p.id; S.tile = null; refreshPanel(); refreshTiles(); } });
+      proxies.append(b);
+    }
+  }
+  function onKey(e) {
+    if (S.phase !== 'build' && S.phase !== 'after') { if (e.key === ' ' && (S.phase === 'swell' || S.phase === 'falling')) { e.preventDefault(); letFall(); } return; }
+    const sel = S.placed.find((p) => p.id === S.selected);
+    if (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); letFall(); return; }
+    if (!sel) return;
+    const move = (dx, dy) => {
+      const cand = { ...sel, x: clamp(sel.x + dx, 0.5, 9.5), y: clamp(sel.y + dy, 0.5, 7) };
+      if (sel.kind === 'dew' || sel.kind === 'seedling') { if (freeLegal(cand)) { S.want[sel.id] = { x: cand.x, y: cand.y }; commit(S.placed.map((p) => (p.id === sel.id ? cand : p)), { sound: 'place' }); } return; }
+      const r = nudge(field(), S.placed.filter((p) => p.id !== sel.id && SIM_KINDS.includes(p.kind)), cand);
+      if (!r) { G.say('g-room', { speak: false }); return; }
+      S.want[sel.id] = { x: cand.x, y: cand.y };
+      commit(S.placed.map((p) => (p.id === sel.id ? r.piece : p)), { sound: 'place' });
+    };
+    if (e.key === 'ArrowLeft') { e.preventDefault(); move(-0.5, 0); } else if (e.key === 'ArrowRight') { e.preventDefault(); move(0.5, 0); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(0, -0.5); } else if (e.key === 'ArrowDown') { e.preventDefault(); move(0, 0.5); } else if (e.key === '[') panelA(-1); else if (e.key === ']') panelA(1); else if (e.key === 'Delete' || e.key === 'Backspace') pickUpSelected();
+  }
+  window.addEventListener('keydown', onKey);
+
   // ---- hint, guess ---------------------------------------------------------------------------------------------------------
   function doHint() {
     if (S.phase === 'swell' || S.phase === 'falling' || S.phase === 'success' || S.hintBusy) return;
@@ -561,7 +587,6 @@ export function createPlay(G, args) {
     if (n > 0) { S.firefly = { stone: n, x: stoneX(n), state: 'sit', t: 0 }; } else G.say('g-guess-skip');
     updateVisibility();
     G.later(500, () => beginSwell());
-    void el;
   }
   const stoneX = (n) => (G.L.phone ? (n - 0.5 + 0.5) : n - 0.5) * 1;
 
@@ -766,7 +791,6 @@ export function createPlay(G, args) {
     S.celebrate = 0;
     G.sounds.slide(0);
     if (free) return;
-    const first = !save.woken[puzzle.id];
     save.woken[puzzle.id] = save.woken[puzzle.id] || { curl: 0 };
     const w = save.woken[puzzle.id];
     if (w.plants) for (const k of Object.keys(w.plants)) w.plants[k] = 0;
@@ -774,7 +798,6 @@ export function createPlay(G, args) {
     delete w.plants;
     save.story.puzzle = frontier(save.woken);
     persist();
-    void first;
   }
   function showSuccess() {
     S.phase = 'success';
@@ -853,6 +876,18 @@ export function createPlay(G, args) {
       const lean = pl.flinch > 0 ? deg(12) * Math.sin((pl.flinch / 0.4) * Math.PI) * (pl.leanDir || 1) : 0;
       const trem = pl.tender && !G.reduced ? deg(0.8) * Math.sin(t * TAU * 2) : 0;
       const sway = G.reduced ? 0 : deg(1.5) * Math.sin(t * TAU * 0.3 + pl.t.x) * pl.open;
+      if (pl.open < 0.6) {
+        // a soft light on the mouth, so the goal is easy to find at any hour
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const glow = (hr.night ? 0.34 : 0.2) * (1 - pl.open / 0.6) * (0.85 + 0.15 * Math.sin(t * 1.6));
+        const gg = ctx.createRadialGradient(c.x, c.y, w * 0.2, c.x, c.y, w * 2.6);
+        gg.addColorStop(0, `rgba(255,242,168,${glow})`);
+        gg.addColorStop(1, 'rgba(255,242,168,0)');
+        ctx.fillStyle = gg;
+        ctx.fillRect(c.x - w * 2.7, c.y - w * 2.7, w * 5.4, w * 5.4);
+        ctx.restore();
+      }
       const lv = pl.open * 2;
       const i = Math.min(1, Math.floor(lv));
       const f = lv - i;
@@ -893,6 +928,16 @@ export function createPlay(G, args) {
         if (pl.mend >= 0) { pl.mend += dt; if (pl.mend > 0.7) { pl.mend = -1; pl.curl = false; } }
       }
       ctx.restore();
+      // the visitor who arrives when it opens
+      if (pl.open > 0.9 && S.phase !== 'build' && S.phase !== 'swell' && S.phase !== 'falling' || (pl.open > 0.9 && woken() && S.phase === 'build')) {
+        const vis = SPECIES[pl.sp]?.visitor;
+        if (vis && pl.sp !== 'great-kapok') {
+          const k = Math.min(1, (pl.open - 0.9) * 10);
+          const vx = c.x + Math.sin(t * 0.8 + pl.t.x) * w * 1.3;
+          const vy = c.y - w * (3.2 + 0.4 * Math.cos(t * 1.1));
+          ctx.save(); ctx.globalAlpha = k; drawVisitor(ctx, vis, vx, vy, Math.max(0.8, w / 26), t); ctx.restore();
+        }
+      }
       // bloom ring and pollen
       if (pl.ring >= 0) {
         pl.ring += dt;
@@ -1117,8 +1162,30 @@ export function createPlay(G, args) {
   }
 
   const motes = Array.from({ length: 28 }, (_, i) => ({ x: ((i * 0.6180339) % 1), y: ((i * 0.3819) % 1), s: 0.4 + ((i * 7) % 10) / 14, ph: i * 1.9 }));
+  const flies = Array.from({ length: 12 }, (_, i) => ({ ax: 0.1 + ((i * 0.37) % 0.8), ay: 0.1 + ((i * 0.53) % 0.7), fx: 0.05 + (i % 4) * 0.012, fy: 0.07 + (i % 3) * 0.015, ph: i * 2.3 }));
+  function drawFlies(ctx, t) {
+    const L = G.L;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of flies) {
+      const x = L.board.x + (f.ax + 0.12 * Math.sin(t * f.fx * 6 + f.ph)) * L.board.w;
+      const y = L.board.y + (f.ay + 0.1 * Math.sin(t * f.fy * 6 + f.ph * 1.3)) * L.board.h;
+      const a = 0.5 + 0.5 * Math.sin((t / 3) * TAU + f.ph);
+      const R = 16 * (L.board.u / 65);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(243,255,138,${0.85 * a})`);
+      g.addColorStop(0.3, `rgba(243,255,138,${0.3 * a})`);
+      g.addColorStop(1, 'rgba(243,255,138,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      ctx.fillStyle = `rgba(255,255,220,${0.9 * a})`;
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
   function drawMotes(ctx, dt, t) {
     if (G.reduced) return;
+    if (hr.night) drawFlies(ctx, t);
     const L = G.L;
     const col = hr.night ? '243,255,138' : hourKey === 'afternoon' ? '255,214,120' : '255,248,190';
     ctx.save();
@@ -1183,6 +1250,7 @@ export function createPlay(G, args) {
     layoutAll();
     G.sounds.setBedHour(hourKey);
     if (G.save.settings.voice !== 'off') G.sounds.startBed();
+    refreshProxies();
     if (free) { G.say('g-free'); }
     else if (firstOfChapter && !woken()) {
       S.signUp = true;
@@ -1225,6 +1293,7 @@ export function createPlay(G, args) {
   function destroy() {
     dead = true;
     unbindMove();
+    window.removeEventListener('keydown', onKey);
     G.sounds.stopSwell(); G.sounds.slide(0);
     persist();
     G.stage.input.onpointerdown = null;

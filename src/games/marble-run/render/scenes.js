@@ -1,6 +1,6 @@
 // The world behind everything: sky, depth layers, mist, shafts, bokeh, and what is special to each chapter.
-import { HOURS, P } from './palette.js';
-import { TAU, bokeh, blurred, branch, drawSoft, grain, litLeaf, lerp, makeCanvas, mix, rgba, rng, rr, shafts, silhouetteLayer, vignette } from './recipes.js';
+import { HOURS } from './palette.js';
+import { TAU, bokeh, blurred, drawSoft, grain, makeCanvas, mix, rgba, rng, rr, shafts, silhouetteLayer, vignette } from './recipes.js';
 
 const REF = 886; // sqrt(1024 * 768)
 export const scaleOf = (W, H) => Math.sqrt(W * H) / REF;

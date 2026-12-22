@@ -119,3 +119,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .phone .speech .line { font-size: 18px; line-height: 1.15; }
 .phone .speech .spk { width: 48px; height: 48px; }
 .phone .chsign .t { font-size: 26px; }
+
+.pod.primary .sleeper { position: absolute; left: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); border-radius: 50%; box-shadow: 0 0 0 2px #D9FF9E; }
+.pod.primary.has { padding-left: 52px; }

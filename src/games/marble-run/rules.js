@@ -223,7 +223,6 @@ export function distanceTo(p, x, y) {
     // the body hangs a little under the collision line
     best = Math.min(best, Math.hypot(x - (s.x1 + t * dx), y - 0.15 - (s.y1 + t * dy)));
   }
-  void r;
   return best;
 }
 

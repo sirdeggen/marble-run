@@ -2,9 +2,9 @@
 // a dewdrop that gathers at its tip and falls into a broad leaf, Pip asleep, Audrey under a leaf umbrella.
 import { Audrey, Pip } from './characters.js';
 import { drawBead, drawDrop } from './drop.js';
-import { branch, litLeaf, mix, rr, TAU, clamp, lerp, makeCanvas, tracePts, vine, rng } from './recipes.js';
+import { branch, litLeaf, TAU, clamp, lerp, tracePts, vine, rng } from './recipes.js';
 import { paintPerch } from './board.js';
-import { finish, paintPlate, paintWorld, scaleOf } from './scenes.js';
+import { finish, paintWorld, scaleOf } from './scenes.js';
 import { HOURS } from './palette.js';
 
 const FONT = "800 100px Grandstander, 'Andika', sans-serif";
@@ -210,7 +210,6 @@ export function paintTitle(ctx, W, H) {
   // Audrey's branch
   paintPerch(ctx, 0, g.portrait ? W * 0.3 : W * 0.24, g.audrey.y + 4, 22 * g.S);
   finish(ctx, W, H, hr);
-  void branch; void mix; void rr; void makeCanvas; void TAU; void lerp; void clamp;
 }
 
 export function createTitleLive(G) {
@@ -218,7 +217,6 @@ export function createTitleLive(G) {
   const pip = new Pip();
   audrey.set('carrying');
   pip.set('asleep');
-  let t0 = 0;
   const ripples = [];
   let landed = false;
   const geom = () => titleGeom(G.W, G.H);
@@ -226,7 +224,6 @@ export function createTitleLive(G) {
     resize() {},
     draw(ctx, dt, time) {
       const g = geom();
-      const u = 6.4 * g.S * 1.6;
       const cycle = 6;
       const ph = time % cycle;
       const tip = { x: g.sign.tipX, y: g.sign.tipY - 2 };
@@ -272,7 +269,6 @@ export function createTitleLive(G) {
           ctx.fillRect(x - 120, y - 120, 240, 240);
         }
       }
-      void t0; void u;
     },
     destroy() {},
   };

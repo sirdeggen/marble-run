@@ -39,7 +39,6 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     for (let i = 0; i < tiles; i += 1) out.tiles.push(rect(cx + (i % cols) * (T + 8), ins.top + 10 + Math.floor(i / cols) * (T + 8), T, T));
     const rowsUsed = Math.ceil(tiles / cols);
     const py = ins.top + 10 + rowsUsed * (T + 8) + 6;
-    const pb = phone ? 56 : B;
     if (free) {
       const rowY = out.board.y + Hb + 8;
       const total = 3 * B + 16 + 18 + 4 * B + 24;
@@ -51,7 +50,6 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     } else {
       out.panel = { turnLeft: rect(cx, py, B, B), turnRight: rect(cx + B + 8, py, B, B), swap: rect(cx, py + B + 8, B, B), pickUp: rect(cx + B + 8, py + B + 8, B, B) };
     }
-    void pb;
     out.fall = rect(w - ins.right - R / 2 - POD / 2, h - ins.bottom - POD - 12, POD, POD);
     const sy = free ? out.board.y + Hb + 8 + B + 8 : out.board.y + Hb + 10;
     out.speech = rect(bx, Math.min(sy, h - ins.bottom - 70), Wb, 66);
@@ -155,11 +153,10 @@ export function titleLayout(w, h, ins = NO_INSETS, { hasSave = false } = {}) {
   let y;
   if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.5; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
   out.primary = rect(x + (colW - bigW) / 2, y, bigW, bigH);
-  let yy = y + bigH + 14;
+  const yy = y + bigH + 14;
   const small = hasSave ? 3 : 1;
   const rowW = small * B + (small - 1) * 12;
   names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (B + 12), yy, B, B); });
-  void yy;
   out.sign = portrait ? rect(w * 0.06, h * 0.04, w * 0.88, h * 0.26) : rect(w * 0.08, h * 0.08, w * 0.5, h * 0.3);
   return out;
 }

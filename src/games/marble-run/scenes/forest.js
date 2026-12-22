@@ -1,19 +1,16 @@
 // The Forest: the picture of what she has woken. It is also the resting scene (rest) and the puzzle picker (pick).
-import { hushPointers } from '../../../press.js';
 import { CHAPTERS, PUZZLE_LINES } from '../data/story.js';
 import { PUZZLES } from '../data/puzzles.js';
 import { SPECIES, SPECIES_IDS, PUZZLE_OF, noteOf } from '../data/species.js';
 import { Audrey, Pip } from '../render/characters.js';
-import { paintPerch } from '../render/board.js';
 import { HOURS } from '../render/palette.js';
-import { STEM, drawPlant, plantSprite } from '../render/plants.js';
-import { TAU, blurred, branch, clamp, drawSoft, lerp, litLeaf, mix, mossBranch, rng } from '../render/recipes.js';
+import { STEM, plantSprite } from '../render/plants.js';
+import { TAU, blurred, clamp, drawSoft, mix, mossBranch, rng } from '../render/recipes.js';
 import { finish, paintWorld, scaleOf } from '../render/scenes.js';
 import { drawVisitor } from '../render/visitors.js';
 import { met } from '../rules.js';
 import { icon } from '../ui/icons.js';
 import { h, place, pod, speechLeaf } from '../ui/pods.js';
-import { puzzleById } from '../save.js';
 import { isCurled } from '../rules.js';
 
 const HOUR_OF_CHAPTER = ['dawn', 'morning', 'noon', 'afternoon', 'dusk1'];
@@ -114,7 +111,6 @@ export function paintForest(ctx, W, H, G, o) {
     ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-1.5 * S, -2 * S, 1.8 * S, 0.8 * S, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
-  void portrait;
   finish(ctx, W, H, hr);
 }
 
@@ -364,4 +360,3 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
     setLine: (l) => speech.set(l),
   };
 }
-void branch; void lerp; void litLeaf; void blurred; void drawSoft; void drawPlant; void paintPerch; void hushPointers; void puzzleById; void HOURS;

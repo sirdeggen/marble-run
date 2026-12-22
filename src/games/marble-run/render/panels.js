@@ -2,9 +2,9 @@
 // and of the ending (clouds, first rain, the leaf umbrella, Pip and the fireflies).
 import { Audrey, Pip, drawPip } from './characters.js';
 import { drawBead, drawDrop } from './drop.js';
-import { drawPlant, plantSprite } from './plants.js';
+import { plantSprite } from './plants.js';
 import { HOURS } from './palette.js';
-import { TAU, blurred, clamp, drawSoft, lerp, litLeaf, makeCanvas, mix, rng, tracePts } from './recipes.js';
+import { TAU, blurred, clamp, drawSoft, litLeaf, rng } from './recipes.js';
 import { finish, paintWorld, scaleOf } from './scenes.js';
 import { paintPerch } from './board.js';
 
@@ -51,7 +51,6 @@ function ladybird(ctx, x, y, s) {
 }
 
 function clouds(ctx, W, H, hour, alpha) {
-  const hr = HOURS[hour];
   const c = blurred((g) => {
     const r = rng(14);
     for (let i = 0; i < 26; i += 1) {
@@ -62,7 +61,6 @@ function clouds(ctx, W, H, hour, alpha) {
     }
   }, W, H, 3);
   ctx.save(); ctx.globalAlpha = alpha; drawSoft(ctx, c, 0, 0, W, H); ctx.restore();
-  void hr;
 }
 
 export function paintPanel(ctx, W, H, kind, i, G) {
@@ -135,8 +133,7 @@ export function paintPanel(ctx, W, H, kind, i, G) {
     ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, gy); for (let x = 0; x <= W; x += 18) ctx.lineTo(x, gy + Math.sin(x * 0.012) * 8); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
     finish(ctx, W, H, HOURS[hour] || HOURS.dusk1);
   }
-  void G; void makeCanvas; void tracePts; void lerp; void mix;
-}
+  }
 
 export function createPanelLive(G, kind) {
   let idx = 0;
@@ -144,7 +141,6 @@ export function createPanelLive(G, kind) {
   const pip = new Pip();
   const rain = Array.from({ length: 60 }, (_, k) => ({ x: (k * 97) % 1000 / 1000, y: (k * 53) % 1000 / 1000, v: 0.8 + (k % 5) * 0.1 }));
   const flies = Array.from({ length: 16 }, (_, k) => ({ x: (k * 131) % 1000 / 1000, ph: k * 1.7, y: 0.5 + ((k * 71) % 400) / 1000 }));
-  const ripples = [];
   let t = 0;
   let fall = 0;
   return {
@@ -209,7 +205,6 @@ export function createPanelLive(G, kind) {
           ctx.restore();
         }
       }
-      void ripples;
     },
     destroy() {},
   };

@@ -1,7 +1,6 @@
 // The board: fixed scenery, piece sprites, the log and the wheel, the dew leaf. Everything is drawn at the board scale u.
 import { BOARD, BOWL, SEESAW, WHEEL } from '../sim.js';
-import { HOURS, P } from './palette.js';
-import { TAU, bladePath, branch, drawSoft, grain, litLeaf, lerp, makeCanvas, mix, mossBranch, rgba, rng, rr, silhouetteLayer, stoneSlab, tracePts, vine } from './recipes.js';
+import { TAU, bladePath, branch, drawSoft, grain, litLeaf, lerp, makeCanvas, mossBranch, rgba, rng, rr, silhouetteLayer, stoneSlab, tracePts } from './recipes.js';
 
 const deg = (d) => (d * Math.PI) / 180;
 
