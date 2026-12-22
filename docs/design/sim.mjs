@@ -3,7 +3,8 @@
 // Board: x right 0..10, y down 0..8. Units are "u". A drop of mass 1 has radius 0.15.
 
 export const BOARD = { w: 10, h: 8, soil: 7.7 };
-export const G = 9;
+export const G = 6;
+export const VCAP = 7;
 export const DT = 1 / 120;
 export const R1 = 0.15;
 export const PAD = 0.03;
@@ -20,10 +21,10 @@ export const PIECES = {
   moss: { len: 2.0, mat: 'moss' },
   cap: { len: 1.6, mat: 'cap' },
 };
-export const SEESAW = { half: 1.5, phi0: 0.3, flip: 2.0, ballast: 0.9 };
-export const WHEEL = { r0: 0.25, r1: 0.92, omega: 0.9, ramp: 2.0 };
+export const SEESAW = { half: 1.5, phi0: 0.3, flip: 3.2, ballast: 0.8, lip: 0.35, bead: 0.5 };
+export const WHEEL = { r0: 0.22, r1: 0.8, omega: 0.9, ramp: 2.0 };
 export const BOWL = { half: 0.8, rise: 0.42 };
-export const DRINK_V = 3.6; // default vmax for a sprout
+export const DRINK_V = 3.0; // default vmax for a sprout (u per second)
 
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -73,10 +74,16 @@ function segClosest(s, x, y) {
   return { px: s.x1 + t * dx, py: s.y1 + t * dy, t };
 }
 
-function seesawSeg(ss) {
+function seesawSegs(ss) {
   const c = Math.cos(ss.phi);
   const s = Math.sin(ss.phi);
-  return { x1: ss.px - SEESAW.half * c, y1: ss.py - SEESAW.half * s, x2: ss.px + SEESAW.half * c, y2: ss.py + SEESAW.half * s, mat: 'leaf', owner: ss.id, kind: 'seesaw', obj: ss };
+  const h = SEESAW.half;
+  const l = SEESAW.lip;
+  const ax = ss.px - h * c; const ay = ss.py - h * s; // left end
+  const bx = ss.px + h * c; const by = ss.py + h * s; // right end
+  const mk = (x1, y1, x2, y2) => ({ x1, y1, x2, y2, mat: 'leaf', owner: ss.id, kind: 'seesaw', obj: ss });
+  // the lips stand up from the plank, perpendicular to it
+  return [mk(ax, ay, bx, by), mk(ax, ay, ax + s * l, ay - c * l), mk(bx, by, bx + s * l, by - c * l)];
 }
 
 function wheelSegs(w) {
@@ -94,24 +101,36 @@ function wheelSegs(w) {
  * Run one release. puzzle.source = {x,y,drops,gap}; spawn jitter {dx,vx}.
  * Returns { events, won, t, drops }. Events: {t,type,...}.
  */
-export function run(puzzle, placed, { seconds = 30, dx = 0, vx = 0, trace = false } = {}) {
+export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = false, stopOnWin = true } = {}) {
   const world = build(puzzle, placed);
-  const src = puzzle.source;
+  const sources = (puzzle.sources || [puzzle.source]).map((s) => ({ gap: 1.0, delay: 0, ...s, emitted: 0, nextAt: s.delay || 0 }));
   const targets = (puzzle.targets || []).map((t) => ({ ...t, need: t.need ?? 1, vmax: t.vmax ?? DRINK_V, drunk: 0 }));
   const drops = [];
-  let emitted = 0;
+  let nextId = 0;
+  for (const ss of world.seesaws) {
+    // a bead of dew rests in the low cradle of every log
+    const m = SEESAW.bead;
+    const r = R1 * Math.cbrt(m);
+    const sgn = ss.rest; // the low end is on this side
+    const ex = ss.px + sgn * (SEESAW.half - 0.4) * Math.cos(ss.phi);
+    const ey = ss.py + sgn * (SEESAW.half - 0.4) * Math.sin(ss.phi) - (r + PAD + 0.01);
+    drops.push({ id: nextId, m, r, x: ex, y: ey, vx: 0, vy: 0, rest: 0, on: null, dead: false, bead: true, x0: ex });
+    nextId += 1;
+  }
   const events = [];
   const frames = [];
   let t = 0;
-  let nextAt = 0;
   const steps = Math.round(seconds / DT);
   for (let i = 0; i < steps; i += 1) {
     t = i * DT;
-    if (emitted < src.drops && t >= nextAt) {
-      drops.push({ id: emitted, m: 1, r: R1, x: src.x + dx, y: src.y, vx: vx, vy: 0.3, rest: 0, on: null, dead: false });
-      events.push({ t, type: 'fall', id: emitted });
-      emitted += 1;
-      nextAt = t + (src.gap ?? 1.0);
+    for (const src of sources) {
+      if (src.emitted < src.drops && t >= src.nextAt) {
+        drops.push({ id: nextId, m: src.mass ?? 1, r: R1 * Math.cbrt(src.mass ?? 1), x: src.x + dx, y: src.y, vx, vy: 0.3, rest: 0, on: null, dead: false });
+        events.push({ t, type: 'fall', id: nextId });
+        nextId += 1;
+        src.emitted += 1;
+        src.nextAt = t + src.gap;
+      }
     }
     // moving parts: torque and drive
     for (const ss of world.seesaws) {
@@ -137,7 +156,7 @@ export function run(puzzle, placed, { seconds = 30, dx = 0, vx = 0, trace = fals
       w.th += w.w * DT;
     }
     const segs = [...world.statics];
-    for (const ss of world.seesaws) segs.push(seesawSeg(ss));
+    for (const ss of world.seesaws) segs.push(...seesawSegs(ss));
     for (const w of world.wheels) segs.push(...wheelSegs(w));
 
     for (const d of drops) {
@@ -200,7 +219,7 @@ export function run(puzzle, placed, { seconds = 30, dx = 0, vx = 0, trace = fals
         const hw = tg.w ?? 0.45;
         if (py0 < tg.y && d.y >= tg.y && Math.abs(d.x - tg.x) <= hw) {
           const sp = Math.hypot(d.vx, d.vy);
-          if (sp <= tg.vmax) {
+          if (sp <= tg.vmax && d.m >= (tg.minMass ?? 0)) {
             tg.drunk += d.m;
             events.push({ t, type: 'drink', target: tg.id, speed: sp, m: d.m });
             if (tg.drunk >= tg.need) { tg.done = true; events.push({ t, type: 'bloom', target: tg.id }); }
@@ -212,10 +231,10 @@ export function run(puzzle, placed, { seconds = 30, dx = 0, vx = 0, trace = fals
       }
       if (d.dead) continue;
       const sp = Math.hypot(d.vx, d.vy);
-      if (sp > 9) { d.vx *= 9 / sp; d.vy *= 9 / sp; }
+      if (sp > VCAP) { d.vx *= VCAP / sp; d.vy *= VCAP / sp; }
       if (d.y >= BOARD.soil) { d.dead = true; events.push({ t, type: 'soil', x: d.x, speed: sp }); continue; }
       if (d.x < -0.6 || d.x > BOARD.w + 0.6) { d.dead = true; events.push({ t, type: 'away', x: d.x }); continue; }
-      d.rest = sp < 0.12 && d.on ? d.rest + DT : 0;
+      d.rest = sp < 0.12 && d.on && !(d.bead && Math.abs(d.x - d.x0) < 0.3) ? d.rest + DT : 0;
       if (d.rest > 2.5) { d.dead = true; events.push({ t, type: 'sink', x: d.x, y: d.y }); }
     }
     // merge
@@ -238,14 +257,15 @@ export function run(puzzle, placed, { seconds = 30, dx = 0, vx = 0, trace = fals
       }
     }
     if (trace && i % 4 === 0) frames.push({ t, drops: drops.filter((d) => !d.dead).map((d) => [d.x, d.y, d.m]) });
-    if (emitted >= src.drops && drops.every((d) => d.dead)) break;
+    if (stopOnWin && targets.length && targets.every((tg) => tg.done)) break;
+    if (sources.every((q) => q.emitted >= q.drops) && drops.every((d) => d.dead || (d.bead && t > 9))) break;
   }
   const won = targets.every((tg) => tg.done);
   return { won, events, t, targets, frames };
 }
 
 /** Does the layout win for every jitter? Returns { ok, worst } */
-export function robust(puzzle, placed, { dxs = [-0.05, 0, 0.05], vxs = [-0.1, 0, 0.1], seconds = 30 } = {}) {
+export function robust(puzzle, placed, { dxs = [-0.05, 0, 0.05], vxs = [-0.1, 0, 0.1], seconds = 14 } = {}) {
   let ok = true;
   const fails = [];
   for (const dx of dxs) {
