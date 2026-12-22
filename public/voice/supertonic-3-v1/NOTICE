@@ -1,0 +1,52 @@
+Supertonic 3 voice model, as shipped in Sparkle Games
+======================================================
+
+The files in this folder are the Supertonic 3 text-to-speech model by Supertone Inc., or files
+derived from it. Copyright (c) 2026 Supertone Inc.
+
+Source: https://huggingface.co/supertone-oss-archive/supertonic-3
+        revision aafc6e32416a594460b32413efc49d7fe4ce6d46 (downloaded 2026-09-29)
+
+License: BigScience Open RAIL-M License, dated August 18, 2022. The full text is in LICENSE,
+next to this file.
+
+USE-BASED RESTRICTIONS. The model and every file derived from it here are subject to paragraph 5
+and Attachment A of LICENSE. Anyone who uses or redistributes these files must follow those
+restrictions and must pass them on, with a copy of LICENSE, to anyone they redistribute to.
+In Sparkle Games every spoken line is made by this model on the device, and the app says so:
+"The voices are made by a computer (Supertonic 3)."
+
+Files we changed (Section 4(c) of LICENSE)
+-------------------------------------------
+Sparkle Games changed these files on 2026-09-29. The scripts and exact steps are in
+scripts/voice/ of the Sparkle Games repository. Each changed .onnx file also carries this notice
+in its ONNX metadata under the key "notice".
+
+  text_encoder.int8.onnx      from onnx/text_encoder.onnx.
+  vector_estimator.int8.onnx  from onnx/vector_estimator.onnx.
+      Changed: every pointwise Conv1d (kernel 1, one group) is rewritten as
+      Transpose -> MatMul -> Transpose (plus the bias Add), and the MatMul weights are
+      dynamically quantized to int8, per channel, with ONNX Runtime 1.30.0
+      (scripts/voice/conv2mm.py, by WilburDev, from
+      https://huggingface.co/WilburDev/supertonic-3-mobile revision
+      2d53d752a6e9a1db1bd0f63fe36806dc6d1a3ee5). Weights are rounded to 8 bits; the graphs
+      compute the same function up to that rounding.
+
+  vocoder.w16.onnx            from onnx/vocoder.onnx.
+      Changed: float32 weights with 1024 or more elements are stored as float16, each followed
+      by a Cast back to float32 (scripts/voice/weights_fp16.py). The graph still computes in
+      float32; only the stored weights are rounded to 16 bits.
+
+  voices/F1.bin ... voices/M5.bin   from voice_styles/F1.json ... M5.json.
+      Changed format only: style_ttl [1,50,256] followed by style_dp [1,8,16] as little-endian
+      float32 (51,712 bytes). Every value is identical to the JSON file.
+
+Files we did not change
+-----------------------
+  duration_predictor.onnx   (onnx/duration_predictor.onnx)
+  tts.json                  (onnx/tts.json)
+  unicode_indexer.json      (onnx/unicode_indexer.json)
+  LICENSE                   (LICENSE)
+
+The Supertonic example code that src/voice/core.js is ported from is MIT licensed,
+Copyright (c) 2025 Supertone Inc. (https://github.com/supertone-oss-archive/supertonic).

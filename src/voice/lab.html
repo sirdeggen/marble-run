@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice lab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { --paper: #F5EFE4; --walnut: #5E4632; --birch: #E6D5B8; --oak: #C9A77C; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 16px; background: var(--paper); color: var(--walnut); font: 16px/1.4 system-ui, sans-serif; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      p { margin: 4px 0 12px; max-width: 60ch; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+      button, select, textarea { font: inherit; color: inherit; }
+      button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--walnut); border-radius: 10px; background: var(--birch); }
+      select { min-height: 44px; padding: 6px; border-radius: 8px; border: 2px solid var(--oak); background: #fff; }
+      textarea { width: 100%; max-width: 640px; min-height: 64px; padding: 8px; border-radius: 8px; border: 2px solid var(--oak); }
+      .lines button { text-align: left; background: #fff; }
+      pre { background: #fff; border: 2px solid var(--birch); border-radius: 8px; padding: 8px; overflow: auto; max-height: 40vh; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>Voice lab</h1>
+    <p>A grown-up's page for hearing the game voices (<code>npm run dev</code>, then open <code>/src/voice/lab.html</code>). Tap <b>Sound on</b> first. The first line speaks with the iPad voice while the model loads; after that the model speaks.</p>
+    <div class="row">
+      <button type="button" id="unlock">Sound on</button>
+      <label>Game <select id="game"></select></label>
+      <label>Who <select id="who"></select></label>
+    </div>
+    <textarea id="text">Hello Audrey! Which shape is this?</textarea>
+    <div class="row">
+      <button type="button" id="speak">Speak</button>
+      <button type="button" id="prepare">Prepare</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="button" id="unload">Let the model go</button>
+    </div>
+    <div class="row lines" id="lines"></div>
+    <pre id="status"></pre>
+    <pre id="log"></pre>
+    <script type="module" src="./lab.js"></script>
+  </body>
+</html>
