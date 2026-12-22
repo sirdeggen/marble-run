@@ -1,6 +1,7 @@
 // The app: one stage, one scene at a time. Scenes are small modules that get the context G and return
 // { name, paintBg(ctx, W, H, L), foreground(), update(dt), live(ctx, dt, t), resize(), destroy(), state() }.
 import { hushPointers } from '../../press.js';
+import { clampFrame } from '../../kit/motion.js';
 import { createVoice } from '../../sound.js';
 import { PUZZLES } from './data/puzzles.js';
 import { LINES } from './data/lines.js';
@@ -159,7 +160,7 @@ export function mountApp(root, { audio, onHome }) {
   let toggle = false;
   function frame(ts) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(1 / 30, Math.max(0, (ts - last) / 1000));
+    const dt = clampFrame(ts - last) / 1000;
     last = ts;
     G.time += dt;
     if (G.timers.length) {

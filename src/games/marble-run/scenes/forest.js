@@ -134,7 +134,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
   const buttons = [];
   const add = (b) => { ui.append(b); buttons.push(b); return b; };
 
-  const home = add(pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.go('title'); } }));
+  const home = add(pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } }));
   const soundPod = add(pod({ icon: 'sound', label: 'Sound', name: 'sound', onPress: () => cycle() }));
   function cycle() {
     const order = ['on', 'sound', 'off'];
@@ -232,11 +232,11 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       const items = [stay, nextCh, freeP];
       if (portrait) items.forEach((b, i) => place(b, { x: (G.W - 3 * sw - 2 * 20) / 2 + i * (sw + 20), y: rowY, w: sw, h: sw }));
       else items.forEach((b, i) => place(b, { x: (G.W - 3 * sw - 2 * 24) / 2 + i * (sw + 24), y: rowY, w: sw, h: sw }));
-      place(speech.el, { x: portrait ? 14 : G.W * 0.16, y: portrait ? ins.top + B + 18 : ins.top + 14, w: portrait ? G.W - 28 : G.W * 0.68 - 0, h: 76 });
+      place(speech.el, { x: portrait ? 14 : G.W * 0.16, y: portrait ? ins.top + B + 18 : ins.top + 14, w: portrait ? G.W - 28 : G.W * 0.68 - 0, h: L.phone ? 100 : 76 });
     } else if (mode === 'forest') {
       const row = [puzzlesP, goOn, freeS];
       row.forEach((b, i) => place(b, { x: G.W - ins.right - 14 - PW - i * (PW + 12), y: G.H - ins.bottom - 14 - B, w: PW, h: B }));
-      place(speech.el, { x: portrait ? 14 : G.W * 0.14, y: ins.top + (portrait ? B + 18 : 14), w: portrait ? G.W - 28 : G.W * 0.58, h: 76 });
+      place(speech.el, { x: portrait ? 14 : G.W * 0.14, y: ins.top + (portrait ? B + 18 : 14), w: portrait ? G.W - 28 : G.W * 0.58, h: L.phone ? 100 : 76 });
     } else {
       place(back, { x: G.W - ins.right - 14 - PW, y: G.H - ins.bottom - 14 - B, w: PW, h: B });
     }
@@ -356,7 +356,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       } else if (mode === 'forest') G.say('g-rest', { speak: false });
     },
     destroy() { G.stage.input.onpointerdown = null; cardEl?.remove(); },
-    hookState: () => ({ buttons: {} }),
+    hookState: () => ({ buttons: {}, plants: [...woken].map((id) => { const f = footOf(G, id); return { id, x: f.x, y: f.y - f.size * 0.5 }; }) }),
     hookScene: () => mode,
     setLine: (l) => speech.set(l),
   };

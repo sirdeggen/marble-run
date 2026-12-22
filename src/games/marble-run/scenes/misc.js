@@ -62,7 +62,7 @@ function grownups(G) {
   let at = 0;
   const panel = h('div', { class: 'gnote' });
   const close = pod({ icon: 'close', label: 'Close', name: 'close', onPress: () => { G.sounds.press(); G.go('title'); } });
-  const home = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.go('title'); } });
+  const home = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const back = pod({ icon: 'back', label: 'Back', name: 'back', onPress: () => go(-1) });
   const more = pod({ icon: 'more', label: 'More', name: 'more', onPress: () => go(1) });
   const replay = pod({ icon: 'next', label: 'Prologue', aria: 'See the story begin again', name: 'prologue', onPress: () => { G.sounds.press(); G.go('prologue'); } });

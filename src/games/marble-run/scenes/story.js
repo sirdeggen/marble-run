@@ -9,16 +9,18 @@ export function createStory(G, { kind }) {
   const ui = G.stage.ui;
   const speech = speechLeaf(() => G.repeatLine());
   const skip = pod({ icon: 'skip', label: 'Skip', name: 'skip', onPress: () => finish() });
+  const home = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const more = pod({ icon: 'next', label: 'More', name: 'more', cls: 'hidden', onPress: () => advance() });
-  ui.append(speech.el, skip);
+  ui.append(speech.el, skip, home);
   const live = createPanelLive(G, kind);
   let busy = false;
   function layout() {
     const L = G.layout();
     const B = L.btn;
-    const sp = L.portrait ? { x: G.ins.left + 14, y: G.ins.top + 14, w: G.W - 28 - G.ins.left - G.ins.right, h: 84 } : { x: G.W * 0.08, y: G.H - G.ins.bottom - 120, w: G.W * 0.84 - B - 20, h: 84 };
+    const sp = L.portrait ? { x: G.ins.left + 14, y: G.ins.top + 10 + B + 8, w: G.W - 28 - G.ins.left - G.ins.right, h: 84 } : { x: G.W * 0.08, y: G.H - G.ins.bottom - 120, w: G.W * 0.84 - B - 20, h: 84 };
     place(speech.el, sp);
     place(skip, { x: G.W - G.ins.right - 14 - L.pw, y: G.H - G.ins.bottom - 14 - B, w: L.pw, h: B });
+    place(home, { x: G.ins.left + 14, y: G.ins.top + 10, w: L.pw, h: B });
     place(more, { x: G.W - G.ins.right - 14 - L.pw, y: G.H - G.ins.bottom - 28 - 2 * B, w: L.pw, h: B });
     G.panelL = { portrait: L.portrait, speech: sp };
     return L;

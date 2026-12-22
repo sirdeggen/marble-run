@@ -13,6 +13,8 @@ import { finish, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
 import { FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField } from '../rules.js';
 import { bindPress } from '../../../press.js';
+import { ease as easing } from '../../../kit/motion.js';
+import { FINGER, hits } from '../../../kit/touch.js';
 import { beads, h, pod, place, speechLeaf } from '../ui/pods.js';
 
 const SIM_KINDS = ['leaf', 'longleaf', 'moss', 'cap', 'bowl', 'seesaw', 'wheel'];
@@ -106,7 +108,7 @@ export function createPlay(G, args) {
   // ---- UI --------------------------------------------------------------------------------------------------------
   const ui = G.stage.ui;
   const speech = speechLeaf(() => G.repeatLine());
-  const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.go('title'); } });
+  const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const podHint = pod({ icon: free ? 'guess' : 'hint', label: free ? 'Guess' : 'Hint', name: free ? 'guess' : 'hint', onPress: () => { G.sounds.press(); if (free) startGuess(); else doHint(); } });
   const podUndo = pod({ icon: 'undo', label: 'Undo', name: 'undo', repeat: true, onPress: () => doUndo() });
   const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, cls: 'fall', iconSize: 40, onPress: () => letFall() });
@@ -175,7 +177,7 @@ export function createPlay(G, args) {
     const L = G.L;
     place(speech.el, S.guessing && !L.portrait ? { ...L.speech, y: Math.min(L.speech.y + 72, G.H - G.ins.bottom - L.speech.h - 4) } : L.speech);
     speech.el.classList.toggle('phone', L.phone);
-    place(podHome, L.home); place(podHint, L.hint); place(podWatch, L.hint); place(podUndo, L.undo); place(podFall, L.fall);
+    place(podHome, L.home); place(podHint, L.hint); place(podWatch, L.portrait ? { x: L.undo.x + L.undo.w - 132, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.hint.x - 10, y: L.hint.y, w: 124, h: L.hint.h }); place(podUndo, L.undo); place(podFall, L.fall);
     place(pTurnL, L.panel.turnLeft); place(pTurnR, L.panel.turnRight); place(pSwap, L.panel.swap); place(pPick, L.panel.pickUp);
     tilesEl.forEach((t, i) => place(t.el, L.tiles[i]));
     if (free) { slotPods.forEach((q, i) => place(q.b, L.slots[i])); place(podClear, L.clear); drawThumbs(); }
@@ -452,7 +454,7 @@ export function createPlay(G, args) {
     tryPlace({ ...drag.piece, x: drag.want.x, y: drag.want.y }, null);
   }
   function isOverBasket(x, y) {
-    for (const t of tilesEl) { const r = t.el.getBoundingClientRect(); if (x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8) return true; }
+    for (const t of tilesEl) { if (hits(t.el.getBoundingClientRect(), x, y, 8)) return true; }
     return false;
   }
   function liftSign() {
@@ -482,7 +484,7 @@ export function createPlay(G, args) {
     // a bead: tap to let it fall
     for (const s of sources()) {
       const c = px(L, s.x, s.y);
-      if (Math.hypot(e.clientX - c.x, e.clientY - c.y) < 48 && S.phase !== 'swell' && S.phase !== 'falling' && (S.phase === 'build' || S.phase === 'after')) { letFall(); return; }
+      if (hits({ left: c.x - FINGER * 0.7, right: c.x + FINGER * 0.7, top: c.y - FINGER * 0.7, bottom: c.y + FINGER * 0.7 }, e.clientX, e.clientY, 0) && S.phase !== 'swell' && S.phase !== 'falling' && (S.phase === 'build' || S.phase === 'after')) { letFall(); return; }
     }
     if (!editing) return;
     const sel = S.placed.find((p) => p.id === S.selected);
@@ -1009,7 +1011,7 @@ export function createPlay(G, args) {
       drawBead(ctx, { x: at.x, y: tipY + Rm * (1 + 0.15 * swell) + bob * (G.reduced ? 0 : 1), R: Rm, swell, neck: 1, shiver, bg: G.stage.bitmap, dpr: G.dpr, cores: m > 1 ? 2 : 1 });
     });
   }
-  const ease = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+  const ease = easing.smooth;
 
   function drawDrops(ctx, dt) {
     const L = G.L;
