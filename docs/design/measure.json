@@ -1,0 +1,128 @@
+{
+ "first-drop": {
+  "randomPct": 3.29,
+  "validSampled": 9196,
+  "nearPct": 50,
+  "nearN": 6,
+  "ablation": {}
+ },
+ "over-the-root": {
+  "randomPct": 0.02,
+  "validSampled": 4892,
+  "nearPct": 55,
+  "nearN": 11,
+  "ablation": {}
+ },
+ "both-sides": {
+  "randomPct": 0.7,
+  "validSampled": 1281,
+  "nearPct": 60,
+  "nearN": 10,
+  "ablation": {}
+ },
+ "softly": {
+  "randomPct": 0,
+  "validSampled": 3288,
+  "nearPct": 50,
+  "nearN": 16,
+  "ablation": {
+   "moss": 0
+  }
+ },
+ "the-bank": {
+  "randomPct": 0,
+  "validSampled": 2017,
+  "nearPct": 7,
+  "nearN": 15,
+  "ablation": {
+   "moss": 0
+  }
+ },
+ "long-way-down": {
+  "randomPct": 0,
+  "validSampled": 928,
+  "nearPct": 20,
+  "nearN": 15,
+  "ablation": {
+   "moss": 0
+  }
+ },
+ "the-jump": {
+  "randomPct": 0.2,
+  "validSampled": 4076,
+  "nearPct": 50,
+  "nearN": 2,
+  "ablation": {}
+ },
+ "springy": {
+  "randomPct": 0,
+  "validSampled": 5502,
+  "nearPct": 8,
+  "nearN": 12,
+  "ablation": {
+   "cap": 0
+  }
+ },
+ "double-bounce": {
+  "randomPct": 0,
+  "validSampled": 4501,
+  "nearPct": 25,
+  "nearN": 16,
+  "ablation": {
+   "cap": 0
+  }
+ },
+ "tip-the-log": {
+  "randomPct": 1.14,
+  "validSampled": 6987,
+  "nearPct": 25,
+  "nearN": 4,
+  "ablation": {}
+ },
+ "heavy-enough": {
+  "randomPct": 0.59,
+  "validSampled": 1863,
+  "nearPct": 25,
+  "nearN": 4,
+  "ablation": {
+   "one small drop": 1
+  }
+ },
+ "throw-far": {
+  "randomPct": 0,
+  "validSampled": 2173,
+  "nearPct": 44,
+  "nearN": 9,
+  "ablation": {
+   "seesaw": 0
+  }
+ },
+ "one-scoop": {
+  "randomPct": 0.06,
+  "validSampled": 3345,
+  "nearPct": 11,
+  "nearN": 9,
+  "ablation": {
+   "wheel": 2
+  }
+ },
+ "up-and-down": {
+  "randomPct": 0,
+  "validSampled": 3324,
+  "nearPct": 25,
+  "nearN": 8,
+  "ablation": {
+   "wheel": 0
+  }
+ },
+ "great-kapok": {
+  "randomPct": 0.08,
+  "validSampled": 1231,
+  "nearPct": 42,
+  "nearN": 12,
+  "ablation": {
+   "moss": 0,
+   "wheel": 0
+  }
+ }
+}
