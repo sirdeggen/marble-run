@@ -17,7 +17,8 @@ export function titleGeom(W, H, T) {
   const pw = portrait ? W * 0.9 : Math.min(W * 0.56, f1 * 5.9);
   const ph = (f1 + f2) * 1.28 + f1 * 0.62;
   const px0 = portrait ? W * 0.05 : W * 0.06;
-  const py0 = portrait ? H * 0.03 : H * 0.05;
+  const phone = Math.min(W, H) < 600;
+  const py0 = portrait ? H * (phone ? 0.095 : 0.03) : H * 0.05;
   const sign = { x: px0, y: py0, w: pw, h: ph, f1, f2, tipX: px0 + pw / 2, tipY: py0 + ph };
   const leafLen = portrait ? W * 0.5 : W * 0.28;
   const leaf = portrait

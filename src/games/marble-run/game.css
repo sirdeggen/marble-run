@@ -114,3 +114,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .clearask .row { display: flex; gap: 24px; }
 
 .pod.big:not(.primary) .w { white-space: normal; text-align: center; line-height: 1.02; max-width: 92px; }
+
+.phone .pod:not(.big):not(.tile) .w { font-size: 12px; }
+.phone .speech .line { font-size: 18px; line-height: 1.15; }
+.phone .speech .spk { width: 48px; height: 48px; }
+.phone .chsign .t { font-size: 26px; }

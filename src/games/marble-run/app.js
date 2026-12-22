@@ -141,6 +141,7 @@ export function mountApp(root, { audio, onHome }) {
     G.ins = readInsets();
     G.W = W; G.H = H; G.dpr = dpr;
     stage.resize(W, H, dpr);
+    stage.el.classList.toggle('phone', Math.min(W, H) < 600);
     if (G.scene) {
       G.L = G.scene.layout ? G.scene.layout() : G.layout();
       G.paintBg();
