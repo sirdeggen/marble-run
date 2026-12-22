@@ -1,0 +1,275 @@
+// The world behind everything: sky, depth layers, mist, shafts, bokeh, and what is special to each chapter.
+import { HOURS, P } from './palette.js';
+import { TAU, bokeh, blurred, branch, drawSoft, grain, litLeaf, lerp, makeCanvas, mix, rgba, rng, rr, shafts, silhouetteLayer, vignette } from './recipes.js';
+
+const REF = 886; // sqrt(1024 * 768)
+export const scaleOf = (W, H) => Math.sqrt(W * H) / REF;
+
+const FAR = ['#9BE0A8', '#7FD39B', '#B4EDB2'];
+const MID = ['#37AD7C', '#27996A', '#58CB86'];
+const NEAR = ['#17855A', '#0F7050', '#27A068'];
+
+function tinted(list, hr, amount = 0.14) {
+  return list.map((c) => mix(mix(c, hr.sky[2], amount), hr.sky[2], hr.dim));
+}
+
+/** Sky and the three depth layers with the mist band. `o`: hour, flavor, seed. */
+export function paintWorld(ctx, W, H, o) {
+  const hr = HOURS[o.hour];
+  const S = scaleOf(W, H);
+  const area = (W * H) / (1024 * 768);
+  const seed = o.seed || 1;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, hr.sky[0]);
+  g.addColorStop(0.45, hr.sky[1]);
+  g.addColorStop(1, hr.sky[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // a source of light, off screen or a glow at the corner
+  const sunX = o.sunX ?? W * 0.82;
+  const sunY = o.sunY ?? H * 0.08;
+  const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, H * 0.7);
+  sg.addColorStop(0, rgba(hr.sun, hr.night ? 0.28 : 0.6));
+  sg.addColorStop(0.35, rgba(hr.sun, hr.night ? 0.1 : 0.22));
+  sg.addColorStop(1, rgba(hr.sun, 0));
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, W, H);
+  if (hr.night) moon(ctx, W, H, S, o);
+  if (o.flavor === 3) skyGlimpse(ctx, W, H, S, hr);
+  // far trunks
+  const tr = rng(seed + 5);
+  ctx.save();
+  ctx.globalAlpha = hr.night ? 0.55 : 0.4;
+  const trunks = blurred((c) => {
+    for (let i = 0; i < 6; i += 1) {
+      const x = (i + 0.3 + tr() * 0.5) * (W / 6);
+      const w = (40 + tr() * 50) * S;
+      const gg = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      gg.addColorStop(0, mix('#0C4B3E', hr.sky[2], 0.3));
+      gg.addColorStop(0.6, mix('#1B6B52', hr.sky[2], 0.3 + hr.dim * 0.5));
+      gg.addColorStop(1, mix('#0A3B3A', hr.sky[2], 0.3));
+      c.fillStyle = gg;
+      c.fillRect(x - w / 2, -10, w, H * (0.6 + tr() * 0.25));
+    }
+  }, W, H, 6);
+  drawSoft(ctx, trunks, 0, 0, W, H);
+  ctx.restore();
+  const far = o.flavor === 1 ? { kind: 'frond', colors: tinted(FAR, hr), n: 12, len0: 260 * S, len1: 420 * S } : { kind: 'leaf', colors: tinted(FAR, hr), n: 26, len0: 160 * S, len1: 320 * S };
+  ctx.globalAlpha = 0.9;
+  drawSoft(ctx, silhouetteLayer(W, H, { ...far, n: Math.round(far.n * area), y0: H * 0.04, y1: H * 0.55, k: 6, seed: seed + 1, angle: 0.2, spread: 3 }), 0, 0, W, H);
+  if (o.flavor === 1) drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(FAR, hr), n: Math.round(14 * area), len0: 160 * S, len1: 300 * S, y0: H * 0.05, y1: H * 0.5, k: 6, seed: seed + 17, spread: 3 }), 0, 0, W, H);
+  ctx.globalAlpha = 0.85;
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 4, seed: seed + 2, spread: 3, glow: 0.2 }), 0, 0, W, H);
+  ctx.globalAlpha = 1;
+  if (!hr.night) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.34;
+    drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: ['#F2FF9A', '#C8F26A'], n: Math.round(9 * area), len0: 170 * S, len1: 320 * S, y0: H * 0.0, y1: H * 0.42, k: 5, seed: seed + 6, spread: 3, glow: 0.3 }), 0, 0, W, H);
+    ctx.restore();
+  }
+  if (o.flavor === 2) bank(ctx, W, H, S, hr, seed);
+  if (o.flavor === 4) fallenLog(ctx, W, H, S, hr, seed);
+  if (o.flavor === 5) kapokTrunk(ctx, W, H, S, hr, seed);
+  // mist band
+  const m = ctx.createLinearGradient(0, H * 0.42, 0, H * 0.72);
+  m.addColorStop(0, rgba(hr.mist[0], 0));
+  m.addColorStop(0.5, rgba(hr.mist[0], hr.mist[1]));
+  m.addColorStop(1, rgba(hr.mist[0], 0));
+  ctx.fillStyle = m;
+  ctx.fillRect(0, H * 0.42, W, H * 0.3);
+  ctx.globalAlpha = 0.9;
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEAR, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 3, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
+  ctx.globalAlpha = 1;
+  if (!hr.night) shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1], skew: hr.shaft[2], seed: seed + 4 });
+  else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
+  bokeh(ctx, W, H, { seed: seed + 9, n: Math.round(24 * area), alpha: hr.night ? 0.5 : 1, color: hr.night ? [200, 230, 150] : [255, 245, 170] });
+}
+
+function moon(ctx, W, H, S, o) {
+  const mx = o.moonX ?? W * 0.8;
+  const my = o.moonY ?? H * 0.1;
+  const r = 34 * S;
+  const g = ctx.createRadialGradient(mx, my, r * 0.2, mx, my, r * 3.4);
+  g.addColorStop(0, 'rgba(180,210,255,.45)');
+  g.addColorStop(1, 'rgba(180,210,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(mx - r * 4, my - r * 4, r * 8, r * 8);
+  const d = ctx.createRadialGradient(mx - r * 0.3, my - r * 0.3, r * 0.1, mx, my, r);
+  d.addColorStop(0, '#FFFFFF');
+  d.addColorStop(1, '#BFD4F2');
+  ctx.fillStyle = d;
+  ctx.beginPath();
+  ctx.arc(mx, my, r, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(120,150,200,.25)';
+  for (const [a, b, c] of [[-0.3, 0.2, 0.18], [0.35, -0.2, 0.12], [0.1, 0.45, 0.1]]) { ctx.beginPath(); ctx.arc(mx + a * r, my + b * r, c * r, 0, TAU); ctx.fill(); }
+}
+
+function skyGlimpse(ctx, W, H, S, hr) {
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.22);
+  g.addColorStop(0, '#CFF6FF');
+  g.addColorStop(1, rgba('#E9FBFF', 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H * 0.24);
+}
+
+function bank(ctx, W, H, S, hr, seed) {
+  // a diagonal mossy bank crossing the lower background, with a thin trickle
+  const g = ctx.createLinearGradient(0, H * 0.45, 0, H * 0.95);
+  g.addColorStop(0, mix('#4C8B3A', hr.sky[2], 0.3));
+  g.addColorStop(1, mix('#1E5A36', hr.sky[2], 0.5));
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  const bk = blurred((c) => {
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(0, H * 0.78);
+    c.bezierCurveTo(W * 0.3, H * 0.6, W * 0.6, H * 0.64, W, H * 0.46);
+    c.lineTo(W, H);
+    c.lineTo(0, H);
+    c.closePath();
+    c.fill();
+    const r = rng(seed + 8);
+    for (let i = 0; i < 70; i += 1) {
+      const x = r() * W;
+      c.fillStyle = r() > 0.5 ? 'rgba(150,210,70,.55)' : 'rgba(80,150,50,.55)';
+      c.beginPath();
+      c.arc(x, H * (0.82 - (x / W) * 0.3) + r() * H * 0.15, 10 + r() * 26, 0, TAU);
+      c.fill();
+    }
+  }, W, H, 3);
+  drawSoft(ctx, bk, 0, 0, W, H);
+  ctx.restore();
+  // trickle
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const t = ctx.createLinearGradient(0, H * 0.7, W, H * 0.6);
+  t.addColorStop(0, 'rgba(180,240,240,0)');
+  t.addColorStop(0.5, 'rgba(200,250,250,.45)');
+  t.addColorStop(1, 'rgba(180,240,240,0)');
+  ctx.strokeStyle = t;
+  ctx.lineWidth = 5 * S;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.84);
+  ctx.bezierCurveTo(W * 0.3, H * 0.74, W * 0.6, H * 0.8, W, H * 0.62);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function fallenLog(ctx, W, H, S, hr, seed) {
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  const lg = blurred((c) => {
+    const y0 = H * 0.6;
+    const y1 = H * 0.75;
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, mix('#8B5E3C', hr.sky[2], 0.35));
+    g.addColorStop(0.5, mix('#5A3A24', hr.sky[2], 0.4));
+    g.addColorStop(1, mix('#2A1A0E', hr.sky[2], 0.4));
+    c.fillStyle = g;
+    rr(c, -40, y0, W + 80, y1 - y0, (y1 - y0) / 2.2);
+    c.fill();
+    const r = rng(seed + 3);
+    for (let i = 0; i < 4; i += 1) {
+      const x = (i + r() * 0.8) * (W / 4);
+      c.fillStyle = 'rgba(240,200,140,.55)';
+      c.beginPath();
+      c.ellipse(x, y0 + 14, 40 + r() * 30, 9, 0, 0, TAU);
+      c.fill();
+    }
+  }, W, H, 3);
+  drawSoft(ctx, lg, 0, 0, W, H);
+  ctx.restore();
+}
+
+function kapokTrunk(ctx, W, H, S, hr, seed) {
+  // the pale buttressed trunk and roots fill the right third
+  ctx.save();
+  const tw = W * 0.3;
+  const x0 = W - tw;
+  const g = ctx.createLinearGradient(x0, 0, W, 0);
+  g.addColorStop(0, mix('#8E8F7E', hr.sky[2], 0.55));
+  g.addColorStop(0.5, mix('#B9B9A2', hr.sky[2], 0.5));
+  g.addColorStop(1, mix('#70725F', hr.sky[2], 0.6));
+  ctx.globalAlpha = 0.95;
+  const trunk = blurred((c) => {
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(x0 + tw * 0.25, -20);
+    c.bezierCurveTo(x0 + tw * 0.2, H * 0.5, x0 - tw * 0.15, H * 0.8, x0 - tw * 0.5, H + 20);
+    c.lineTo(W + 40, H + 20);
+    c.lineTo(W + 40, -20);
+    c.closePath();
+    c.fill();
+    c.fillStyle = 'rgba(30,40,30,.25)';
+    for (let i = 0; i < 5; i += 1) { c.beginPath(); c.moveTo(x0 + tw * (0.3 + i * 0.15), -20); c.bezierCurveTo(x0 + tw * (0.25 + i * 0.1), H * 0.6, x0 + tw * (0.05 + i * 0.12), H * 0.85, x0 - tw * (0.1 - i * 0.14), H + 20); c.lineWidth = 6; c.strokeStyle = 'rgba(30,40,30,.25)'; c.stroke(); }
+  }, W, H, 2);
+  drawSoft(ctx, trunk, 0, 0, W, H);
+  ctx.restore();
+}
+
+/** Calm plate behind the board: the world blurred again, veiled, with a feathered edge. */
+export function paintPlate(ctx, W, H, r, hr, feather) {
+  const f = feather;
+  const reg = { x: r.x - f, y: r.y - f, w: r.w + 2 * f, h: r.h + 2 * f };
+  const copy = blurred((g) => g.drawImage(ctx.canvas, 0, 0, W, H), W, H, 8);
+  const tmp = makeCanvas(reg.w, reg.h);
+  const tg = tmp.getContext('2d');
+  tg.imageSmoothingQuality = 'high';
+  tg.drawImage(copy, -reg.x, -reg.y, W, H);
+  tg.fillStyle = rgba(hr.sky[1], hr.night ? 0.3 : 0.22);
+  tg.fillRect(0, 0, reg.w, reg.h);
+  const lift = tg.createLinearGradient(0, 0, 0, reg.h);
+  lift.addColorStop(0, rgba(hr.sky[0], hr.night ? 0.05 : 0.26));
+  lift.addColorStop(1, rgba(hr.sky[0], 0));
+  tg.fillStyle = lift;
+  tg.fillRect(0, 0, reg.w, reg.h);
+  tg.globalCompositeOperation = 'destination-in';
+  const mask = blurred((g) => { g.fillStyle = '#000'; rr(g, f, f, reg.w - 2 * f, reg.h - 2 * f, f * 0.9); g.fill(); }, reg.w, reg.h, 4);
+  tg.drawImage(mask, 0, 0, reg.w, reg.h);
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  ctx.drawImage(tmp, reg.x, reg.y);
+  ctx.restore();
+}
+
+export function finish(ctx, W, H, hr) {
+  vignette(ctx, W, H, hr.night ? 0.62 : 0.5);
+  grain(ctx, W, H, 0.06, 'overlay');
+}
+
+/** The foreground bitmap: blurred near leaves at the corners (moved by CSS for sway). */
+export function paintForeground(W, H, o) {
+  const hr = HOURS[o.hour];
+  const S = scaleOf(W, H);
+  const c = makeCanvas(W * 1.04, H * 1.04);
+  const g = c.getContext('2d');
+  g.translate(W * 0.02, H * 0.02);
+  const r = rng((o.seed || 1) + 40);
+  const leaves = blurred((b) => {
+    const corners = o.corners || [[0, H, -0.7], [W, H, 3.8], [0, 0, 0.7], [W, 0, 2.4]];
+    for (const [cx, cy, a] of corners) {
+      const n = o.heavy ? 5 : 3;
+      for (let i = 0; i < n; i += 1) {
+        b.save();
+        b.translate(cx + (r() - 0.5) * 60 * S, cy + (r() - 0.5) * 60 * S);
+        b.rotate(a + (r() - 0.5) * 1.1);
+        const len = (260 + r() * 220) * S;
+        const wid = len * 0.4;
+        const gr = b.createLinearGradient(0, -wid / 2, 0, wid / 2);
+        gr.addColorStop(0, mix('#2FA06A', hr.sky[2], 0.3 + hr.dim * 0.6));
+        gr.addColorStop(1, mix('#0A3B2E', hr.sky[2], 0.3 + hr.dim * 0.3));
+        b.fillStyle = gr;
+        b.translate(len * 0.45, 0);
+        b.beginPath();
+        b.ellipse(0, 0, len / 2, wid / 2, 0, 0, TAU);
+        b.fill();
+        b.restore();
+      }
+    }
+  }, W, H, 5);
+  g.globalAlpha = 0.95;
+  drawSoft(g, leaves, 0, 0, W, H);
+  return c;
+}
