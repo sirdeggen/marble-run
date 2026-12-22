@@ -1,6 +1,6 @@
 // The world behind everything: sky, depth layers, mist, shafts, bokeh, and what is special to each chapter.
 import { HOURS } from './palette.js';
-import { TAU, bokeh, blurred, drawSoft, grain, makeCanvas, mix, rgba, rng, rr, shafts, silhouetteLayer, vignette } from './recipes.js';
+import { TAU, bokeh, blurred, drawSoft, frond, grain, litLeaf, makeCanvas, mix, rgba, rng, rr, shafts, silhouetteLayer, vignette } from './recipes.js';
 
 const REF = 886; // sqrt(1024 * 768)
 export const scaleOf = (W, H) => Math.sqrt(W * H) / REF;
@@ -84,6 +84,53 @@ export function paintWorld(ctx, W, H, o) {
   if (!hr.night) { shafts(ctx, W, H, { color: hr.shaft[0], alpha: Math.min(0.5, hr.shaft[1] * 1.7), skew: hr.shaft[2], seed: seed + 4, count: 5 }); shafts(ctx, W, H, { color: '#FFFFFF', alpha: hr.shaft[1] * 0.5, skew: hr.shaft[2], seed: seed + 14, count: 3 }); }
   else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
   bokeh(ctx, W, H, { seed: seed + 9, n: Math.round(24 * area), alpha: hr.night ? 0.5 : 1, color: hr.night ? [200, 230, 150] : [255, 245, 170] });
+  if (o.board) setPieces(ctx, W, H, S, hr, o);
+}
+
+/** What makes each chapter its own place: drawn crisp at the two sides of the board, so the middle stays calm. */
+function setPieces(ctx, W, H, S, hr, o) {
+  const b = o.board;
+  const left = b.x - 10;
+  const right = b.x + b.w + 10;
+  const r = rng((o.seed || 1) + 70);
+  ctx.save();
+  if (o.flavor === 1) {
+    // tree-fern fronds arching in from the top corners, lit from behind by the dawn
+    for (const [x, y, a, f] of [[-20, -10, 0.55, 1], [W + 20, -10, 2.55, 1], [left * 0.5, -30, 0.95, 0.7], [W - (W - right) * 0.5, -30, 2.2, 0.7]]) {
+      for (const [col, off] of [['rgba(10,70,52,.9)', 0], ['rgba(70,170,110,.55)', -3]]) {
+        ctx.save(); ctx.translate(x + off, y + off); ctx.rotate(a); frond(ctx, 330 * S * f, col, r); ctx.restore();
+      }
+    }
+  } else if (o.flavor === 2) {
+    // a mossy bank rising at both sides, with stones and a glint of the trickle
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? 0 : W;
+      const xw = side < 0 ? left : W - right;
+      const g = ctx.createLinearGradient(0, H * 0.45, 0, H);
+      g.addColorStop(0, '#6FB84A'); g.addColorStop(0.4, '#3C7A34'); g.addColorStop(1, '#10261C');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0, H); ctx.lineTo(x0, H * 0.48);
+      ctx.quadraticCurveTo(x0 - side * xw * 0.5, H * 0.52, x0 - side * xw * 1.05, H * 0.72);
+      ctx.lineTo(x0 - side * xw * 1.1, H); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 40; i += 1) { ctx.fillStyle = r() > 0.5 ? 'rgba(170,230,90,.7)' : 'rgba(90,160,60,.7)'; ctx.beginPath(); ctx.arc(x0 - side * r() * xw, H * (0.55 + r() * 0.3), (4 + r() * 9) * S, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#8A9A98'; ctx.beginPath(); ctx.ellipse(x0 - side * xw * 0.45, H * 0.62, 26 * S, 16 * S, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(x0 - side * xw * 0.45 - 6, H * 0.6, 12 * S, 4 * S, 0, 0, TAU); ctx.fill();
+    }
+  } else if (o.flavor === 3) {
+    // tall heliconias at the sides, their red and orange bracts catching the noon sun
+    for (const [x, hh] of [[left * 0.3, 0.62], [left * 0.8, 0.5], [W - (W - right) * 0.3, 0.6], [W - (W - right) * 0.8, 0.48]]) {
+      ctx.strokeStyle = '#2C8A4E'; ctx.lineWidth = 7 * S; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, H); ctx.quadraticCurveTo(x + 10 * S, H * (1 - hh * 0.5), x - 8 * S, H * (1 - hh)); ctx.stroke();
+      for (let i = 0; i < 5; i += 1) {
+        const py = H * (1 - hh) + i * 26 * S; const sd = i % 2 ? 1 : -1;
+        ctx.save(); ctx.translate(x - 8 * S + sd * 6 * S, py); ctx.rotate(sd * 0.9 + 0.2);
+        litLeaf(ctx, { len: 70 * S, wid: 28 * S, seed: i + 5, shadow: false, tip: 0.4, veins: 0, vein: 0, wet: true, deep: '#B3320E', mid: '#FF5A22', lit: '#FFC24A' });
+        ctx.restore();
+      }
+      for (const sd of [-1, 1]) { ctx.save(); ctx.translate(x, H * 0.95); ctx.rotate(-1.57 + sd * 0.7); litLeaf(ctx, { len: 190 * S, wid: 64 * S, seed: 14, shadow: false, veins: 8, vein: 0.5, wet: false, tip: 0.2 }); ctx.restore(); }
+    }
+  }
+  ctx.restore();
 }
 
 function moon(ctx, W, H, S, o) {

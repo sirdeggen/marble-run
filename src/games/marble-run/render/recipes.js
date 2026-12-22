@@ -314,7 +314,7 @@ export function silhouetteLayer(W, H, o) {
   }, W, H, k);
 }
 
-function frond(g, len, col, r) {
+export function frond(g, len, col, r) {
   // a bipinnate fern frond: a curved spine with leaflet pairs
   const n = 18;
   g.strokeStyle = col;

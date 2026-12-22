@@ -841,7 +841,7 @@ export function createPlay(G, args) {
   function paintBg(ctx, W, H, L) {
     const flavor = free ? 3 : puzzle.chapter;
     const seed = 11 + (free ? 99 : puzzle.chapter * 13);
-    paintWorld(ctx, W, H, { hour: hourKey, flavor, seed, sunX: W * (flavor === 4 ? 0.9 : 0.82), moonX: W * 0.8, moonY: H * 0.1 });
+    paintWorld(ctx, W, H, { hour: hourKey, flavor, seed, sunX: W * (flavor === 4 ? 0.9 : 0.82), moonX: W * 0.8, moonY: H * 0.1, board: L.board });
     paintPlate(ctx, W, H, L.board, hr, L.board.u * 1.0);
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
     if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.95, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));

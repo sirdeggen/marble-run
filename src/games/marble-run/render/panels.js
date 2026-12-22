@@ -131,6 +131,12 @@ export function paintPanel(ctx, W, H, kind, i, G) {
     g.addColorStop(0, i === 3 ? '#1F5A32' : '#3F8A3C'); g.addColorStop(1, '#0C2418');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, gy); for (let x = 0; x <= W; x += 18) ctx.lineTo(x, gy + Math.sin(x * 0.012) * 8); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    if (i === 1) {
+      // a broad leaf in the rain: the first drops land on it
+      ctx.save(); ctx.translate(W * (portrait ? 0.5 : 0.5), H * 0.78); ctx.rotate(-0.08);
+      litLeaf(ctx, { len: W * (portrait ? 1.1 : 0.8), wid: H * 0.3, seed: 33, deep: '#0A4A38', mid: '#1FA56B', lit: '#B8EC6A', light: -1, veins: 14, wet: true });
+      ctx.restore();
+    }
     finish(ctx, W, H, HOURS[hour] || HOURS.dusk1);
   }
   }
@@ -186,6 +192,21 @@ export function createPanelLive(G, kind) {
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 22 * S); ctx.stroke();
           }
           ctx.restore();
+        }
+        if (idx === 0 || idx === 1) {
+          // she listens, and Pip waits, small in the foreground
+          audrey.set(idx === 0 ? 'listening' : 'glad');
+          audrey.draw(ctx, W * (portrait ? 0.3 : 0.22), H * 0.92, (H * 0.3) / 100);
+          pip.draw(ctx, W * (portrait ? 0.62 : 0.34), H * 0.92, 1.6 * S);
+        }
+        if (idx === 1) {
+          for (let k = 0; k < 6; k += 1) {
+            const ph = ((t * 0.9 + k * 0.37) % 1);
+            const rx = W * (portrait ? 0.5 : 0.5) + Math.sin(k * 2.7) * W * 0.22;
+            const ry = H * 0.77 + Math.cos(k * 1.9) * H * 0.03;
+            ctx.strokeStyle = `rgba(215,255,250,${0.8 * (1 - ph)})`; ctx.lineWidth = 2.2 * (1 - ph) + 0.6;
+            ctx.beginPath(); ctx.ellipse(rx, ry, 8 + ph * 46 * S, 3 + ph * 14 * S, -0.08, 0, TAU); ctx.stroke();
+          }
         }
         if (idx === 2) {
           audrey.draw(ctx, W * (portrait ? 0.5 : 0.46), H * 0.9, 2.8 * S);
