@@ -199,6 +199,41 @@ export function paintTitle(ctx, W, H) {
   ctx.lineTo(W, H);
   ctx.closePath();
   ctx.fill();
+  // the floor: ferns, small mushrooms with a faint glow, and a few fallen leaves
+  {
+    const fr = rng(17);
+    const hillY = (x) => gy + Math.sin(x * 0.012) * 10 + Math.sin(x * 0.04) * 3;
+    for (const fx of [0.3, 0.46, 0.62, 0.8, 0.93]) {
+      const x = W * fx;
+      const y = hillY(x) + 6;
+      ctx.save();
+      ctx.translate(x, y);
+      for (let i = 0; i < 7; i += 1) {
+        ctx.save();
+        ctx.rotate(-1.57 + (i - 3) * 0.34 + (fr() - 0.5) * 0.1);
+        ctx.translate(30 * g.S, 0);
+        litLeaf(ctx, { len: (70 + (i % 3) * 26) * g.S, wid: 20 * g.S, seed: i + 60, shadow: false, tip: 0.3, veins: 6, vein: 0.45, wet: false, deep: '#0C4B3E', mid: '#1B8F5E', lit: '#9BE060' });
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (const mx of [0.38, 0.55, 0.7, 0.86]) {
+      const x = W * mx + (fr() - 0.5) * 30;
+      const y = hillY(x) + 14 + fr() * 24;
+      const r = (8 + fr() * 8) * g.S * 1.4;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#E9E0C8';
+      ctx.fillRect(-r * 0.22, -r * 0.8, r * 0.44, r * 0.8);
+      const cg = ctx.createRadialGradient(-r * 0.3, -r * 1.2, 0, 0, -r * 0.9, r * 1.2);
+      cg.addColorStop(0, '#FF8A7A'); cg.addColorStop(1, '#C2342C');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(0, -r * 0.85, r, r * 0.62, 0, Math.PI, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (const [dx, dy] of [[-0.4, -1.1], [0.2, -1.25], [0.55, -0.95]]) { ctx.beginPath(); ctx.arc(dx * r, dy * r, r * 0.12, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+  }
   // the broad leaf the drop falls into
   const lf = g.leaf;
   ctx.save();
