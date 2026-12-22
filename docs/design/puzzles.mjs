@@ -11,13 +11,13 @@ export const PUZZLES = [
     targets: [S('heliconia', 1.3), S('arum', 8.7)], fixed: [W('trunk', 5, 2.4, 5, 7.7)], tray: { leaf: 2, longleaf: 1 } },
 
   { id: 'softly', chapter: 2, title: 'Softly', diff: 4,
-    sources: [{ x: 2, y: 0.8, drops: 1 }], targets: [S('fiddlehead', 7, 0.8, 3.0)],
+    sources: [{ x: 2, y: 0.8, drops: 1 }], targets: [S('fiddlehead', 7, 0.8, 3.4)],
     fixed: [W('trunk', 4.5, 4.6, 4.5, 7.7)], tray: { leaf: 1, moss: 2 } },
   { id: 'the-bank', chapter: 2, title: 'The Bank', diff: 5,
-    sources: [{ x: 1.5, y: 0.8, drops: 1 }], targets: [{ id: 'nest-fern', x: 8, y: 4.7, w: 0.7, vmax: 2.6 }],
+    sources: [{ x: 1.5, y: 0.8, drops: 1 }], targets: [{ id: 'nest-fern', x: 8, y: 4.7, w: 0.8, vmax: 3.4 }],
     fixed: [W('ledge', 6.2, 5.0, 9.6, 5.0, 'stone')], tray: { leaf: 2, moss: 2 } },
   { id: 'long-way-down', chapter: 2, title: 'The Long Way Down', diff: 5,
-    sources: [{ x: 1, y: 0.6, drops: 1 }], targets: [S('moss-rose', 8.5, 0.9, 3.0)],
+    sources: [{ x: 1, y: 0.6, drops: 1 }], targets: [S('moss-rose', 8.5, 0.9, 3.4)],
     fixed: [W('mound', 4.4, 7.7, 5.4, 6.2, 'stone'), W('mound2', 5.4, 6.2, 6.4, 7.7, 'stone')], tray: { longleaf: 1, leaf: 2, moss: 2 } },
 
   { id: 'the-jump', chapter: 3, title: 'The Jump', diff: 5, guess: true,
@@ -41,6 +41,13 @@ export const PUZZLES = [
     fixed: [W('perch', 7.4, 4.0, 9.8, 4.0, 'wood')], tray: { seesaw: 1, leaf: 2 } },
 
   { id: 'one-scoop', chapter: 5, title: 'One Scoop at a Time', diff: 7,
-    sources: [{ x: 2, y: 0.8, drops: 1 }], targets: [S('night-orchid', 8, 0.6, 3.4)],
-    fixed: [], tray: { wheel: 1, leaf: 2 } },
+    sources: [{ x: 4.5, y: 0.8, drops: 1 }], targets: [{ id: 'night-orchid', x: 8.2, y: 6.8, w: 0.6, vmax: 3.2 }],
+    fixed: [W('perch', 6.8, 7.1, 9.6, 7.1, 'wood')], tray: { wheel: 1, leaf: 2 } },
+  { id: 'up-and-down', chapter: 5, title: 'Up and Down', diff: 8,
+    sources: [{ x: 1, y: 0.8, drops: 1, mass: 2 }], targets: [{ id: 'night-fern', x: 8.4, y: 6.8, w: 0.6, need: 0.5, vmax: 3.2 }],
+    fixed: [{ type: 'seesaw', id: 'log', x: 4, y: 5.6, rest: 'R' }, W('perch', 7.6, 7.1, 9.6, 7.1, 'wood')], tray: { leaf: 1, wheel: 1 } },
+  { id: 'great-kapok', chapter: 5, title: 'The Great Kapok', diff: 10,
+    sources: [{ x: 1, y: 0.8, drops: 1, mass: 2 }, { x: 8, y: 0.8, drops: 2, gap: 0.5, delay: 0.3 }],
+    targets: [{ id: 'vanilla', x: 6.8, y: 4.4, w: 0.9, need: 0.5, vmax: 99 }, { id: 'great-kapok', x: 8.8, y: 7.3, w: 0.6, vmax: 3.2, minMass: 2 }],
+    fixed: [{ type: 'seesaw', id: 'log', x: 4, y: 5.6, rest: 'R' }, W('perch', 6.0, 5.0, 7.6, 5.0, 'wood')], tray: { leaf: 2, moss: 1, wheel: 1 } },
 ];

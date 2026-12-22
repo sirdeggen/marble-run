@@ -22,7 +22,7 @@ export const PIECES = {
   cap: { len: 1.6, mat: 'cap' },
 };
 export const SEESAW = { half: 1.5, phi0: 0.3, flip: 3.2, ballast: 0.8, lip: 0.35, bead: 0.5 };
-export const WHEEL = { r0: 0.22, r1: 0.8, omega: 0.9, ramp: 2.0 };
+export const WHEEL = { r0: 0.2, r1: 0.7, omega: 0.7, ramp: 2.0 };
 export const BOWL = { half: 0.8, rise: 0.42 };
 export const DRINK_V = 3.0; // default vmax for a sprout (u per second)
 
@@ -92,7 +92,7 @@ function wheelSegs(w) {
     const a = w.th + (k * Math.PI) / 2;
     const c = Math.cos(a);
     const s = Math.sin(a);
-    out.push({ x1: w.cx + WHEEL.r0 * c, y1: w.cy + WHEEL.r0 * s, x2: w.cx + WHEEL.r1 * c, y2: w.cy + WHEEL.r1 * s, mat: 'wood', owner: w.id, kind: 'wheel', obj: w });
+    out.push({ x1: w.cx + WHEEL.r0 * c, y1: w.cy + WHEEL.r0 * s, x2: w.cx + WHEEL.r1 * c, y2: w.cy + WHEEL.r1 * s, mat: 'moss', owner: w.id, kind: 'wheel', obj: w });
   }
   return out;
 }
@@ -221,10 +221,10 @@ export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = fals
           const sp = Math.hypot(d.vx, d.vy);
           if (sp <= tg.vmax && d.m >= (tg.minMass ?? 0)) {
             tg.drunk += d.m;
-            events.push({ t, type: 'drink', target: tg.id, speed: sp, m: d.m });
+            events.push({ t, type: 'drink', target: tg.id, speed: sp, m: d.m, x: d.x });
             if (tg.drunk >= tg.need) { tg.done = true; events.push({ t, type: 'bloom', target: tg.id }); }
           } else {
-            events.push({ t, type: 'splash', target: tg.id, speed: sp });
+            events.push({ t, type: 'splash', target: tg.id, speed: sp, x: d.x });
           }
           d.dead = true;
         }

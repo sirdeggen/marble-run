@@ -1,0 +1,283 @@
+{
+ "first-drop": {
+  "found": 38,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 2,
+     "y": 4.5,
+     "a": 15
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 2,
+     "y": 1.5,
+     "a": 45
+    }
+   ]
+  ]
+ },
+ "over-the-root": {
+  "found": 6,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 2,
+     "y": 2,
+     "a": 15
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 4,
+     "y": 3,
+     "a": 0
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 3.5,
+     "y": 3,
+     "a": 15
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 1.5,
+     "y": 1.5,
+     "a": 15
+    }
+   ]
+  ]
+ },
+ "both-sides": {
+  "found": 69,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 6,
+     "y": 1.5,
+     "a": 60
+    },
+    {
+     "id": "p1",
+     "kind": "longleaf",
+     "x": 4,
+     "y": 2.5,
+     "a": -45
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 1.5,
+     "y": 2.5,
+     "a": 0
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 3.5,
+     "y": 2,
+     "a": -45
+    },
+    {
+     "id": "p2",
+     "kind": "longleaf",
+     "x": 6.5,
+     "y": 2.5,
+     "a": 60
+    }
+   ]
+  ]
+ },
+ "softly": {
+  "found": 0,
+  "solutions": []
+ },
+ "the-bank": {
+  "found": 0,
+  "solutions": []
+ },
+ "long-way-down": {
+  "found": 1,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "longleaf",
+     "x": 4.5,
+     "y": 5.5,
+     "a": 15
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 1.5,
+     "y": 4,
+     "a": 30
+    },
+    {
+     "id": "p2",
+     "kind": "moss",
+     "x": 8.5,
+     "y": 6,
+     "a": -60
+    }
+   ]
+  ]
+ },
+ "the-jump": {
+  "found": 7,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "longleaf",
+     "x": 2,
+     "y": 3.5,
+     "a": 15
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 1.5,
+     "y": 3,
+     "a": 30
+    },
+    {
+     "id": "p1",
+     "kind": "longleaf",
+     "x": 4,
+     "y": 5.5,
+     "a": 30
+    }
+   ]
+  ]
+ },
+ "springy": {
+  "found": 11,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "cap",
+     "x": 3,
+     "y": 4.5,
+     "a": 0
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 2,
+     "y": 2.5,
+     "a": 45
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "cap",
+     "x": 2,
+     "y": 2,
+     "a": 30
+    },
+    {
+     "id": "p1",
+     "kind": "leaf",
+     "x": 4,
+     "y": 3,
+     "a": 0
+    }
+   ]
+  ]
+ },
+ "double-bounce": {
+  "found": 7,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "cap",
+     "x": 6.5,
+     "y": 4.5,
+     "a": 0
+    },
+    {
+     "id": "p1",
+     "kind": "cap",
+     "x": 1,
+     "y": 2.5,
+     "a": 45
+    },
+    {
+     "id": "p2",
+     "kind": "leaf",
+     "x": 3.5,
+     "y": 3.5,
+     "a": 0
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "cap",
+     "x": 1,
+     "y": 1.5,
+     "a": 30
+    },
+    {
+     "id": "p1",
+     "kind": "cap",
+     "x": 5,
+     "y": 4.5,
+     "a": 0
+    },
+    {
+     "id": "p2",
+     "kind": "leaf",
+     "x": 3.5,
+     "y": 3,
+     "a": 30
+    }
+   ]
+  ]
+ },
+ "tip-the-log": {
+  "found": 13,
+  "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 1.5,
+     "y": 4.5,
+     "a": 15
+    }
+   ],
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 1,
+     "y": 1.5,
+     "a": 60
+    }
+   ]
+  ]
+ }
+}
