@@ -21,7 +21,7 @@ export const PIECES = {
   moss: { len: 2.0, mat: 'moss' },
   cap: { len: 1.6, mat: 'cap' },
 };
-export const SEESAW = { half: 1.5, phi0: 0.3, flip: 3.2, ballast: 0.8, lip: 0.35, bead: 0.5 };
+export const SEESAW = { half: 1.5, phi0: 0.3, flip: 3.2, ballast: 1.0, lip: 0.35, bead: 0.5 };
 export const WHEEL = { r0: 0.2, r1: 0.7, omega: 0.7, ramp: 2.0 };
 export const BOWL = { half: 0.8, rise: 0.42 };
 export const DRINK_V = 3.0; // default vmax for a sprout (u per second)
@@ -141,6 +141,8 @@ export function run(puzzle, placed, { seconds = 14, dx = 0, vx = 0, trace = fals
         tau += d.m * along;
       }
       const goal = Math.abs(tau) < 0.02 ? Math.sign(ss.phi) * SEESAW.phi0 : Math.sign(tau) * SEESAW.phi0;
+      if (ss.goal !== undefined && goal !== ss.goal) events.push({ t, type: 'tip', id: ss.id });
+      ss.goal = goal;
       const step = SEESAW.flip * DT;
       const prev = ss.phi;
       if (Math.abs(goal - ss.phi) <= step) ss.phi = goal;

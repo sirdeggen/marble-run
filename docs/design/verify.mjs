@@ -20,6 +20,7 @@ for (const pz of PUZZLES) {
     if (!robust(pz, sol, wide).ok) fail(`${pz.id} #${i}: not robust to jitter`);
     for (const p of sol) if (!(p.kind in pz.tray)) fail(`${pz.id} #${i}: ${p.kind} not in tray`);
     for (const k of pz.uses || []) if (!sol.some((p) => p.kind === k)) fail(`${pz.id} #${i}: should use ${k}`);
+    { const ev = run(pz, sol, {}).events; for (const m of pz.must || []) if (!ev.some((e) => e.type === m)) fail(`${pz.id} #${i}: must show a ${m}`); }
     const used = {}; sol.forEach((p) => { used[p.kind] = (used[p.kind] || 0) + 1; });
     for (const [k, n] of Object.entries(used)) if (n > pz.tray[k]) fail(`${pz.id} #${i}: too many ${k}`);
   });
@@ -36,6 +37,10 @@ for (const l of allLines()) {
   if (/!/.test(l.text)) fail(`line ${l.id}: exclamation mark`);
 }
 for (const pz of PUZZLES) if (!PUZZLE_LINES[pz.id]) fail(`${pz.id}: no lines`);
+for (const pz of PUZZLES) {
+  const tender = [2, 4, 5].includes(pz.chapter);
+  for (const t of pz.targets) if ((t.vmax < 90) !== tender) fail(`${pz.id}: ${t.id} should be ${tender ? 'tender' : 'hardy'} in chapter ${pz.chapter}`);
+}
 if (PUZZLES.length < 12 || new Set(PUZZLES.map((p) => p.chapter)).size < 4) fail('need 12 puzzles in 4 chapters');
 console.log(bad ? `VERIFY FAIL (${bad})` : `VERIFY OK: ${PUZZLES.length} puzzles, ${CHAPTERS.length} chapters, ${allLines().length} lines`);
 process.exit(bad ? 1 : 0);

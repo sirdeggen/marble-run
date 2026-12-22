@@ -382,7 +382,7 @@
   ]
  },
  "tip-the-log": {
-  "found": 13,
+  "found": 12,
   "solutions": [
    [
     {
@@ -398,21 +398,21 @@
      "id": "p0",
      "kind": "leaf",
      "x": 1,
-     "y": 1.5,
+     "y": 2,
      "a": 60
     }
    ]
   ]
  },
  "heavy-enough": {
-  "found": 38,
+  "found": 82,
   "solutions": [
    [
     {
      "id": "p0",
-     "kind": "moss",
+     "kind": "leaf",
      "x": 1.5,
-     "y": 2.5,
+     "y": 4.5,
      "a": 30
     }
    ],
@@ -426,17 +426,33 @@
     },
     {
      "id": "p1",
-     "kind": "leaf",
-     "x": 3.5,
-     "y": 3.5,
-     "a": -60
+     "kind": "moss",
+     "x": 4.5,
+     "y": 4,
+     "a": -30
     }
    ]
   ]
  },
  "throw-far": {
-  "found": 53,
+  "found": 18,
   "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 2,
+     "y": 1.5,
+     "a": 15
+    },
+    {
+     "id": "p1",
+     "kind": "seesaw",
+     "x": 5.5,
+     "y": 4.5,
+     "rest": "R"
+    }
+   ],
    [
     {
      "id": "p0",
@@ -449,31 +465,15 @@
      "id": "p1",
      "kind": "leaf",
      "x": 6,
-     "y": 2,
-     "a": 30
-    }
-   ],
-   [
-    {
-     "id": "p0",
-     "kind": "leaf",
-     "x": 2.5,
-     "y": 2,
-     "a": -15
-    },
-    {
-     "id": "p1",
-     "kind": "leaf",
-     "x": 5,
-     "y": 2,
-     "a": 0
+     "y": 3,
+     "a": 15
     },
     {
      "id": "p2",
-     "kind": "seesaw",
-     "x": 2.5,
-     "y": 3,
-     "rest": "R"
+     "kind": "leaf",
+     "x": 6.5,
+     "y": 3.5,
+     "a": 0
     }
    ]
   ]
