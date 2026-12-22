@@ -10,7 +10,7 @@ The dry season has lasted too long in a rain forest. Audrey, as small as a ladyb
 
 ## 1. Audit of the current build: what stays, what goes, why
 
-I built and played the current game (screens: gate, pegboard, shelf, rolling) and read all of `src/games/marble-run/` and `test/marble-run.test.js`. It is a beige pegboard with a lever, six picture cards and five jobs. Against the Bible:
+I built the current game, opened it in Chrome at 1024x768 and 768x1024, and looked at four screens: the title (a beige card on a beige page holding a tiny pegboard icon and a peg-doll Audrey), the empty pegboard (a large cream board with a grid of dots and three tray buttons; I did not build and roll a path, the logic and tests cover that and I read them), the job shelf in landscape (six cards in one row with big empty bands above and below) and in portrait (two rows, empty top third, ghosted locked cards). I read all of `src/games/marble-run/` and `test/marble-run.test.js`. It is a beige pegboard with a lever, six picture cards and five jobs, no story, no hint, no help. Against the Bible:
 
 | Item | Verdict | Reason |
 |---|---|---|
@@ -30,7 +30,7 @@ I built and played the current game (screens: gate, pegboard, shelf, rolling) an
 | `src/kit/wood.js`, `kit/physics.js`, `PALETTE` of wood | **go** | Dead after the rewrite. Delete both files and `test/kit-wood.test.js`, `test/kit-physics.test.js`. |
 | `public/fonts/fredoka-700.woff2`, `OFL.txt` | **go** | Replaced by Grandstander and Andika. Remove the Fredoka path from `public/sw.js` `REQUIRED`. |
 | `sound.js` wood knock and glass clack recipes | **go**, new voice | New sound spec, section 7. File is kept as a name. |
-| `meta.js` wooden tile icon, name "Marbles", tone `oak` | **go** | New 160x150 forest tile, name "Dewdrop Run", new tone `dew`. Update `test/marble-run.test.js` hub assertions accordingly. |
+| `meta.js` wooden tile icon, name "Marbles", tone `oak` | **go** | New 160x150 forest tile, name "Dewdrop Run", tone `dew`. In this standalone repo nothing reads `tone` (there is no hub code here; `registry.js` only spreads `meta`); the studio hub maps tones to colours, so write `dew` and tell the studio to add it. Update the hub assertions of the rewritten test. |
 | `window` dev shortcuts (`?marbles=`) | **go** | Replaced by `window.__sparkleTest` (section 9). |
 | Prediction before release | **new** | The brief asks for it. Section 3.7. |
 | Gentle arrival as the rule | **new** | This is how patience becomes a verb. Section 3.5. |

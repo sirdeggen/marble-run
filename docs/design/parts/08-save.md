@@ -11,8 +11,7 @@ Key: **`sparkle-marble-run`** (unchanged; the gate scans `src/games/marble-run/*
   "woken": { "first-drop": { "curl": 0 }, "both-sides": { "curl": 1, "plants": { "calathea": 0, "ginger": 1 } } },
   "pieces": { "softly": [ { "id": "p1", "kind": "leaf", "x": 2.5, "y": 1.5, "a": 15 } ] },
   "free": { "slot": 0, "slots": [ { "pieces": [], "dews": [], "seedlings": [] }, null, null ] },
-  "settings": { "voice": "on", "calm": false },
-  "sitting": { }
+  "settings": { "voice": "on", "calm": false }
 }
 ```
 
@@ -21,7 +20,7 @@ Key: **`sparkle-marble-run`** (unchanged; the gate scans `src/games/marble-run/*
 * `pieces[id]`: placed pieces of that puzzle (and only the player's own pieces, never fixed scenery): `{ id, kind, x, y, a }` for straight pieces and bowl (no `a`), `{ id, kind:'seesaw', x, y, rest:'L'|'R' }`, `{ id, kind:'wheel', x, y, dir:'L'|'R' }`. Present until she picks them all up; kept after a bloom so Again and the Forest keep her version.
 * `free.slots[i]`: `{ pieces, dews:[{x,y,drops:1..3,mass:1|2}], seedlings:[{x,y,vmax:3.4|99}] }` or `null`. `free.slot` is the active one.
 * `settings.voice`: `"on"`, `"sound"` (voice off) or `"off"` (silent). `settings.calm`: rain layer off.
-* `sitting` is never written (it is in memory: how many rest scenes this sitting, for the natural pause). The key exists above only to show that it is *not* saved; do not write it.
+* Not saved on purpose: how many rest scenes this sitting has shown (it lives in memory, for the natural pause).
 
 ### 8.2 Sanitising (by shape, never by trusting `v`)
 
@@ -43,6 +42,10 @@ Today's save has no version: `{ progress: { done: [ 'cup'|'bell'|'far'|'funnel'|
 3. Old free pieces `progress.free` go to `free.slots[0]`, converted: `ramp` becomes `leaf` with `a = tilt==='L' ? -30 : 30`; `bell` becomes `cap`, `a` likewise; `seesaw` becomes a `seesaw` with `rest = lean`; the others (`curve`, `funnel`, `chute`, `cup`) are dropped. Position: `x = clamp(round((col + 1) * 1.25 * 2) / 2, 0.5, 9.5)`, `y = clamp(round((row + 0.5) * 1.1 * 2) / 2, 0.5, 6.5)`. Pieces that fail `valid()` are dropped one by one. Counts are cut to the free-play limits. Drafts are not migrated.
 4. `settings` take the defaults.
 
-### 8.4 New game
+### 8.4 What the title shows
 
-**New game** on the title opens a confirmation scene (a picture of the Forest turning dry again, Pip with a small worried face, two equal buttons **Keep my forest** and **Start over**), the line "Start a new story? The forest you woke will be forgotten." is spoken once. Only **Start over** replaces the save with the defaults (settings kept, free play canopies kept: they are creations, not progress; mention this in the grown-ups note). **Keep my forest** returns to the title. The previous payload is copied to `sparkle-marble-run:backup-new` first.
+`hasProgress` is true when `woken` has an entry, or `pieces` has a non-empty list for any puzzle, or `story.puzzle` is not `first-drop`. Free-play canopies alone do **not** count. With `hasProgress` the title shows **Continue** (primary; picture of the sleeper she is on, the words "Continue" and the chapter name) and **New game**; without it **Begin**. After **Start over** the save has the defaults, so the title shows **Begin** and the canopies are still in the Free play slots.
+
+### 8.5 New game
+
+**New game** on the title opens a confirmation scene (a picture of the Forest turning dry again, Pip with a small worried face, two equal buttons **Keep my forest** and **Start over**), the line "Start a new story? The forest you woke will be forgotten." is spoken once. Only **Start over** replaces the save with the defaults (settings kept, free play canopies kept: they are creations, not progress; the grown-ups note says so) and lands on the title showing **Begin**. **Keep my forest** returns to the title unchanged. The previous payload is copied to `sparkle-marble-run:backup-new` first.

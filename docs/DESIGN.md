@@ -10,7 +10,7 @@ The dry season has lasted too long in a rain forest. Audrey, as small as a ladyb
 
 ## 1. Audit of the current build: what stays, what goes, why
 
-I built and played the current game (screens: gate, pegboard, shelf, rolling) and read all of `src/games/marble-run/` and `test/marble-run.test.js`. It is a beige pegboard with a lever, six picture cards and five jobs. Against the Bible:
+I built the current game, opened it in Chrome at 1024x768 and 768x1024, and looked at four screens: the title (a beige card on a beige page holding a tiny pegboard icon and a peg-doll Audrey), the empty pegboard (a large cream board with a grid of dots and three tray buttons; I did not build and roll a path, the logic and tests cover that and I read them), the job shelf in landscape (six cards in one row with big empty bands above and below) and in portrait (two rows, empty top third, ghosted locked cards). I read all of `src/games/marble-run/` and `test/marble-run.test.js`. It is a beige pegboard with a lever, six picture cards and five jobs, no story, no hint, no help. Against the Bible:
 
 | Item | Verdict | Reason |
 |---|---|---|
@@ -30,7 +30,7 @@ I built and played the current game (screens: gate, pegboard, shelf, rolling) an
 | `src/kit/wood.js`, `kit/physics.js`, `PALETTE` of wood | **go** | Dead after the rewrite. Delete both files and `test/kit-wood.test.js`, `test/kit-physics.test.js`. |
 | `public/fonts/fredoka-700.woff2`, `OFL.txt` | **go** | Replaced by Grandstander and Andika. Remove the Fredoka path from `public/sw.js` `REQUIRED`. |
 | `sound.js` wood knock and glass clack recipes | **go**, new voice | New sound spec, section 7. File is kept as a name. |
-| `meta.js` wooden tile icon, name "Marbles", tone `oak` | **go** | New 160x150 forest tile, name "Dewdrop Run", new tone `dew`. Update `test/marble-run.test.js` hub assertions accordingly. |
+| `meta.js` wooden tile icon, name "Marbles", tone `oak` | **go** | New 160x150 forest tile, name "Dewdrop Run", tone `dew`. In this standalone repo nothing reads `tone` (there is no hub code here; `registry.js` only spreads `meta`); the studio hub maps tones to colours, so write `dew` and tell the studio to add it. Update the hub assertions of the rewritten test. |
 | `window` dev shortcuts (`?marbles=`) | **go** | Replaced by `window.__sparkleTest` (section 9). |
 | Prediction before release | **new** | The brief asks for it. Section 3.7. |
 | Gentle arrival as the rule | **new** | This is how patience becomes a verb. Section 3.5. |
@@ -45,7 +45,7 @@ Calm audit of what we keep: no timer pressure (the bead swell is a 1.6 s ritual 
 **Patience and care for small things.** It is never preached. Four things Audrey does show it:
 
 1. **She waits for the dewdrop.** A drop is not a button press. The bead on the dew leaf swells for 1.6 seconds, shivers, and lets go. She watches it grow (a real property of dew: it gathers slowly).
-2. **She slows the water down.** Every sleeper from chapter 2 on drinks only a *gentle* drop (arrival speed below its limit). Fast water splashes and the little plant flinches. The way to win is always to choose the slow path: moss, a longer slope, a wheel. Patience is the solution, not a lesson about it.
+2. **She slows the water down.** Plants are **hardy** or **tender**, and she can tell which by looking: a tender plant has thin pale leaves and a small continuous tremble, a hardy one has thick dark leaves and stands still. A tender plant drinks only a *gentle* drop (arrival speed under its limit); fast water splashes and it flinches. Chapter 1 (sturdy seedlings) and chapter 3 (the bright clearing, where the lesson is flight and bounce and nothing can arrive softly from a jump) have hardy sleepers only; every sleeper in chapters 2, 4 and 5 is tender. So three chapters in five are decided by slowing down, and the other two let her fly. The way to win a tender puzzle is always the slow path: moss, a longer slope, a catching leaf, a wheel. Patience is the solution, not a lesson about it.
 3. **She mends.** A flinch leaves a small curled brown tip on that plant. It stays visible until the plant finally drinks gently, and then the tip uncurls with the line "The tip uncurls. It is mended." Mending is a good act and costs nothing.
 4. **She waits for rain she cannot make.** The ending is rain she did not cause. Her last act is to listen.
 
@@ -149,7 +149,7 @@ At most 12 words a line, one idea a line, no exclamation marks. `who` is the spe
 | `heavy-enough` | `air-plant`, Air plant | Two small drops. Together they are heavy enough. | Two drops joined, and the log lifted the bead. | Let both drops reach the log together. | Air plants drink rain and fog through their leaves. |
 | `throw-far` | `slipper-orchid`, Slipper orchid | Place the log so its throw reaches the high orchid. | The bead lands in the slipper. Soft as a feather. | The bead flies about two steps to the right. | A slipper orchid has a pouch shaped like a slipper. |
 | `one-scoop` | `moth-orchid`, Moth orchid | Let the wheel carry the drop down softly. | The moth orchid drinks, one scoop at a time. | Land the drop in a scoop, not on a tip. | Moth orchids have flowers like pale moths. |
-| `up-and-down` | `maidenhair`, Maidenhair fern | Up with the log, then down with the wheel. | The maidenhair shivers and drinks. | A wheel can catch the bead on its way down. | Maidenhair ferns have thin, shiny black stems. |
+| `up-and-down` | `maidenhair`, Maidenhair fern | A wheel can carry the heavy drop to the log. | The maidenhair shivers and drinks. | Hang the wheel under the dew leaf. | Maidenhair ferns have thin, shiny black stems. |
 | `great-kapok` | `great-kapok`, The Great Kapok | The oldest seed needs one big gulp. | The great kapok drinks. A vanilla orchid opens above it. | Two small drops must join before they reach it. | A kapok can grow taller than ten stories. |
 
 #### Generic lines (used by every puzzle as the section 3 tables say)
@@ -232,15 +232,15 @@ All pieces are placed by their centre `(x, y)` in board units, snapped to a 0.5 
 
 The segment of a straight piece is the surface a drop touches (its upper edge). Fixed scenery (branches `wood` mu 0.2 e 0.1, stones `stone` mu 0.25 e 0.2) are the same kind of segment.
 
-**Cradle log** (the lever). Plank turns about its pivot between two stops at +-0.3 rad (about 17 degrees) at 3.2 rad/s. Torque = `ballast * side` (0.8 toward the low end) plus, for every drop riding on it, `mass * distance along the plank from the pivot` (towards the end where the drop is). When the sign of the torque flips, the plank swings to the other stop and the end that rises carries whatever lies in its cradle up and away (the plank's own speed is given to the bead: that is the throw). A bead (mass 0.5) is born in the low cradle. Facts the child can find: a heavier drop tips it (mass 2 tips it when it lands more than about 0.7 units from the pivot, mass 1 almost never because it would have to land past the lip); a drop landing far from the pivot tips it more easily.
+**Cradle log** (the lever). Plank turns about its pivot between two stops at +-0.3 rad (about 17 degrees) at 3.2 rad/s. Torque = `ballast * side` (1.0 toward the low end) plus, for every drop riding on it, `mass * distance along the plank from the pivot` (towards the end where the drop is). When the sign of the torque flips, the plank swings to the other stop and the end that rises carries whatever lies in its cradle up and away (the plank's own speed is given to the bead: that is the throw). A bead (mass 0.5) is born in the low cradle. Facts the child can find: a heavier drop tips it (mass 2 tips it when it lands more than about 0.8 units from the pivot; mass 1 never does, because it would have to land farther than the plank is long: two small drops must join); a drop landing far from the pivot tips it more easily.
 
 **Water wheel.** Four paddles at 90 degrees, radius 0.2 to 0.7. It only turns while a drop rides in it (speed 0.7 rad/s, 2 rad/s^2 ramp, coasts to rest at 0.8 times that rate), in the swapped direction. Its paddles are rough, so a drop carried round is let go at the bottom at about 2.4 to 2.9 u/s whatever height it fell from. Land the drop in a scoop (about 0.3 to 0.4 units off centre), not on an axle tip.
 
 ### 3.4 Placing, turning, picking up (hands-on, forgiving)
 
-* **Drag** a piece from the basket onto the board: a ghost of the piece, snapped to the 0.5 grid, follows the finger 1 unit above it (so the finger does not hide it). Release to place. Dragging a placed piece moves it. Dragging a placed piece back onto the basket, or tapping **Pick up**, returns it.
+* **Drag** a piece from the basket onto the board: a ghost of the piece, snapped to the 0.5 grid, follows the pointer. For a finger or pen (`pointerType` touch or pen) the ghost is held **1 unit above** the contact point so the finger does not hide it; for a mouse the offset is 0. Release to place at the ghost's position. Dragging a placed piece moves it. Dragging a placed piece back onto the basket, or tapping **Pick up**, returns it.
 * **Tap-tap**: tap a basket tile (it lifts and glows), then tap anywhere on the board: the piece appears there. Tapping the basket tile again cancels.
-* **Turn**: placing or tapping a placed piece selects it (a soft ring, handles) and opens the **piece panel**: **Turn left** and **Turn right** (15 degrees each), **Swap** (log and wheel only), **Pick up**. All 84 px, icon plus word. A protractor arc and the number ("30 degrees") fade in at the piece while turning, because Audrey reads numbers: steeper is faster. A **twist handle** at the piece's higher end can also be dragged to turn it (snaps to 15 degrees, with a soft tick per step).
+* **Turn**: placing or tapping a placed piece selects it (a soft ring, handles) and opens the **piece panel**: **Turn left** and **Turn right** (15 degrees each), **Swap** (log and wheel only), **Pick up**. All 84 px, icon plus word. Turn left and Turn right are bound with `bindPress(..., { repeat: true })` (100 ms lock, so a child can tap them quickly); every other button uses the default 350 ms lock. A protractor arc and the number ("30 degrees") fade in at the piece while turning, because Audrey reads numbers: steeper is faster. A **twist handle** at the piece's higher end can also be dragged to turn it (snaps to 15 degrees, with a soft tick per step).
 * **Forgiving placement**: a placement that touches scenery or another piece (nearest distance under 0.12 units, rules in `docs/design/place.mjs`) glows warm, and the piece is nudged to the nearest valid spot within 0.75 units; if there is none, it slides back to the basket with "It wants more room." as text only (no voice). A piece may never rest partly off the board (margins 0.25 and 0.35).
 * **Undo** (84 px, top of the left column) walks back through every placing, moving, turning and picking up of this puzzle, up to 40 steps, with the line "Undone. Everything can be put back." Moving is undone as moving.
 * Placed pieces are saved at once (section 8). Reload in the middle of a puzzle restores that puzzle and its pieces.
@@ -250,7 +250,7 @@ The segment of a straight piece is the surface a drop touches (its upper edge). 
 
 1. Each dew leaf shows its beads, hanging. Tap the bead (hit area 96 px) or the **Let it fall** pod (96 px, drop icon + words): all beads swell for 1.6 seconds (they grow 15 per cent and a window of light moves in them), shiver, then fall. A source with a `delay` waits that long after the fall begins.
 2. The simulation runs at a fixed 1/120 s step, two steps per frame (60 fps); on a slow frame run up to 4 steps, never more. The drop is drawn with **squash and stretch by speed** (section 6.5): a slow drop is round, a fast one stretches into a streak with a pale trail. This is the speed gauge: no number is needed.
-3. **Arrival at a sleeper.** The sleeper has a mouth line (`y`), half width `w`, a gentleness limit `vmax` (u/s), a need (mass, default 1) and sometimes a `minMass` (one gulp must be this heavy). A drop crossing the mouth line downward inside `[x-w, x+w]` is a **drink** if its speed is at most `vmax` and its mass at least `minMass`; otherwise a **splash** (the drop is gone, spray goes out, the plant flinches and gets a curled tip). Chapter 1 sleepers have no limit (`vmax` 99). The mouth is drawn as a flower cup exactly `2w` wide.
+3. **Arrival at a sleeper.** The sleeper has a mouth line (`y`), half width `w`, a gentleness limit `vmax` (u/s), a need (mass, default 1) and sometimes a `minMass` (one gulp must be this heavy). A drop crossing the mouth line downward inside `[x-w, x+w]` is a **drink** if its speed is at most `vmax` and its mass at least `minMass`; otherwise a **splash** (the drop is gone, spray goes out, the plant flinches and gets a curled tip). Chapter 1 sleepers have no limit (`vmax` 99). The mouth is drawn as a flower cup exactly `2w` wide. A sleeper with a limit (`vmax` under 90) is **tender**: thin pale leaves, a faint tremble (0.8 degrees at 2 Hz), and a pale halo ring around its mouth; a sleeper with no limit is **hardy**: thick dark leaves, still. Rule enforced by `verify.mjs`: chapters 1 and 3 have only hardy sleepers, chapters 2, 4 and 5 only tender ones.
 4. When all sleepers have drunk their need, they **bloom** (section 2.6). The run is finished when every drop is drunk, splashed, lost or sunk.
 5. If not all sleepers are satisfied, the run ends with no failure screen. The beads simply grow back on the dew leaf and the pieces stay: **Let it fall** is ready again after 0.8 s. There is also **Again** in the same pod while a run is going: it ends the run and brings the beads back ("Let it go back"). Nothing is lost.
 
@@ -270,11 +270,11 @@ No red, no cross, no buzzer, no word "wrong", no failure count.
 
 ### 3.7 Prediction: "Where will it land?" (chapter 3 puzzles marked `guess`)
 
-Before the first release of a `guess` puzzle, a row of **ten round stones** lies on the soil, numbered 1 to 10 (stone `i` covers `x` from `i-1` to `i`), each 64 px wide or more (the row is scaled; on phones, five double stones numbered 1 to 5). The narrator asks "Tap a stone to guess where the drop will land." She taps a stone (a firefly alights on it) or taps **Just watch** (84 px, skips; line "Just watch, then. Here it comes."). Then the usual release. When the first drop reaches the soil, or a sleeper's mouth, the actual `x` is read from the event. If its stone is the guessed stone, the firefly glows and spins once ("You guessed it. The firefly glows."); if not, the firefly flies to the real stone ("It landed here. The firefly flies to see."). There is no score and no count. The guess is not saved. In puzzles without `guess`, the stones are not shown. In free play the stones are available from a **Guess** button.
+When she presses **Let it fall** (or taps the bead) for the first time in a `guess` puzzle, the release waits and a row of **ten round stones** appears on the soil, numbered 1 to 10 (stone `i` covers `x` from `i-1` to `i`), each 64 px wide or more (the row is scaled; on phones, five double stones numbered 1 to 5). The narrator asks "Tap a stone to guess where the drop will land." (This is the puzzle's invite line; the build part before it is never interrupted.) She taps a stone (a firefly alights on it) or taps **Just watch** (84 px, skips; line "Just watch, then. Here it comes."). Then the usual release. When the first drop reaches the soil, or a sleeper's mouth, the actual `x` is read from the event. If its stone is the guessed stone, the firefly glows and spins once ("You guessed it. The firefly glows."); if not, the firefly flies to the real stone ("It landed here. The firefly flies to see."). There is no score and no count. The guess is not saved. In puzzles without `guess`, the stones are not shown. In free play the stones are available from a **Guess** button.
 
 ### 3.8 The hint ladder (always available, never costs anything)
 
-**Hint** (lantern icon + word, 84 px, left column or right of the header). Each tap goes one step; the step resets when the puzzle changes. All use the first stored solution of the puzzle (`solutions[0]`).
+**Hint** (lantern icon + word, 84 px: second in the left column in landscape, in the right of the top band in portrait). Each tap goes one step; the step resets when the puzzle changes. All use the first stored solution of the puzzle (`solutions[0]`).
 
 1. **Look here.** A slow golden ring (radius 1 unit) breathes around where the first piece of the stored solution goes. Pip points at it. Narrator: the puzzle's `hint1` line (section 2.8).
 2. **A partial step.** A translucent ghost of the *first stored piece that is not yet matched* appears at its place and angle. A piece counts as matched if a placed piece of the same kind is within 0.5 units and 15 degrees (or the same side/spin). Narrator: "Pip shows one leaf. Put it right here."
@@ -301,35 +301,35 @@ Fifteen designed puzzles in five chapters. The data is in `docs/design/puzzles.m
 * Sources: `drops` beads fall, `gap` seconds apart (default 1), starting `delay` seconds after the first fall; `mass` 1 by default. They hang from a dew leaf at `(x, y)`.
 * Pieces are listed top to bottom (the order the water meets them, nearly always); `turn` is degrees (positive: right end lower). Placement is on the 0.5 grid.
 * **Difficulty** 1 to 10: 1 a four-year-old can do it at once (one piece, many right answers); 3 one idea twice; 5 needs the chapter's new idea; 7 two ideas at once or a precise placement; 8 plan a chain of two jobs; 10 an adult pauses. It is a designer's scale, not shown to her.
-* "Layouts found" is the number of different robust layouts the hill-climbing search met (a lower bound; none of this is shown to the player): it shows how open each puzzle is. The stored two are the shortest found and the most different from it.
+* **How open a puzzle is is measured, not asserted** (`docs/design/measure.mjs`, results in `measure.json`): *Layouts met* is the number of different layouts (unneeded pieces removed) that the hill-climbing search met with the safety margins below, a lower bound; *Random layouts that win* is the share of 12 000 random valid placements of the whole tray that win; *One-step neighbours* is the share of layouts one step from stored solution 1 (one piece moved 0.5 up, down, left or right, turned 15 degrees either way, or swapped) that still win: that is how forgiving the puzzle is; the last column is the necessity test: the same hill climb with a piece kind taken out of the tray (0 means that idea cannot be skipped; a small number is a fluke that exists). The stored two are the shortest found that use the puzzle’s own pieces and arrive with a margin (at most 92 per cent of the gentle limit), and the one most different from the first.
 
 ### 4.2 The ladder
 
-| # | Id | Chapter | Diff | New idea | Tray | Sleepers | Layouts found |
-|---|---|---|---|---|---|---|---|
-| 1 | `first-drop` | 1 | 1 | A tilted leaf carries a drop sideways. | 1 leaf | 1 | 38 |
-| 2 | `over-the-root` | 1 | 2 | A drop that leaves a leaf end keeps flying, so it can clear something in the way. | 2 leaf | 1 | 6 |
-| 3 | `both-sides` | 1 | 3 | Two drops, two leaves: give each its own way. | 2 leaf, 1 longleaf | 2 | 69 |
-| 4 | `softly` | 2 | 4 | Moss slows a drop. A fast drop splashes a small plant. | 1 leaf, 2 moss | 1 | 2 |
-| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | 1 | 5 |
-| 6 | `long-way-down` | 2 | 5 | Speed up to clear the mound, slow down to arrive. | 1 longleaf, 2 leaf, 2 moss | 1 | 7 |
-| 7 | `the-jump` | 3 | 5 | A steeper, longer slide throws the drop farther. Guess first. | 1 leaf, 1 longleaf | 1 | 7 |
-| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | 1 | 23 |
-| 9 | `double-bounce` | 3 | 7 | Every bounce loses a little height, so start high and bounce twice. | 2 cap, 1 leaf | 1 | 15 |
-| 10 | `tip-the-log` | 4 | 5 | A heavy drop on the log’s high end tips it and throws the bead up. | 1 leaf | 1 | 13 |
-| 11 | `heavy-enough` | 4 | 6 | Two small drops join into one heavy drop that is enough. | 2 leaf, 1 moss | 1 | 38 |
-| 12 | `throw-far` | 4 | 8 | She places the log herself, so she chooses how far the throw reaches. | 1 seesaw, 2 leaf | 1 | 53 |
-| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 2 leaf | 1 | 9 |
-| 14 | `up-and-down` | 5 | 8 | Lift with the log, lower with the wheel; the wheel can also carry the heavy drop. | 1 leaf, 1 wheel | 1 | 6 |
-| 15 | `great-kapok` | 5 | 10 | Everything together: join, carry, lift, lower, and two sleepers. | 2 leaf, 1 moss, 1 wheel | 2 | 4 (hand-built) |
+| # | Id | Chapter | Diff | New idea | Tray | Sleepers | Layouts met | Random layouts that win | One-step neighbours of stored 1 that win | Layouts found with a piece kind taken away |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `first-drop` | 1 | 1 | A tilted leaf carries a drop sideways. | 1 leaf | hardy | 38 | 3.29 % | 50 % of 6 | - |
+| 2 | `over-the-root` | 1 | 2 | A drop that leaves a leaf end keeps flying, so it can clear something in the way. | 2 leaf | hardy | 6 | 0.02 % | 55 % of 11 | - |
+| 3 | `both-sides` | 1 | 3 | Two drops, two leaves: give each its own way. | 2 leaf, 1 longleaf | hardy, hardy | 69 | 0.7 % | 60 % of 10 | - |
+| 4 | `softly` | 2 | 4 | Moss slows a drop. A fast drop splashes a small plant. | 1 leaf, 2 moss | tender | 2 | 0 % | 50 % of 16 | no moss: 0 |
+| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | tender | 5 | 0 % | 7 % of 15 | no moss: 0 |
+| 6 | `long-way-down` | 2 | 5 | Speed up to clear the mound, slow down to arrive. | 1 longleaf, 2 leaf, 2 moss | tender | 7 | 0 % | 20 % of 15 | no moss: 0 |
+| 7 | `the-jump` | 3 | 5 | A steeper, longer slide throws the drop farther. Guess first. | 1 leaf, 1 longleaf | hardy | 7 | 0.2 % | 50 % of 2 | - |
+| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | hardy | 23 | 0 % | 8 % of 12 | no cap: 0 |
+| 9 | `double-bounce` | 3 | 7 | Every bounce loses a little height, so start high and bounce twice. | 2 cap, 1 leaf | hardy | 15 | 0 % | 25 % of 16 | no cap: 0 |
+| 10 | `tip-the-log` | 4 | 5 | A heavy drop on the log’s high end tips it and throws the bead up. | 1 leaf | tender | 12 | 1.14 % | 25 % of 4 | - |
+| 11 | `heavy-enough` | 4 | 6 | Two small drops join into one heavy drop that is enough. | 2 leaf, 1 moss | tender | 82 | 0.59 % | 25 % of 4 | no one small drop: 1 |
+| 12 | `throw-far` | 4 | 7 | She places the log herself, so she chooses how far the throw reaches. | 1 seesaw, 2 leaf | tender | 18 | 0 % | 44 % of 9 | no seesaw: 0 |
+| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 2 leaf | tender | 9 | 0.06 % | 11 % of 9 | no wheel: 2 |
+| 14 | `up-and-down` | 5 | 8 | The wheel can carry a heavy drop gently to the log; the log lifts the bead; a leaf catches it. | 1 leaf, 1 wheel | tender | 6 | 0 % | 25 % of 8 | no wheel: 0 |
+| 15 | `great-kapok` | 5 | 10 | Everything together: join, carry, lift, lower, and two sleepers. | 1 leaf, 1 moss, 1 wheel | tender, tender | 4 (hand-built) | 0.08 % | 42 % of 12 | no moss: 0; no wheel: 0 |
 
-Progression: chapter 1 (1 to 3) is single ideas with many answers; chapter 2 (4 to 6) adds the gentle limit and the first real planning; chapter 3 (5 to 7) adds flight and prediction (the jump is a 5 because its first idea is simple, the bounces 6 and 7 are harder); chapter 4 (5, 6, 8) is the lever and joining; chapter 5 (7, 8, 10) is the wheel and everything together. Chapters 3 and 4 open at difficulty 5, the same as the end of chapter 2, on purpose: a new idea is hard enough by itself, so its first puzzle uses nothing else.
+Progression: chapter 1 (1 to 3) is single ideas with many answers; chapter 2 (4 to 6) adds the gentle limit and the first real planning; chapter 3 (5 to 7) adds flight and prediction (the jump is a 5 because its first idea is simple, the bounces 6 and 7 are harder); chapter 4 (5, 6, 7) is the lever and joining; chapter 5 (7, 8, 10) is the wheel and everything together. Chapters 3 and 4 open at difficulty 5, the same as the end of chapter 2, on purpose: a new idea is hard enough by itself, so its first puzzle uses nothing else.
 
 ### 4.3 The puzzles
 
 #### 1. First Drop (`first-drop`)
 
-Chapter 1, difficulty 1. **The one new idea:** A tilted leaf carries a drop sideways. Wakes: Heliconia (`heliconia`). A four-year-old can do it: one leaf, 38 different layouts work. The sleeper has no gentleness limit yet. The only thing to learn is "put the leaf under the drop and tilt it toward the plant".
+Chapter 1, difficulty 1. **The one new idea:** A tilted leaf carries a drop sideways. Wakes: Heliconia (`heliconia`). A four-year-old can do it: one leaf, 38 different layouts work. The sleeper is hardy. The only thing to learn is "put the leaf under the drop and tilt it toward the plant".
 
 ![plan of first-drop](design/img/first-drop.png)
 
@@ -344,7 +344,7 @@ Chapter 1, difficulty 1. **The one new idea:** A tilted leaf carries a drop side
 
 #### 2. Over the Root (`over-the-root`)
 
-Chapter 1, difficulty 2. **The one new idea:** A drop that leaves a leaf end keeps flying, so it can clear something in the way. Wakes: Fern (`fern`). Two leaves. The drop must leave a leaf end above the top of the root (y 3.4) and fly over. Learn: a drop leaving a slide keeps going. Six robust layouts were found: it asks her to look.
+Chapter 1, difficulty 2. **The one new idea:** A drop that leaves a leaf end keeps flying, so it can clear something in the way. Wakes: Fern (`fern`). Two leaves. The drop must leave a leaf end above the top of the root (y 3.4) and fly over. Learn: a drop leaving a slide keeps going. 6 robust layouts were met: it asks her to look.
 
 ![plan of over-the-root](design/img/over-the-root.png)
 
@@ -359,7 +359,7 @@ Chapter 1, difficulty 2. **The one new idea:** A drop that leaves a leaf end kee
 
 #### 3. Both Sides (`both-sides`)
 
-Chapter 1, difficulty 3. **The one new idea:** Two drops, two leaves: give each its own way. Wakes: Calathea and ginger (`calathea`). Two sources (the second falls 1.2 s later), two leaves, a spare long leaf. Each leaf must slope away from the trunk. Learn: one thing at a time, then two. 69 layouts.
+Chapter 1, difficulty 3. **The one new idea:** Two drops, two leaves: give each its own way. Wakes: Calathea and ginger (`calathea`). Two sources (the second falls 1.2 s later), two leaves, a spare long leaf. Each leaf must slope away from the trunk. Learn: one thing at a time, then two. 69 layouts met.
 
 ![plan of both-sides](design/img/both-sides.png)
 
@@ -374,7 +374,7 @@ Chapter 1, difficulty 3. **The one new idea:** Two drops, two leaves: give each 
 
 #### 4. Softly (`softly`)
 
-Chapter 2, difficulty 4. **The one new idea:** Moss slows a drop. A fast drop splashes a small plant. Wakes: Fiddlehead (`fiddlehead`). The first splash. A free fall arrives at 7 u/s and the fiddlehead tolerates 3.6, so a drop straight from a leaf splashes and she sees the streak and the flinch. Moss (landing on it kills most of the speed) solves it. Three pieces are needed in most layouts; 15 found.
+Chapter 2, difficulty 4. **The one new idea:** Moss slows a drop. A fast drop splashes a small plant. Wakes: Fiddlehead (`fiddlehead`). The first tender plant (limit 3.6 u/s). A free fall arrives at 7 u/s, so a drop straight from a leaf splashes and she sees the long streak and the flinch. Moss (landing on it takes most of the speed away) solves it; every stored layout uses moss. 2 layouts met with the safety margin of section 4.1.
 
 ![plan of softly](design/img/softly.png)
 
@@ -389,7 +389,7 @@ Chapter 2, difficulty 4. **The one new idea:** Moss slows a drop. A fast drop sp
 
 #### 5. The Bank (`the-bank`)
 
-Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, not only at the very end. Wakes: Bird’s-nest fern (`nest-fern`). The sleeper sits high on a ledge, so the water must come down and across softly. Three families of layouts: moss first, moss last, moss in the middle. Learn: slow the drop on the way, not only at the end.
+Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, not only at the very end. Wakes: Bird’s-nest fern (`nest-fern`). The tender sleeper (limit 3.4) sits high on a ledge, so the water must come down and across softly. Learn: slow the drop on the way, not only at the end. 5 layouts met, all using moss.
 
 ![plan of the-bank](design/img/the-bank.png)
 
@@ -404,7 +404,7 @@ Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, no
 
 #### 6. The Long Way Down (`long-way-down`)
 
-Chapter 2, difficulty 5. **The one new idea:** Speed up to clear the mound, slow down to arrive. Wakes: Cecropia (`cecropia`). A mound blocks the way low down, the sleeper is far away and soft arrival is needed. Speed to clear the mound, then slow. 24 layouts with 3 or 4 pieces: she plans a path with two jobs.
+Chapter 2, difficulty 5. **The one new idea:** Speed up to clear the mound, slow down to arrive. Wakes: Cecropia (`cecropia`). A mound blocks the way low down, the sleeper is far away and tender (limit 3.6). Speed to clear the mound, then slow. Three or four pieces: she plans a path with two jobs. 7 layouts met.
 
 ![plan of long-way-down](design/img/long-way-down.png)
 
@@ -419,7 +419,7 @@ Chapter 2, difficulty 5. **The one new idea:** Speed up to clear the mound, slow
 
 #### 7. The Jump (`the-jump`)
 
-Chapter 3, difficulty 5, **guess first** (section 3.7). **The one new idea:** A steeper, longer slide throws the drop farther. Guess first. Wakes: Passionflower (`passionflower`). Guess first. The source is low, on a cliff; the leaf must throw the drop across the gap. One long leaf at about 15 degrees works alone; combinations with a second leaf also work. Learn: a longer, steeper slide throws farther.
+Chapter 3, difficulty 5, **guess first** (section 3.7). **The one new idea:** A steeper, longer slide throws the drop farther. Guess first. Wakes: Passionflower (`passionflower`). Hardy sleeper, guess first. The source is low, on a cliff; the leaf must throw the drop across the gap. One long leaf at about 15 degrees works alone; combinations with a second leaf also work. Learn: a longer, steeper slide throws farther. 7 layouts met.
 
 ![plan of the-jump](design/img/the-jump.png)
 
@@ -434,7 +434,7 @@ Chapter 3, difficulty 5, **guess first** (section 3.7). **The one new idea:** A 
 
 #### 8. The Springy Leaf (`springy`)
 
-Chapter 3, difficulty 6, **guess first** (section 3.7). **The one new idea:** A tight leaf bounces a drop; its tilt aims the bounce. Wakes: Bromeliad (`bromeliad`). The springy leaf bounces; its tilt aims the bounce over the wall. Ten layouts; tilting it 0 to 15 degrees works with the leaf at 15 to 45 degrees. Guess first.
+Chapter 3, difficulty 6, **guess first** (section 3.7). **The one new idea:** A tight leaf bounces a drop; its tilt aims the bounce. Wakes: Bromeliad (`bromeliad`). The springy leaf bounces; its tilt aims the bounce over the wall. Every stored layout uses it. Guess first. 23 layouts met.
 
 ![plan of springy](design/img/springy.png)
 
@@ -449,7 +449,7 @@ Chapter 3, difficulty 6, **guess first** (section 3.7). **The one new idea:** A 
 
 #### 9. Two Bounces (`double-bounce`)
 
-Chapter 3, difficulty 7, **guess first** (section 3.7). **The one new idea:** Every bounce loses a little height, so start high and bounce twice. Wakes: Orchid (`orchid`). The orchid perch is high. One bounce cannot reach, so two springy leaves and a feeder leaf are needed; each bounce loses a little height (e = 0.72), which she can see. Seven robust layouts (and many more that are not robust and so were not kept).
+Chapter 3, difficulty 7, **guess first** (section 3.7). **The one new idea:** Every bounce loses a little height, so start high and bounce twice. Wakes: Orchid (`orchid`). The orchid perch is high. One bounce cannot reach, so two springy leaves and a feeder leaf are used; each bounce loses a little height (e = 0.72), which she can see. Guess first. 15 layouts met.
 
 ![plan of double-bounce](design/img/double-bounce.png)
 
@@ -464,52 +464,52 @@ Chapter 3, difficulty 7, **guess first** (section 3.7). **The one new idea:** Ev
 
 #### 10. Tip the Log (`tip-the-log`)
 
-Chapter 4, difficulty 5. **The one new idea:** A heavy drop on the log’s high end tips it and throws the bead up. Wakes: Staghorn fern (`staghorn`). The first lever. The drop is a big drop (mass 2); landing it on the log’s high end (the left end, x about 2.6 to 3.3) tips the log and the bead in the cradle is thrown up and across to the staghorn. Thirteen layouts, one leaf each. Learn: a weight far from the middle pushes harder.
+Chapter 4, difficulty 5. **The one new idea:** A heavy drop on the log’s high end tips it and throws the bead up. Wakes: Staghorn fern (`staghorn`). The first lever, with a tender sleeper (limit 3.4). The drop is a big drop (mass 2); landing it on the log’s high end (the left end, x about 2.6 to 3.3) tips the log and the bead in the cradle is thrown up and across to the staghorn. One leaf each. Learn: a weight far from the middle pushes harder. 12 layouts met.
 
 ![plan of tip-the-log](design/img/tip-the-log.png)
 
 * Sources: (1, 0.8) 1 drop of mass 2
-* Sleepers: `staghorn` mouth (6.9, 4.4) half width 1, no limit, needs 0.5
+* Sleepers: `staghorn` mouth (6.9, 4.4) half width 1, gentle limit 3.4, needs 0.5
 * Fixed scenery: cradle log `log` at (4, 5.6), bead side R; wood `perch` (6, 5) to (8.4, 5)
 * Tray: 1 leaf
 * Stored solution 1 (1 piece): leaf (1.5, 4.5) turn 15. Result: drinks at 2.3 u/s, blooms at 3.1 s.
-* Stored solution 2 (1 piece): leaf (1, 1.5) turn 60. Result: drinks at 2.3 u/s, blooms at 2.4 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4.5,"a":15}],[{"kind":"leaf","x":1,"y":1.5,"a":60}]]`
+* Stored solution 2 (1 piece): leaf (1, 2) turn 60. Result: drinks at 2.3 u/s, blooms at 2.4 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4.5,"a":15}],[{"kind":"leaf","x":1,"y":2,"a":60}]]`
 * Lines: invite "This big drop is heavy. Land it on the log’s high end."; success "The log tips. The bead flies up to the staghorn."; hint 1 "The high end of the log is on the left."; field note "Staghorn ferns grow on trunks and look like antlers."
 
 #### 11. Heavy Enough (`heavy-enough`)
 
-Chapter 4, difficulty 6. **The one new idea:** Two small drops join into one heavy drop that is enough. Wakes: Air plant (`air-plant`). Two small drops (mass 1 each) 0.5 s apart. A single small drop never tips the log (it would need to land 1.35 units from the pivot, past the lip), but two that join do. One leaf is enough if both drops reach the log’s end together; moss makes the first wait for the second. Learn: two drops join.
+Chapter 4, difficulty 6. **The one new idea:** Two small drops join into one heavy drop that is enough. Wakes: Air plant (`air-plant`). Two small drops (mass 1 each) 0.5 s apart. One small drop does not tip the log; two that join into one do (every stored layout shows a tip, and `measure.mjs` runs the puzzle with a single drop to prove it). Moss makes the first wait for the second. Learn: two drops join. 82 layouts met.
 
 ![plan of heavy-enough](design/img/heavy-enough.png)
 
 * Sources: (1, 0.8) 2 drops, gap 0.5
-* Sleepers: `air-plant` mouth (6.9, 4.4) half width 1, no limit, needs 0.5
+* Sleepers: `air-plant` mouth (6.9, 4.4) half width 1, gentle limit 3.4, needs 0.5
 * Fixed scenery: cradle log `log` at (4, 5.6), bead side R; wood `perch` (6, 5) to (8.4, 5)
 * Tray: 2 leaf, 1 moss
-* Stored solution 1 (1 piece): moss (1.5, 2.5) turn 30. Result: drinks at 2.3 u/s, blooms at 5.0 s.
-* Stored solution 2 (2 pieces): leaf (1.5, 2) turn 15 ; leaf (3.5, 3.5) turn -60. Result: drinks at 2.3 u/s, blooms at 3.8 s.
-* Exact data (machine form): `[[{"kind":"moss","x":1.5,"y":2.5,"a":30}],[{"kind":"leaf","x":1.5,"y":2,"a":15},{"kind":"leaf","x":3.5,"y":3.5,"a":-60}]]`
+* Stored solution 1 (1 piece): leaf (1.5, 4.5) turn 30. Result: drinks at 2.3 u/s, blooms at 3.0 s.
+* Stored solution 2 (2 pieces): leaf (1.5, 2) turn 15 ; moss (4.5, 4) turn -30. Result: drinks at 2.3 u/s, blooms at 6.0 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4.5,"a":30}],[{"kind":"leaf","x":1.5,"y":2,"a":15},{"kind":"moss","x":4.5,"y":4,"a":-30}]]`
 * Lines: invite "Two small drops. Together they are heavy enough."; success "Two drops joined, and the log lifted the bead."; hint 1 "Let both drops reach the log together."; field note "Air plants drink rain and fog through their leaves."
 
 #### 12. Throw Far (`throw-far`)
 
-Chapter 4, difficulty 8. **The one new idea:** She places the log herself, so she chooses how far the throw reaches. Wakes: Slipper orchid (`slipper-orchid`). She places the log herself (the bead goes with it), so she chooses where the throw starts. A throw alone rises about 1.6 units and goes about 1.7 across, but the orchid is high and far (x 8.4, y 3.4): the log must sit high, the big drop must fall on its high end, and a catching leaf carries the bead the rest of the way. 26 layouts.
+Chapter 4, difficulty 7. **The one new idea:** She places the log herself, so she chooses how far the throw reaches. Wakes: Slipper orchid (`slipper-orchid`). She places the log herself (the bead goes with it), so she chooses where the throw starts. A throw alone rises about 1.6 units and goes about 1.7 across, but the orchid is high and far (x 8.4, y 3.4) and tender (limit 3.6): the log must sit high, the big drop must fall on its high end, and a catching leaf carries the bead the rest of the way, softly. 18 layouts met.
 
 ![plan of throw-far](design/img/throw-far.png)
 
 * Sources: (1.5, 0.8) 1 drop of mass 2
-* Sleepers: `slipper-orchid` mouth (8.4, 3.4) half width 0.8, no limit, needs 0.5
+* Sleepers: `slipper-orchid` mouth (8.4, 3.4) half width 0.8, gentle limit 3.6, needs 0.5
 * Fixed scenery: wood `perch` (7.4, 4) to (9.8, 4)
 * Tray: 1 seesaw, 2 leaf
-* Stored solution 1 (2 pieces): log (3, 2) bead side R ; leaf (6, 2) turn 30. Result: drinks at 5.2 u/s, blooms at 2.2 s.
-* Stored solution 2 (3 pieces): leaf (2.5, 2) turn -15 ; leaf (5, 2) turn 0 ; log (2.5, 3) bead side R. Result: drinks at 5.1 u/s, blooms at 3.2 s.
-* Exact data (machine form): `[[{"kind":"seesaw","x":3,"y":2,"rest":"R"},{"kind":"leaf","x":6,"y":2,"a":30}],[{"kind":"leaf","x":2.5,"y":2,"a":-15},{"kind":"leaf","x":5,"y":2,"a":0},{"kind":"seesaw","x":2.5,"y":3,"rest":"R"}]]`
+* Stored solution 1 (2 pieces): leaf (2, 1.5) turn 15 ; log (5.5, 4.5) bead side R. Result: drinks at 2.5 u/s, blooms at 3.6 s.
+* Stored solution 2 (3 pieces): log (3, 2) bead side R ; leaf (6, 3) turn 15 ; leaf (6.5, 3.5) turn 0. Result: drinks at 2.6 u/s, blooms at 2.5 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":15},{"kind":"seesaw","x":5.5,"y":4.5,"rest":"R"}],[{"kind":"seesaw","x":3,"y":2,"rest":"R"},{"kind":"leaf","x":6,"y":3,"a":15},{"kind":"leaf","x":6.5,"y":3.5,"a":0}]]`
 * Lines: invite "Place the log so its throw reaches the high orchid."; success "The bead lands in the slipper. Soft as a feather."; hint 1 "The bead flies about two steps to the right."; field note "A slipper orchid has a pouch shaped like a slipper."
 
 #### 13. One Scoop at a Time (`one-scoop`)
 
-Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one scoop at a time. Wakes: Moth orchid (`moth-orchid`). The first wheel. The moth orchid tolerates 3.2 u/s and a free fall arrives at 7; the wheel hands the drop on at 2.4 to 2.9 u/s. The wheel must sit with a scoop under the arriving drop (0.3 to 0.4 u off centre), not under an axle tip. Seven layouts with the wheel; one fiddly leaf-only layout also exists.
+Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one scoop at a time. Wakes: Moth orchid (`moth-orchid`). The first wheel. The moth orchid is tender (limit 3.4 u/s) and a free fall arrives at 7; the wheel hands the drop on at 2.4 to 3.0 u/s. The wheel must sit with a scoop under the arriving drop (0.3 to 0.4 u off centre), not under an axle tip. Every stored layout uses the wheel. 9 layouts met.
 
 ![plan of one-scoop](design/img/one-scoop.png)
 
@@ -524,7 +524,7 @@ Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one
 
 #### 14. Up and Down (`up-and-down`)
 
-Chapter 5, difficulty 8. **The one new idea:** Lift with the log, lower with the wheel; the wheel can also carry the heavy drop. Wakes: Maidenhair fern (`maidenhair`). The bead is lifted by the log and has to come down softly. A leaf near the sleeper catches it; the wheel is used by the stored layouts as the feeder that carries the heavy drop gently onto the log’s high end. Six robust layouts: she must see two jobs for two tools.
+Chapter 5, difficulty 8. **The one new idea:** The wheel can carry a heavy drop gently to the log; the log lifts the bead; a leaf catches it. Wakes: Maidenhair fern (`maidenhair`). The log is fixed. The wheel hangs under the dew leaf and carries the big drop gently onto the log’s high end (the stored layouts put it at the top left, x 1.5); the log tips and throws the bead; one leaf catches the bead and brings it to the tender maidenhair (limit 3.4). Two jobs, two tools. 6 layouts met.
 
 ![plan of up-and-down](design/img/up-and-down.png)
 
@@ -535,18 +535,18 @@ Chapter 5, difficulty 8. **The one new idea:** Lift with the log, lower with the
 * Stored solution 1 (2 pieces): wheel (1.5, 2) spin R ; leaf (6.5, 6.5) turn 15. Result: drinks at 2.8 u/s, blooms at 7.3 s.
 * Stored solution 2 (2 pieces): wheel (1.5, 3) spin R ; leaf (7, 6.5) turn 15. Result: drinks at 3.0 u/s, blooms at 7.5 s.
 * Exact data (machine form): `[[{"kind":"wheel","x":1.5,"y":2,"dir":"R"},{"kind":"leaf","x":6.5,"y":6.5,"a":15}],[{"kind":"wheel","x":1.5,"y":3,"dir":"R"},{"kind":"leaf","x":7,"y":6.5,"a":15}]]`
-* Lines: invite "Up with the log, then down with the wheel."; success "The maidenhair shivers and drinks."; hint 1 "A wheel can catch the bead on its way down."; field note "Maidenhair ferns have thin, shiny black stems."
+* Lines: invite "A wheel can carry the heavy drop to the log."; success "The maidenhair shivers and drinks."; hint 1 "Hang the wheel under the dew leaf."; field note "Maidenhair ferns have thin, shiny black stems."
 
 #### 15. The Great Kapok (`great-kapok`)
 
-Chapter 5, difficulty 10. **The one new idea:** Everything together: join, carry, lift, lower, and two sleepers. Wakes: The Great Kapok (`great-kapok`). Two sources, two sleepers, one tray. Left: a big drop must tip the log so the bead reaches the vanilla orchid. Right: two small drops (0.5 s apart) must arrive as one gulp of mass 2 at the great kapok, softly (limit 3.2). The stored layouts put the wheel high on the right so the two drops merge in a scoop, then slide down the moss. It was built by hand from verified halves (blind search did not find it); four layouts are verified.
+Chapter 5, difficulty 10. **The one new idea:** Everything together: join, carry, lift, lower, and two sleepers. Wakes: The Great Kapok (`great-kapok`). Two sources, two sleepers, one tray with exactly one leaf, one moss and one wheel, so every piece has a job. Left: a big drop must tip the log so the bead reaches the vanilla orchid (the leaf feeds the log). Right: two small drops (0.5 s apart) must arrive as one gulp of mass 2 at the great kapok, softly (limit 3.4): the wheel catches them high on the right so they join in a scoop, then the moss lets them down. It was built by hand from verified halves (blind search did not find it); 4 layouts are verified.
 
 ![plan of great-kapok](design/img/great-kapok.png)
 
 * Sources: (1, 0.8) 1 drop of mass 2; (8, 0.8) 2 drops, gap 0.5, delay 0.3
-* Sleepers: `vanilla` mouth (6.8, 4.4) half width 0.9, no limit, needs 0.5; `great-kapok` mouth (8.8, 7.3) half width 0.6, gentle limit 3.2, one gulp of at least 2
+* Sleepers: `vanilla` mouth (6.8, 4.4) half width 0.9, gentle limit 3.4, needs 0.5; `great-kapok` mouth (8.8, 7.3) half width 0.6, gentle limit 3.2, one gulp of at least 2
 * Fixed scenery: cradle log `log` at (4, 5.6), bead side R; wood `perch` (6, 5) to (7.6, 5)
-* Tray: 2 leaf, 1 moss, 1 wheel
+* Tray: 1 leaf, 1 moss, 1 wheel
 * Stored solution 1 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1.5, 4.5) turn 15 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
 * Stored solution 2 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1, 3) turn 45 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
 * Exact data (machine form): `[[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1.5,"y":4.5,"a":15},{"kind":"moss","x":8,"y":6.5,"a":30}],[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1,"y":3,"a":45},{"kind":"moss","x":8,"y":6.5,"a":30}]]`
@@ -689,10 +689,14 @@ The DOM (buttons, speech leaf, panels) sits above in `.ui`. Colour is never the 
 
 ### 6.3 The dewdrop (the hero object)
 
-Drawn in `liveCanvas` per drop. Radius in px = `r_units * u`. Order, on a translated canvas and a scale `(sx, sy)` along the velocity direction (squash and stretch):
+**Scale rule (tested on a real-scale mock-up).** At 1024x768 a board unit is 65.6 px, so a mass 1 drop of physical radius 0.15 would be a 10 px circle: too small to love and to read. Therefore **drops are drawn at 1.45 times their physical radius** (0.22 u: 14 px at 1024 wide, 22 px at 1366, 8 px on a phone) and **every surface is drawn 0.05 u below its collision line** (the line is the top of the art) so the larger drop still rests on it. Slides are drawn at least 0.2 u thick, moss branches 0.22 u, stones and ledges 0.25 u. The sleepers' cups are drawn at least 1.4 times their mouth width so the plant is bigger than its target. Under 12 px visual radius (phones) skip the refraction and use the plain tint.
+
+**Calm plate.** The depth layers behind the board are busy; at real scale they fought with the pieces. Behind the board rectangle draw a soft **plate**: the background bitmap blurred again by 8 (`blurred(..., 8)`), at 60 per cent alpha, under a 35 per cent veil of the hour's floor colour, with a feathered edge of 0.6 u (a radial-gradient mask). The pieces, drops and sleepers are painted on it, the lush world continues all around it.
+
+Drawn in `liveCanvas` per drop. Radius in px = `r_units * 1.45 * u`. Order, on a translated canvas and a scale `(sx, sy)` along the velocity direction (squash and stretch):
 
 * `stretch = clamp(1 + 0.14 * speed, 1, 1.9)`; `sx = stretch`, `sy = 1 / sqrt(stretch)` along the velocity; at rest `1, 1`; on a hit a 90 ms squash `0.8, 1.2` across the surface normal.
-* Clip a circle. **Refraction**: draw `bgBitmap` of the region around the drop, **flipped vertically**, magnified 1.6x (source rect `px - 1.6r, py - 1.6r, 3.2r, 3.2r`) into the disc. (The prototype showed this reads as glass at 18 px radius and above; for radii under 12 px skip it and use a plain tint.)
+* Clip a circle. **Refraction**: draw `bgBitmap` of the region around the drop, **flipped vertically**, magnified 1.6x (source rect `px - 1.6r, py - 1.6r, 3.2r, 3.2r`) into the disc. (The prototype showed this reads as glass at 14 px radius and above, which is why the drawn radius is 1.45 times the physical one.)
 * Over it: radial gradient from `rgba(255,255,255,.05)` (centre offset -0.2r,-0.3r) through `rgba(120,230,230,.18)` at 80 per cent to `rgba(10,60,70,.55)` at the rim.
 * **Caustic**: composite `lighter`, a radial gradient `rgba(255,255,220,.85)` to 0, centre `(0.15r, 0.55r)`, radius 0.55r.
 * Unclip. **Rim**: stroke the circle at 0.97r, `rgba(205,250,245,.9)`, width `max(1.5, 0.07r)`.
@@ -737,7 +741,7 @@ Reactions: a bloom triggers both `glad`; a splash triggers Audrey `thinking` and
 | moth-orchid | a spray of five white moths `#FFFFFF` on an arched stem, yellow centres |
 | maidenhair | a fan of tiny fan-shaped leaflets on black wire stems `#1A1A1A` |
 | vanilla | pale yellow-green orchid flowers `#E8F2A0` on a climbing vine |
-| great-kapok | the great tree: a pale buttressed trunk with thorns, a bare crown that bursts into 12 pink-white blossoms `#F7D6E0` |
+| great-kapok | the great kapok: it is a **seedling** until it drinks and a **tree** afterwards. Sleeping: a thin pale stem with two leaves and a thorned bark band. Awake: a seedling that grows in 1.4 s into a pale buttressed trunk with thorns and a crown of 12 pink-white blossoms `#F7D6E0`, filling the back of the Forest |
 
 Awake drawings are built with the lit-leaf recipe (6.2.3) for leaves and the same gradient-plus-vein recipe for petals (petal fill `lit` to `deep`, a lighter midline).
 
@@ -747,8 +751,8 @@ Awake drawings are built with the lit-leaf recipe (6.2.3) for leaves and the sam
 
 Reference frames: landscape 1024 x 768 and portrait 768 x 1024. Coordinates below are percent of width, percent of height. Every scene has a foreground (`fgCanvas` leaves at the corners and bottom), a middle ground (the board and the plants), a background (depth layers), a light source (the hour's shafts, with the source off-screen) and atmosphere (mist, pollen, fireflies). No area larger than 12 per cent of the screen is a flat colour.
 
-**Title** (landscape). A dawn clearing seen from a low branch. Background: dawn depth layers, a huge kapok trunk at the right edge (x 78 to 100), mist at the horizon, the first shaft crossing the sign. Middle: a **hanging leaf sign** centre-left (x 8 to 58, y 8 to 38) woven with vines and bromeliads, the words **Dewdrop Run** lettered on it in Grandstander 800 (two lines: "Dewdrop" 128 px, "Run" 96 px), letters `#FFF7C8` with a `#0A3B3A` 6 px outline and a lime inner glow; from the sign's bottom tip a dewdrop swells and falls into a broad leaf (x 28 to 52, y 56 to 66) every 6 s, rippling it; Pip sleeps (eyes shut) on that leaf's left; Audrey stands on a branch at left (x 6 to 18, y 56 to 86), tiny, holding a leaf umbrella, `idle`; the sign does not cover her or Pip; nothing covers the sun focal point (top right, x 80, y 10: a gold glow). Foreground: near leaf silhouettes at both bottom corners. **Buttons** (leaf pods, 84 tall, centred on the right half): with a save: **Continue** (primary, 128 wide, 112 tall, shows a small picture of the current sleeper + the words "Continue" and, under it in Andika 20, its chapter name), then **New game**, **Free play**, **Forest**; without a save: **Begin** (primary) then **Free play**. Corner buttons 84: **Home** (top-left), **Sound** (top-right), **Grown-ups** (bottom-right, small leaf with an "i" inside a round pod, 72 px; press and hold 600 ms to open, or a plain tap with an "Are you a grown-up?" two-leaf choice of "Yes" and "No" for a five year old: tap works too).
-*Portrait*: sign top (x 6 to 94, y 4 to 26) in a single line "Dewdrop Run" at 96 px on two stacked words if it does not fit; the drop-and-leaf at x 30 to 70, y 34 to 42; Audrey bottom-left (x 4 to 24, y 70 to 94), Pip bottom-centre, buttons stacked in a column at x 28 to 96, y 48 to 92 with the kapok trunk at the right edge.
+**Title** (landscape). A dawn clearing seen from a low branch. Background: dawn depth layers, a huge kapok trunk at the right edge (x 78 to 100), mist at the horizon, the first shaft crossing the sign. Middle: a **hanging leaf sign** centre-left (x 8 to 58, y 8 to 38) woven with vines and bromeliads, the words **Dewdrop Run** lettered on it in Grandstander 800 (two lines: "Dewdrop" 128 px, "Run" 96 px), letters `#FFF7C8` with a `#0A3B3A` 6 px outline and a lime inner glow; from the sign's bottom tip a dewdrop swells and falls into a broad leaf (x 28 to 52, y 56 to 66) every 6 s, rippling it; Pip sleeps (eyes shut) on that leaf's left; Audrey stands on a branch at left (x 6 to 18, y 56 to 86), tiny, holding a leaf umbrella, `idle`; the sign does not cover her or Pip; nothing covers the sun focal point (top right, x 80, y 10: a gold glow). Foreground: near leaf silhouettes at both bottom corners. **Buttons** (leaf pods, 84 tall, centred on the right half): with a save: **Continue** (primary, 128 wide, 112 tall, shows a small picture of the current sleeper + the words "Continue" and, under it in Andika 20, its chapter name), then **New game**, **Free play**, **Forest**; without a save: **Begin** (primary) then **Free play**. Corner buttons 84: **Home** (top-left), **Sound** (top-right), **Grown-ups** (bottom-right, a small leaf pod with an "i" and the word, 84 px; one plain tap opens the note, there is nothing in it to protect).
+*Portrait*: sign top (x 6 to 94, y 4 to 30) with the two lines kept: "Dewdrop" 112 px and "Run" 84 px, stacked and centred; the drop-and-leaf at x 30 to 70, y 34 to 42; Audrey bottom-left (x 4 to 24, y 70 to 94), Pip bottom-centre, buttons stacked in a column at x 28 to 96, y 48 to 92 with the kapok trunk at the right edge.
 
 **Prologue panels** (5, full-bleed illustrations, text in the speech leaf at the bottom, tap anywhere to continue, **Skip** bottom-right 84 px): (1) a dry floor, wide, cracked soil `#5A3F2B` with fine cracks, drooping seedling stubs, pale hazy sky; (2) a huge leaf in close-up with Audrey tiny on its edge, a ladybird as big as her head; (3) Pip close, one eye open (red), the other shut; (4) a dew leaf close-up, a bead growing with a window of the forest inverted inside it; (5) the drop falls, a seedling lifts. Each panel is composed with a clear focal point at the rule of thirds and a different hour (panel 1 grey dawn, 4 golden).
 
@@ -817,7 +821,7 @@ All controls are **leaf pods**, never a cream rounded rectangle:
 
 ### 6.9 Icons and manifest
 
-* **App icon (and `favicon.svg`, 512 maskable, 192, 180 apple-touch)**: a single refractive **dewdrop** (the recipe of 6.3, drawn big) hanging from the tip of a lit emerald leaf, a lime-to-teal radial background (`#1FA56B` centre to `#06242A` edge), a small bright sun spark in the drop. Square, full bleed, the drop centred slightly above the middle for the maskable safe zone (inner 80 per cent circle contains the drop and the leaf tip). `scripts/make-icons.mjs` must be rewritten to draw this (it currently draws a paper and wood marble board: remove `PAPER`, `BIRCH`, `OAK`, `WALNUT`, `SAGE`, `OCHRE`); it renders with the same canvas-free raster code or, simplest, with `sharp` is **not** available in this repo: use a small hand-written rasteriser (existing `blend` code) with a radial gradient, an ellipse leaf and the drop circle (rim, caustic, spec) at 4x supersampling.
+* **App icon (and `favicon.svg`, 512 maskable, 192, 180 apple-touch)**: a single refractive **dewdrop** (the recipe of 6.3, drawn big) hanging from the tip of a lit emerald leaf, a lime-to-teal radial background (`#1FA56B` centre to `#06242A` edge), a small bright sun spark in the drop. Square, full bleed, the drop centred slightly above the middle for the maskable safe zone (inner 80 per cent circle contains the drop and the leaf tip). `scripts/make-icons.mjs` must be rewritten to draw this. It currently draws a paper-and-wood marble board (constants `PAPER`, `BIRCH`, `OAK`, `WALNUT`, `SAGE`, `OCHRE`: remove them). The repo has no image library, so the script keeps its own tiny rasteriser (the existing `create` and `blend` functions) and draws with it: a radial gradient, an ellipse-shaped leaf, and the drop (rim, caustic, specular) at 4x supersampling, then writes the PNGs with the script's existing zlib PNG writer. `public/favicon.svg` is the same picture as plain SVG (gradient, leaf path, drop with the three highlights).
 * `manifest.webmanifest`: `name` "Dewdrop Run", `short_name` "Dewdrop Run", `description` "Carry dewdrops to the thirsty seedlings of a rain forest. A gentle puzzle for small, clever hands.", `background_color` `#0A3B3A`, `theme_color` `#0C4B3E`.
 * `index.html`: `<title>Dewdrop Run</title>`, `theme-color` `#0C4B3E`, `apple-mobile-web-app-title` "Dewdrop Run", description as above, inline `html, body { background: #0A3B3A }`.
 * `meta.js` hub tile, 160 x 150 viewBox, in the new style: a deep teal rounded card background `#0A3B3A` with a radial lime glow, one big lit leaf diagonally (`#1B8F5E` to `#7DCB52`) with a midrib, a refractive dewdrop (`#BFF3EE` rim, white specular, `#FFFFE0` caustic) at its tip, a tiny sprout bottom right. `name: 'Dewdrop Run'`, `tone: 'dew'` (add `dew` to the hub's tone map if the hub has one; otherwise keep the tile self-contained).
@@ -872,8 +876,7 @@ Key: **`sparkle-marble-run`** (unchanged; the gate scans `src/games/marble-run/*
   "woken": { "first-drop": { "curl": 0 }, "both-sides": { "curl": 1, "plants": { "calathea": 0, "ginger": 1 } } },
   "pieces": { "softly": [ { "id": "p1", "kind": "leaf", "x": 2.5, "y": 1.5, "a": 15 } ] },
   "free": { "slot": 0, "slots": [ { "pieces": [], "dews": [], "seedlings": [] }, null, null ] },
-  "settings": { "voice": "on", "calm": false },
-  "sitting": { }
+  "settings": { "voice": "on", "calm": false }
 }
 ```
 
@@ -882,7 +885,7 @@ Key: **`sparkle-marble-run`** (unchanged; the gate scans `src/games/marble-run/*
 * `pieces[id]`: placed pieces of that puzzle (and only the player's own pieces, never fixed scenery): `{ id, kind, x, y, a }` for straight pieces and bowl (no `a`), `{ id, kind:'seesaw', x, y, rest:'L'|'R' }`, `{ id, kind:'wheel', x, y, dir:'L'|'R' }`. Present until she picks them all up; kept after a bloom so Again and the Forest keep her version.
 * `free.slots[i]`: `{ pieces, dews:[{x,y,drops:1..3,mass:1|2}], seedlings:[{x,y,vmax:3.4|99}] }` or `null`. `free.slot` is the active one.
 * `settings.voice`: `"on"`, `"sound"` (voice off) or `"off"` (silent). `settings.calm`: rain layer off.
-* `sitting` is never written (it is in memory: how many rest scenes this sitting, for the natural pause). The key exists above only to show that it is *not* saved; do not write it.
+* Not saved on purpose: how many rest scenes this sitting has shown (it lives in memory, for the natural pause).
 
 ### 8.2 Sanitising (by shape, never by trusting `v`)
 
@@ -904,9 +907,13 @@ Today's save has no version: `{ progress: { done: [ 'cup'|'bell'|'far'|'funnel'|
 3. Old free pieces `progress.free` go to `free.slots[0]`, converted: `ramp` becomes `leaf` with `a = tilt==='L' ? -30 : 30`; `bell` becomes `cap`, `a` likewise; `seesaw` becomes a `seesaw` with `rest = lean`; the others (`curve`, `funnel`, `chute`, `cup`) are dropped. Position: `x = clamp(round((col + 1) * 1.25 * 2) / 2, 0.5, 9.5)`, `y = clamp(round((row + 0.5) * 1.1 * 2) / 2, 0.5, 6.5)`. Pieces that fail `valid()` are dropped one by one. Counts are cut to the free-play limits. Drafts are not migrated.
 4. `settings` take the defaults.
 
-### 8.4 New game
+### 8.4 What the title shows
 
-**New game** on the title opens a confirmation scene (a picture of the Forest turning dry again, Pip with a small worried face, two equal buttons **Keep my forest** and **Start over**), the line "Start a new story? The forest you woke will be forgotten." is spoken once. Only **Start over** replaces the save with the defaults (settings kept, free play canopies kept: they are creations, not progress; mention this in the grown-ups note). **Keep my forest** returns to the title. The previous payload is copied to `sparkle-marble-run:backup-new` first.
+`hasProgress` is true when `woken` has an entry, or `pieces` has a non-empty list for any puzzle, or `story.puzzle` is not `first-drop`. Free-play canopies alone do **not** count. With `hasProgress` the title shows **Continue** (primary; picture of the sleeper she is on, the words "Continue" and the chapter name) and **New game**; without it **Begin**. After **Start over** the save has the defaults, so the title shows **Begin** and the canopies are still in the Free play slots.
+
+### 8.5 New game
+
+**New game** on the title opens a confirmation scene (a picture of the Forest turning dry again, Pip with a small worried face, two equal buttons **Keep my forest** and **Start over**), the line "Start a new story? The forest you woke will be forgotten." is spoken once. Only **Start over** replaces the save with the defaults (settings kept, free play canopies kept: they are creations, not progress; the grown-ups note says so) and lands on the title showing **Begin**. **Keep my forest** returns to the title unchanged. The previous payload is copied to `sparkle-marble-run:backup-new` first.
 
 ## 9. Module plan, test plan, `window.__sparkleTest`, `scripts/play.mjs`
 
@@ -975,6 +982,7 @@ window.__sparkleTest = {
   state() -> {
     scene: 'title'|'prologue'|'play'|'success'|'rest'|'forest'|'pick'|'free'|'confirm'|'grownups'|'ending',
     puzzle: id|null, chapter: 1..5|null,
+    signUp: boolean,        // the chapter sign is hanging in front of the board
     running: boolean,       // a run is in progress (a drop is alive or a bead is swelling)
     settled: boolean,       // no run in progress
     solved: boolean,        // the current puzzle has bloomed in this visit
@@ -985,9 +993,9 @@ window.__sparkleTest = {
     selected: id|null,
     panel: { turnLeft: rect, turnRight: rect, swap: rect|null, pickUp: rect } | null,
     buttons: { begin, continue, newGame, freePlay, forest, hint, undo, letFall, again, next, skip, startOver, keepForest, puzzles, close: rect|null },
-    solution: [ { kind, x, y, a, rest, dir,                // stored solution 0, in solving order
+    solution: [ { kind, x, y, a, rest, dir,                // stored solution 0, listed top to bottom
                   from: { x, y },                           // screen centre of the basket tile
-                  to: { x, y },                             // screen point for the piece centre
+                  to: { x, y },                             // screen point where a MOUSE releases so the piece centre lands on (x, y); for touch and pen add the 1 unit offset of section 3.4
                   turns: n,                                 // taps of Turn right (n > 0) or Turn left (n < 0), 15 degrees each
                   swap: boolean } ],                        // tap Swap once (log and wheel when rest/dir is not the default 'R')
     guess: { stones: [rect] } | null,
@@ -1002,9 +1010,9 @@ A piece's default state when placed: straight pieces `a = 0`, log `rest = 'R'`, 
 
 `export async function play({ page, shot, reload, assert, tap, drag, viewport, browser })` returns `{ solved: n >= 2, continued: true, reset: true }`. It uses only real pointer input (`tap`, `drag` with 12 steps) and reads positions from `__sparkleTest.state()`. Plan:
 
-1. `await page.waitForFunction(() => window.__sparkleTest)`; `s = state()`; assert `scene === 'title'`; `shot('title')`.
+1. `await page.waitForFunction(() => window.__sparkleTest)`; `s = state()`; assert `scene === 'title'`; `shot('title')`. (The chapter sign that opens a puzzle is lifted by any first touch; **that touch is consumed**, it does nothing else, and `hushPointers(250)` stops a double tap. The script therefore waits for `state().signUp === false` before dragging.)
 2. **Begin**: tap `buttons.begin` centre. If `scene === 'prologue'`, tap `buttons.skip` until `scene === 'play'` (wait up to 8 s). Assert `puzzle === 'first-drop'`; `shot('play')`.
-3. `solve()`: for each `step` of `state().solution` in order: `drag(from.x, from.y, to.x, to.y)`; wait until `placed.length` grew; re-read the state; tap `panel.turnRight` (or `turnLeft`) `|turns|` times (waiting 120 ms between taps, re-reading the panel rect); tap `panel.swap` if `swap`; then tap an empty board spot (deselect) before the next piece. Then tap `buttons.letFall` and poll every 250 ms (max 25 s) for `solved` (a bloom) or `settled && !solved` (assert fails). `shot('bloom')`.
+3. `solve()`: for each `step` of `state().solution` in order: `drag(from.x, from.y, to.x, to.y)`; wait until `placed.length` grew; re-read the state; tap `panel.turnRight` (or `turnLeft`) `|turns|` times (waiting 180 ms between taps, re-reading the panel rect; the buttons accept repeats after 100 ms); tap `panel.swap` if `swap`; then tap an empty board spot (deselect) before the next piece. Then tap `buttons.letFall` and poll every 250 ms (max 25 s) for `solved` (a bloom) or `settled && !solved` (assert fails). `shot('bloom')`.
 4. Tap `buttons.next` and wait for `puzzle === 'over-the-root'`; `solve()` again: **solved = 2**.
 5. Tap `next`; on `both-sides`, place only the first piece. `await reload()` (the page returns to the title). Assert `buttons.continue` exists; tap it; assert `puzzle === 'both-sides'` and `placed.length === 1` (restored). `continued = true`. `shot('continued')`.
 6. `await reload()`; tap `buttons.newGame`; assert `scene === 'confirm'`; tap `buttons.startOver`; assert `woken.length === 0` and `buttons.begin` exists on the title. `reset = true`.
@@ -1029,6 +1037,8 @@ The gate also checks: no page scrolling, no external requests, no 4xx/5xx, contr
 
 `node docs/design/verify.mjs` (about 20 s) checks: all 15 puzzles have two stored solutions (see the ladder); each is a valid placement under `place.mjs`; each wins in the reference simulator; each still wins for 25 combinations of spawn x (+-0.06) and sideways speed (+-0.12); each uses only tray pieces and not more of a kind than the tray holds; an empty board wins none; every line of text has at most 12 words, a known speaker and no exclamation mark. `node docs/design/make-doc.mjs` regenerates this file from `parts/*.md` and the data (the plan pictures `docs/design/img/*.png` were drawn with `render.mjs`).
 
+`node docs/design/measure.mjs` (about 2 minutes) writes `measure.json`: how open each puzzle is (random layouts that win, forgiving neighbours) and the necessity tests (the same search with a piece kind taken out of the tray, and with one small drop instead of two). Moss, the springy leaf and the log are needed (0 layouts found without them); the wheel is needed in puzzle 14 (0) and puzzle 15 (0) and has a fiddly leaf-only fluke in puzzle 13 (2 layouts); the single small drop has one fluke in puzzle 11. Flukes are left in: they are real physics, and a child who finds one has earned it.
+
 The search that found the layouts (`search.mjs`: random placement, hill climbing with `score`, `prune` to remove unneeded pieces, `curate.mjs` to store two) is kept so a changed number can be re-checked. If a constant in `sim.mjs` is changed (gravity, a friction, a lever stop) re-run `curate.mjs <id>` for every puzzle and read `verify.mjs`.
 
 ### 10.2 What is simulated and what is not
@@ -1044,7 +1054,7 @@ The search that found the layouts (`search.mjs`: random placement, hill climbing
 
 * Custom physics instead of matter.js: needed for friction that slows, for exact solvability, for no dependency.
 * Free board with 0.5 snap and 15 degree turns, not pegs: forgiving and expressive, yet small enough for a verified solution set.
-* Gentle arrival is the rule of the whole game from chapter 2: it makes patience a verb and keeps the "too fast" feedback inside the world.
+* Gentle arrival is the rule wherever a plant is **tender** (chapters 2, 4, 5); the hardy plants of chapters 1 and 3 drink at any speed (a jump cannot arrive softly). Which is which is visible on the plant (section 3.5) and enforced by `verify.mjs`: it makes patience a verb and keeps the "too fast" feedback inside the world.
 * One virtue moment per puzzle (the wait, the soft path, the mend), no speeches.
 * Five chapters of three, because 12 in 4 would give each idea too little room; 15 is also enough for 17 sleepers in the Forest.
 * The Forest is both the resting scene and the progress picture: there is no separate progress UI.
@@ -1055,5 +1065,6 @@ The search that found the layouts (`search.mjs`: random placement, hill climbing
 
 * **Commit trailer.** The task asked for `Co-Authored-By: Claude Opus 5.6`, while the harness attribution reminder for this run said `Claude Sonnet 5.5`; commits in this run use the harness line.
 * **`qa/gate.mjs`**: no change needed. Two observations: (1) its "broken storage" probe finds storage keys by scanning `src/games/<id>/` for string literals starting `sparkle-`: the backup keys of section 8 (`sparkle-marble-run:backup-v1`, `...:backup-new`) will be found too and receive junk, which the game ignores (it never reads backups at start-up); (2) `layout()` warns for controls under 60 px, so a 64 px minimum is fine but the guess stones on a phone must still be 60 px: section 3.7 uses double stones there.
-* **Hub.** `src/games/registry.js` lists the tile; update its entry name to "Dewdrop Run" and tone `dew` with the new `meta.js`.
+* **Hub.** `src/games/registry.js` only spreads `meta`; there is no tone map in this repo, so `tone: 'dew'` is for the studio hub to colour.
+* **Voice test.** `test/voice-speakers.test.js` checks a fixed list `SPEAKING_GAMES` and every game in the registry; adding the `'marble-run'` narrator breaks nothing (the registry loop validates it: F3, speed 0.78, pitch 1 pass). Add `'marble-run'` to that list when the studio wants it asserted.
 * **Not done here** (by instruction, this run writes only the design): no game code was changed. The files under `docs/design/` are the only additions: `sim.mjs place.mjs puzzles.mjs solutions.json story.mjs verify.mjs search.mjs curate.mjs render.mjs make-doc.mjs parts/ img/`.

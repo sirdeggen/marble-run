@@ -65,6 +65,7 @@ window.__sparkleTest = {
   state() -> {
     scene: 'title'|'prologue'|'play'|'success'|'rest'|'forest'|'pick'|'free'|'confirm'|'grownups'|'ending',
     puzzle: id|null, chapter: 1..5|null,
+    signUp: boolean,        // the chapter sign is hanging in front of the board
     running: boolean,       // a run is in progress (a drop is alive or a bead is swelling)
     settled: boolean,       // no run in progress
     solved: boolean,        // the current puzzle has bloomed in this visit
@@ -75,9 +76,9 @@ window.__sparkleTest = {
     selected: id|null,
     panel: { turnLeft: rect, turnRight: rect, swap: rect|null, pickUp: rect } | null,
     buttons: { begin, continue, newGame, freePlay, forest, hint, undo, letFall, again, next, skip, startOver, keepForest, puzzles, close: rect|null },
-    solution: [ { kind, x, y, a, rest, dir,                // stored solution 0, in solving order
+    solution: [ { kind, x, y, a, rest, dir,                // stored solution 0, listed top to bottom
                   from: { x, y },                           // screen centre of the basket tile
-                  to: { x, y },                             // screen point for the piece centre
+                  to: { x, y },                             // screen point where a MOUSE releases so the piece centre lands on (x, y); for touch and pen add the 1 unit offset of section 3.4
                   turns: n,                                 // taps of Turn right (n > 0) or Turn left (n < 0), 15 degrees each
                   swap: boolean } ],                        // tap Swap once (log and wheel when rest/dir is not the default 'R')
     guess: { stones: [rect] } | null,
@@ -92,9 +93,9 @@ A piece's default state when placed: straight pieces `a = 0`, log `rest = 'R'`, 
 
 `export async function play({ page, shot, reload, assert, tap, drag, viewport, browser })` returns `{ solved: n >= 2, continued: true, reset: true }`. It uses only real pointer input (`tap`, `drag` with 12 steps) and reads positions from `__sparkleTest.state()`. Plan:
 
-1. `await page.waitForFunction(() => window.__sparkleTest)`; `s = state()`; assert `scene === 'title'`; `shot('title')`.
+1. `await page.waitForFunction(() => window.__sparkleTest)`; `s = state()`; assert `scene === 'title'`; `shot('title')`. (The chapter sign that opens a puzzle is lifted by any first touch; **that touch is consumed**, it does nothing else, and `hushPointers(250)` stops a double tap. The script therefore waits for `state().signUp === false` before dragging.)
 2. **Begin**: tap `buttons.begin` centre. If `scene === 'prologue'`, tap `buttons.skip` until `scene === 'play'` (wait up to 8 s). Assert `puzzle === 'first-drop'`; `shot('play')`.
-3. `solve()`: for each `step` of `state().solution` in order: `drag(from.x, from.y, to.x, to.y)`; wait until `placed.length` grew; re-read the state; tap `panel.turnRight` (or `turnLeft`) `|turns|` times (waiting 120 ms between taps, re-reading the panel rect); tap `panel.swap` if `swap`; then tap an empty board spot (deselect) before the next piece. Then tap `buttons.letFall` and poll every 250 ms (max 25 s) for `solved` (a bloom) or `settled && !solved` (assert fails). `shot('bloom')`.
+3. `solve()`: for each `step` of `state().solution` in order: `drag(from.x, from.y, to.x, to.y)`; wait until `placed.length` grew; re-read the state; tap `panel.turnRight` (or `turnLeft`) `|turns|` times (waiting 180 ms between taps, re-reading the panel rect; the buttons accept repeats after 100 ms); tap `panel.swap` if `swap`; then tap an empty board spot (deselect) before the next piece. Then tap `buttons.letFall` and poll every 250 ms (max 25 s) for `solved` (a bloom) or `settled && !solved` (assert fails). `shot('bloom')`.
 4. Tap `buttons.next` and wait for `puzzle === 'over-the-root'`; `solve()` again: **solved = 2**.
 5. Tap `next`; on `both-sides`, place only the first piece. `await reload()` (the page returns to the title). Assert `buttons.continue` exists; tap it; assert `puzzle === 'both-sides'` and `placed.length === 1` (restored). `continued = true`. `shot('continued')`.
 6. `await reload()`; tap `buttons.newGame`; assert `scene === 'confirm'`; tap `buttons.startOver`; assert `woken.length === 0` and `buttons.begin` exists on the title. `reset = true`.

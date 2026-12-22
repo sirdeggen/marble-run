@@ -5,7 +5,7 @@
 **Patience and care for small things.** It is never preached. Four things Audrey does show it:
 
 1. **She waits for the dewdrop.** A drop is not a button press. The bead on the dew leaf swells for 1.6 seconds, shivers, and lets go. She watches it grow (a real property of dew: it gathers slowly).
-2. **She slows the water down.** Every sleeper from chapter 2 on drinks only a *gentle* drop (arrival speed below its limit). Fast water splashes and the little plant flinches. The way to win is always to choose the slow path: moss, a longer slope, a wheel. Patience is the solution, not a lesson about it.
+2. **She slows the water down.** Plants are **hardy** or **tender**, and she can tell which by looking: a tender plant has thin pale leaves and a small continuous tremble, a hardy one has thick dark leaves and stands still. A tender plant drinks only a *gentle* drop (arrival speed under its limit); fast water splashes and it flinches. Chapter 1 (sturdy seedlings) and chapter 3 (the bright clearing, where the lesson is flight and bounce and nothing can arrive softly from a jump) have hardy sleepers only; every sleeper in chapters 2, 4 and 5 is tender. So three chapters in five are decided by slowing down, and the other two let her fly. The way to win a tender puzzle is always the slow path: moss, a longer slope, a catching leaf, a wheel. Patience is the solution, not a lesson about it.
 3. **She mends.** A flinch leaves a small curled brown tip on that plant. It stays visible until the plant finally drinks gently, and then the tip uncurls with the line "The tip uncurls. It is mended." Mending is a good act and costs nothing.
 4. **She waits for rain she cannot make.** The ending is rain she did not cause. Her last act is to listen.
 
