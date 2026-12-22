@@ -122,6 +122,7 @@ export function createPlay(G, args) {
     return { b, cv };
   }) : [];
   const podClear = free ? pod({ icon: 'clear', label: 'Clear', aria: 'Empty this canopy', name: 'clear', onPress: () => clearAsk() }) : null;
+  const podWatch = pod({ icon: 'eye', label: 'Just watch', name: 'watch', cls: 'hidden', onPress: () => chooseStone(0) });
   const ask = h('div', { class: 'clearask hidden' });
   const board = h('div', { class: 'sr', role: 'img', 'aria-label': '' });
   const tilesEl = [];
@@ -134,7 +135,7 @@ export function createPlay(G, args) {
     pod({ icon: 'forest', label: 'Forest', name: 'forest', big: true, onPress: () => G.go('forest') }),
   ];
   resultPods.forEach((p) => p.classList.add('hidden'));
-  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
+  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
 
   function buildTiles() {
     tilesEl.forEach((t) => t.el.remove());
@@ -172,9 +173,9 @@ export function createPlay(G, args) {
 
   function layoutAll() {
     const L = G.L;
-    place(speech.el, L.speech);
+    place(speech.el, S.guessing && !L.portrait ? { ...L.speech, y: Math.min(L.speech.y + 72, G.H - G.ins.bottom - L.speech.h - 4) } : L.speech);
     speech.el.classList.toggle('phone', L.phone);
-    place(podHome, L.home); place(podHint, L.hint); place(podUndo, L.undo); place(podFall, L.fall);
+    place(podHome, L.home); place(podHint, L.hint); place(podWatch, L.hint); place(podUndo, L.undo); place(podFall, L.fall);
     place(pTurnL, L.panel.turnLeft); place(pTurnR, L.panel.turnRight); place(pSwap, L.panel.swap); place(pPick, L.panel.pickUp);
     tilesEl.forEach((t, i) => place(t.el, L.tiles[i]));
     if (free) { slotPods.forEach((q, i) => place(q.b, L.slots[i])); place(podClear, L.clear); drawThumbs(); }
@@ -206,11 +207,6 @@ export function createPlay(G, args) {
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); chooseStone(phone ? i * 2 + 1 : i + 1, b); });
       stones.append(b);
     }
-    const skip = h('button', { type: 'button', class: 'pod skipbtn', 'aria-label': 'Just watch' });
-    skip.innerHTML = '<span class="w">Just watch</span>';
-    skip.style.cssText = `right:0;top:-80px;width:150px;height:72px;border-radius:40% 14% 40% 14%`;
-    skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); chooseStone(0); });
-    stones.append(skip);
   }
   function updateVisibility() {
     const play = (S.phase === 'build' || S.phase === 'after' || S.phase === 'swell' || S.phase === 'falling') && !S.guessing;
@@ -223,6 +219,8 @@ export function createPlay(G, args) {
     podClear?.classList.toggle('hidden', result || S.guessing);
     resultPods.forEach((p) => p.classList.toggle('hidden', !result));
     stones.classList.toggle('hidden', !S.guessing);
+    podWatch.classList.toggle('hidden', !S.guessing);
+    place(speech.el, S.guessing && !G.L.portrait ? { ...G.L.speech, y: Math.min(G.L.speech.y + 72, G.H - G.ins.bottom - G.L.speech.h - 4) } : G.L.speech);
     card.classList.toggle('hidden', !result);
     const running = S.phase === 'swell' || S.phase === 'falling';
     podFall.querySelector('.w').textContent = running ? 'Let it go back' : 'Let it fall';
@@ -584,11 +582,10 @@ export function createPlay(G, args) {
     S.guessing = false;
     S.guessDone = true;
     S.guess = n > 0 ? n : null;
-    if (n > 0) { S.firefly = { stone: n, x: stoneX(n), state: 'sit', t: 0 }; } else G.say('g-guess-skip');
+    if (n > 0) { S.firefly = { stone: n, state: 'sit', t: 0 }; } else G.say('g-guess-skip');
     updateVisibility();
     G.later(500, () => beginSwell());
   }
-  const stoneX = (n) => (G.L.phone ? (n - 0.5 + 0.5) : n - 0.5) * 1;
 
   // ---- free play: three kept canopies ------------------------------------------------------------------------------------
   function drawThumbs() {
@@ -770,7 +767,8 @@ export function createPlay(G, args) {
   function landed(x) {
     if (S.guess && !S.landedDone) {
       S.landedDone = true;
-      const hit = guessStone(x) === (G.L.phone ? Math.ceil(S.guess / 2) * 2 - 1 && guessStone(x) : S.guess) || (G.L.phone && Math.ceil(guessStone(x) / 2) === Math.ceil(S.guess / 2));
+      const gs = guessStone(x);
+      const hit = G.L.phone ? Math.ceil(gs / 2) === Math.ceil(S.guess / 2) : gs === S.guess;
       const f = S.firefly;
       if (f) { f.state = hit ? 'glow' : 'fly'; f.t = 0; f.toX = x; }
       G.sounds.firefly(hit);
@@ -1146,7 +1144,7 @@ export function createPlay(G, args) {
     const ff = S.firefly;
     if (ff) {
       ff.t += dt;
-      const stoneC = G.L.phone ? (ff.stone * 2 - 1) : ff.stone - 0.5;
+      const stoneC = G.L.phone ? ff.stone : ff.stone - 0.5;
       let bx = L.board.x + stoneC * u;
       let by = L.board.y + (BOARD.soil + 0.35) * u;
       if (ff.state === 'fly') { const k = ease(ff.t / 1.2); bx = lerp(bx, px(L, ff.toX, 0).x, k); by -= Math.sin(k * Math.PI) * u * 0.8; }
