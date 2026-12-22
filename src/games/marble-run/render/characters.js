@@ -267,7 +267,7 @@ export function drawPip(ctx, x, y, sc, flip, q) {
       ctx.beginPath();
       ctx.arc(ex, ey + 1.5, r + 2.2, 0, TAU);
       ctx.fill();
-      const open = clamp(q.eye, 0, 1.3);
+      const open = clamp(s > 0 && q.eye2 !== undefined ? q.eye2 : q.eye, 0, 1.3);
       if (open > 0.04) {
         const rr0 = r * (open > 1 ? 1 + (open - 1) * 0.9 : 1);
         const eg = ctx.createRadialGradient(ex - 2, ey - 3, 1, ex, ey, rr0);

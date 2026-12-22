@@ -122,3 +122,29 @@ export function controls(L) {
   for (const [k, v] of Object.entries(L.panel)) list.push([k, v]);
   return list;
 }
+
+/**
+ * The title scene: the primary button (Begin or Continue), then New game / Free play / Forest, and the three corner pods.
+ * Landscape: a column on the right half. Portrait: a column at x 28..96 per cent, y 48..92 per cent.
+ */
+export function titleLayout(w, h, ins = NO_INSETS, { hasSave = false } = {}) {
+  const phone = Math.min(w, h) < 600;
+  const B = phone ? 64 : 84;
+  const portrait = h >= w;
+  const out = { portrait, home: rect(ins.left + 14, ins.top + 10, B, B), sound: rect(w - ins.right - 14 - B, ins.top + 10, B, B), grownups: rect(w - ins.right - 14 - B, h - ins.bottom - 14 - B, B, B) };
+  const bigW = phone ? 220 : 260;
+  const bigH = phone ? 96 : 120;
+  const names = hasSave ? ['newGame', 'freePlay', 'forest'] : ['freePlay'];
+  const colW = Math.max(bigW, 3 * B + 16);
+  let x;
+  let y;
+  if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.5; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
+  out.primary = rect(x + (colW - bigW) / 2, y, bigW, bigH);
+  let yy = y + bigH + 14;
+  const small = hasSave ? 3 : 1;
+  const rowW = small * B + (small - 1) * 12;
+  names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (B + 12), yy, B, B); });
+  void yy;
+  out.sign = portrait ? rect(w * 0.06, h * 0.04, w * 0.88, h * 0.26) : rect(w * 0.08, h * 0.08, w * 0.5, h * 0.3);
+  return out;
+}

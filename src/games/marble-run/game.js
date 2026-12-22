@@ -1,5 +1,6 @@
 import './game.css';
-export function mount(root) {
-  root.textContent = 'Dewdrop Run';
-  return () => {};
+import { mountApp } from './app.js';
+
+export function mount(root, api) {
+  return mountApp(root, api);
 }
