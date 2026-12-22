@@ -16,13 +16,14 @@ const PIP_POSE = {
   hop: { eye: 1, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
 };
 
+// lx, ly, rx, ry: where each hand goes relative to its shoulder (x is outward, y is down); the rest are numbers for the face and head
 const AUDREY_POSE = {
-  idle: { lx: 6, ly: 24, rx: -6, ry: 24, tilt: 0, smile: 0.5, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 0 },
-  glad: { lx: -19, ly: -24, rx: 19, ry: -24, tilt: 0.05, smile: 1, brow: 0.5, up: 0.2, chin: 0, ear: 0, umbrella: 0, look: 0 },
-  thinking: { lx: 8, ly: 24, rx: -9, ry: -9, tilt: -0.14, smile: 0.2, brow: 1, up: 1, chin: 1, ear: 0, umbrella: 0, look: 0 },
-  placing: { lx: 6, ly: 24, rx: 30, ry: 4, tilt: 0.06, smile: 0.6, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 1 },
-  carrying: { lx: 6, ly: 24, rx: -3, ry: -34, tilt: 0.03, smile: 0.8, brow: 0, up: 0.3, chin: 0, ear: 0, umbrella: 1, look: 0 },
-  listening: { lx: 12, ly: -30, rx: -6, ry: 24, tilt: -0.12, smile: 0.35, brow: 0.4, up: 0, chin: 0, ear: 1, umbrella: 0, look: 0 },
+  idle: { lx: 5, ly: 26, rx: 5, ry: 26, tilt: 0, smile: 0.5, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 0 },
+  glad: { lx: 20, ly: -24, rx: 20, ry: -24, tilt: 0.05, smile: 1, brow: 0.5, up: 0.2, chin: 0, ear: 0, umbrella: 0, look: 0 },
+  thinking: { lx: 5, ly: 26, rx: -9, ry: -8, tilt: -0.14, smile: 0.2, brow: 1, up: 1, chin: 1, ear: 0, umbrella: 0, look: 0 },
+  placing: { lx: 5, ly: 26, rx: 30, ry: 6, tilt: 0.06, smile: 0.6, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 1 },
+  carrying: { lx: 5, ly: 26, rx: 1, ry: -34, tilt: 0.03, smile: 0.8, brow: 0, up: 0.3, chin: 0, ear: 0, umbrella: 1, look: 0 },
+  listening: { lx: 7, ly: -23, rx: 5, ry: 26, tilt: -0.12, smile: 0.35, brow: 0.4, up: 0, chin: 0, ear: 1, umbrella: 0, look: 0 },
 };
 
 const glide = (cur, tgt, dt, rate = 1 / 0.28) => {
@@ -415,36 +416,8 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
   ctx.scale(sc * flip, sc);
   ctx.translate(q.sway * 0.3, -q.lift);
   const sh = { lx: -11, ly: -58, rx: 11, ry: -58 };
-  // ponytail behind
   const hx = 0;
   const hy = -80;
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(q.tilt);
-  const tailAng = 0.3 + q.tail * 1.1;
-  ctx.save();
-  ctx.translate(11, -6);
-  ctx.rotate(tailAng);
-  const tg = ctx.createLinearGradient(0, 0, 0, 32);
-  tg.addColorStop(0, hair);
-  tg.addColorStop(1, hairDark);
-  ctx.fillStyle = tg;
-  ctx.beginPath();
-  ctx.moveTo(-3, 0);
-  ctx.bezierCurveTo(-13, 10, -9, 30, 0, 38);
-  ctx.bezierCurveTo(10, 28, 12, 10, 4, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(90,50,10,.45)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,230,.35)';
-  ctx.beginPath();
-  ctx.moveTo(-3, 6);
-  ctx.quadraticCurveTo(-6, 20, 0, 32);
-  ctx.stroke();
-  ctx.restore();
-  ctx.restore();
   // legs and boots
   for (const s of [-1, 1]) {
     ctx.fillStyle = SKIN;
@@ -520,12 +493,12 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
   // arms
   const hand = (k) => {
     const s = k === 'l' ? -1 : 1;
-    const tx = q[`${k}x`];
+    const tx = q[`${k}x`] * s;
     const ty = q[`${k}y`];
     const ox = k === 'l' ? sh.lx : sh.rx;
     const oy = k === 'l' ? sh.ly : sh.ry;
     // the pose numbers are given as hand offsets from the shoulder, with x mirrored for the left arm
-    const j = ik(ox, oy, ox + tx * (k === 'l' ? 1 : 1) * 1, oy + ty, 14, 13, s * 1);
+    const j = ik(ox, oy, ox + tx, oy + ty, 14, 13, -s);
     return { s, j, ox, oy };
   };
   for (const k of ['l', 'r']) {
@@ -568,6 +541,37 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
       ctx.restore();
     }
   }
+  // the ponytail swings beside her face, with a little lag
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(q.tilt);
+  ctx.save();
+  ctx.translate(14, -11);
+  ctx.rotate(-(0.22 + q.tail * 0.9));
+  const tg = ctx.createLinearGradient(0, 0, 0, 36);
+  tg.addColorStop(0, hair);
+  tg.addColorStop(1, hairDark);
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.moveTo(-3, -1);
+  ctx.bezierCurveTo(-12, 10, -9, 30, 1, 40);
+  ctx.bezierCurveTo(12, 28, 13, 10, 4, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,50,10,.5)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,230,.4)';
+  ctx.beginPath();
+  ctx.moveTo(-2, 5);
+  ctx.quadraticCurveTo(-5, 20, 1, 33);
+  ctx.stroke();
+  ctx.fillStyle = '#3FA070';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 5, 3.4, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
   // head
   ctx.save();
   ctx.translate(hx, hy);
