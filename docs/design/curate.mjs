@@ -10,10 +10,13 @@ const [id, restarts = 120, steps = 500, seeds = 2] = process.argv.slice(2);
 const pz = PUZZLES.find((p) => p.id === id);
 const wide = { dxs: [-0.06, -0.03, 0, 0.03, 0.06], vxs: [-0.12, -0.06, 0, 0.06, 0.12] }; // spawn x +-0.06 u, speed +-0.12 u/s
 const pool = new Map();
+// a stored solution must use the pieces the puzzle is about, and arrive with a margin under the gentle limit
+const gentle = (p) => { const r = run(pz, p, {}); return r.won && r.events.every((e) => e.type !== 'drink' || e.speed <= 0.92 * (pz.targets.find((t) => t.id === e.target)?.vmax ?? 99)); };
+const usesOk = (p) => (pz.uses || []).every((k) => p.some((q) => q.kind === k));
 for (let s = 1; s <= +seeds; s += 1) {
   for (const sol of climb(pz, { restarts: +restarts, steps: +steps, seed: s * 17 })) {
     const p = prune(pz, sol);
-    if (robust(pz, p, wide).ok) pool.set(signature(p), p);
+    if (usesOk(p) && gentle(p) && robust(pz, p, wide).ok) pool.set(signature(p), p);
   }
 }
 const list = [...pool.values()].map((p) => p.map(({ id: _i, ...r }, i) => ({ id: `p${i}`, ...r })));

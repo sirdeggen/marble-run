@@ -232,7 +232,7 @@ All pieces are placed by their centre `(x, y)` in board units, snapped to a 0.5 
 
 The segment of a straight piece is the surface a drop touches (its upper edge). Fixed scenery (branches `wood` mu 0.2 e 0.1, stones `stone` mu 0.25 e 0.2) are the same kind of segment.
 
-**Cradle log** (the lever). Plank turns about its pivot between two stops at +-0.3 rad (about 17 degrees) at 3.2 rad/s. Torque = `ballast * side` (0.8 toward the low end) plus, for every drop riding on it, `mass * distance along the plank from the pivot` (towards the end where the drop is). When the sign of the torque flips, the plank swings to the other stop and the end that rises carries whatever lies in its cradle up and away (the plank's own speed is given to the bead: that is the throw). A bead (mass 0.5) is born in the low cradle. Facts the child can find: a heavier drop tips it (mass 2 tips it from 0.8 units beyond the pivot, mass 1 almost never); a drop landing far from the pivot tips it more easily.
+**Cradle log** (the lever). Plank turns about its pivot between two stops at +-0.3 rad (about 17 degrees) at 3.2 rad/s. Torque = `ballast * side` (0.8 toward the low end) plus, for every drop riding on it, `mass * distance along the plank from the pivot` (towards the end where the drop is). When the sign of the torque flips, the plank swings to the other stop and the end that rises carries whatever lies in its cradle up and away (the plank's own speed is given to the bead: that is the throw). A bead (mass 0.5) is born in the low cradle. Facts the child can find: a heavier drop tips it (mass 2 tips it when it lands more than about 0.7 units from the pivot, mass 1 almost never because it would have to land past the lip); a drop landing far from the pivot tips it more easily.
 
 **Water wheel.** Four paddles at 90 degrees, radius 0.2 to 0.7. It only turns while a drop rides in it (speed 0.7 rad/s, 2 rad/s^2 ramp, coasts to rest at 0.8 times that rate), in the swapped direction. Its paddles are rough, so a drop carried round is let go at the bottom at about 2.4 to 2.9 u/s whatever height it fell from. Land the drop in a scoop (about 0.3 to 0.4 units off centre), not on an axle tip.
 
@@ -288,6 +288,7 @@ After about 25 quiet seconds (no touch at all) Pip does one small hop and the na
 * **Sound** is in the title screen's corner and in the Forest: a leaf toggle (speaker icon) with three states: *voice and sound*, *sound only*, *silent*. Voice off means no spoken lines (all lines are still shown). The whole game is fully playable silent.
 * Tapping any shown line, or the small speaker icon on the speech leaf, repeats it.
 * `prefers-reduced-motion`: no swell shiver (the bead simply grows), no screen sway, no particles beyond the one spray frame, crossfades instead of leaf wipes. The physics is not slowed.
+* **Accessibility.** Every control is a real `<button>` with `aria-label` equal to its word ("Hint", "Let the dewdrop fall", "Leaf, 2 left"); the speech leaf is `aria-live="polite"`; the canvases are `aria-hidden` and the board has one visually hidden description that is rewritten when the puzzle changes ("Board. A dewdrop hangs at the top left. A heliconia waits at the bottom, right of the middle. 1 leaf in the basket."). For switch and keyboard users: Tab walks the controls and the placed pieces, Enter picks up or drops, arrow keys move a selected piece by 0.5 unit, `[` and `]` turn it, `Delete` picks it up, Space lets the drop fall. Colour is never the only cue (shape, icon, word, streak length).
 * The page is hidden: pause the render loop and the simulation (`visibilitychange`); resume at the same step.
 
 ## 4. The puzzles
@@ -298,7 +299,7 @@ Fifteen designed puzzles in five chapters. The data is in `docs/design/puzzles.m
 
 * Board units (section 3.1), y down. Sleepers sit with their mouth line at `y` (soil sleepers at 7.3). A sleeper `w` is its half width; `vmax` its gentleness limit in u/s (99 means none); `need` the mass it must drink (default 1); `minMass` the least mass of a single gulp.
 * Sources: `drops` beads fall, `gap` seconds apart (default 1), starting `delay` seconds after the first fall; `mass` 1 by default. They hang from a dew leaf at `(x, y)`.
-* Pieces are listed **in solving order**; `turn` is degrees (positive: right end lower). Placement is on the 0.5 grid.
+* Pieces are listed top to bottom (the order the water meets them, nearly always); `turn` is degrees (positive: right end lower). Placement is on the 0.5 grid.
 * **Difficulty** 1 to 10: 1 a four-year-old can do it at once (one piece, many right answers); 3 one idea twice; 5 needs the chapter's new idea; 7 two ideas at once or a precise placement; 8 plan a chain of two jobs; 10 an adult pauses. It is a designer's scale, not shown to her.
 * "Layouts found" is the number of different robust layouts the hill-climbing search met (a lower bound; none of this is shown to the player): it shows how open each puzzle is. The stored two are the shortest found and the most different from it.
 
@@ -309,20 +310,20 @@ Fifteen designed puzzles in five chapters. The data is in `docs/design/puzzles.m
 | 1 | `first-drop` | 1 | 1 | A tilted leaf carries a drop sideways. | 1 leaf | 1 | 38 |
 | 2 | `over-the-root` | 1 | 2 | A drop that leaves a leaf end keeps flying, so it can clear something in the way. | 2 leaf | 1 | 6 |
 | 3 | `both-sides` | 1 | 3 | Two drops, two leaves: give each its own way. | 2 leaf, 1 longleaf | 2 | 69 |
-| 4 | `softly` | 2 | 4 | Moss slows a drop. A fast drop splashes a small plant. | 1 leaf, 2 moss | 1 | 15 |
-| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | 1 | 3 |
-| 6 | `long-way-down` | 2 | 5 | Speed up to clear the mound, slow down to arrive. | 1 longleaf, 2 leaf, 2 moss | 1 | 24 |
+| 4 | `softly` | 2 | 4 | Moss slows a drop. A fast drop splashes a small plant. | 1 leaf, 2 moss | 1 | 2 |
+| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | 1 | 5 |
+| 6 | `long-way-down` | 2 | 5 | Speed up to clear the mound, slow down to arrive. | 1 longleaf, 2 leaf, 2 moss | 1 | 7 |
 | 7 | `the-jump` | 3 | 5 | A steeper, longer slide throws the drop farther. Guess first. | 1 leaf, 1 longleaf | 1 | 7 |
-| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | 1 | 11 |
-| 9 | `double-bounce` | 3 | 7 | Every bounce loses a little height, so start high and bounce twice. | 2 cap, 1 leaf | 1 | 7 |
+| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | 1 | 23 |
+| 9 | `double-bounce` | 3 | 7 | Every bounce loses a little height, so start high and bounce twice. | 2 cap, 1 leaf | 1 | 15 |
 | 10 | `tip-the-log` | 4 | 5 | A heavy drop on the log’s high end tips it and throws the bead up. | 1 leaf | 1 | 13 |
 | 11 | `heavy-enough` | 4 | 6 | Two small drops join into one heavy drop that is enough. | 2 leaf, 1 moss | 1 | 38 |
-| 12 | `throw-far` | 4 | 8 | She places the log herself, so she chooses how far the throw reaches. | 1 seesaw, 2 leaf | 1 | 26 |
-| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 2 leaf | 1 | 7 |
+| 12 | `throw-far` | 4 | 8 | She places the log herself, so she chooses how far the throw reaches. | 1 seesaw, 2 leaf | 1 | 53 |
+| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 2 leaf | 1 | 9 |
 | 14 | `up-and-down` | 5 | 8 | Lift with the log, lower with the wheel; the wheel can also carry the heavy drop. | 1 leaf, 1 wheel | 1 | 6 |
 | 15 | `great-kapok` | 5 | 10 | Everything together: join, carry, lift, lower, and two sleepers. | 2 leaf, 1 moss, 1 wheel | 2 | 4 (hand-built) |
 
-Progression: chapter 1 (1 to 3) is single ideas with many answers; chapter 2 (4 to 6) adds the gentle limit and the first real planning; chapter 3 (5 to 7) adds flight and prediction (the jump is a 5 because its first idea is simple, the bounces 6 and 7 are harder); chapter 4 (5, 6, 8) is the lever and joining; chapter 5 (7, 8, 10) is the wheel and everything together. A chapter's first puzzle is always a gentle entry to its idea (so chapters 3 and 4 open at 5 after a 5).
+Progression: chapter 1 (1 to 3) is single ideas with many answers; chapter 2 (4 to 6) adds the gentle limit and the first real planning; chapter 3 (5 to 7) adds flight and prediction (the jump is a 5 because its first idea is simple, the bounces 6 and 7 are harder); chapter 4 (5, 6, 8) is the lever and joining; chapter 5 (7, 8, 10) is the wheel and everything together. Chapters 3 and 4 open at difficulty 5, the same as the end of chapter 2, on purpose: a new idea is hard enough by itself, so its first puzzle uses nothing else.
 
 ### 4.3 The puzzles
 
@@ -352,8 +353,8 @@ Chapter 1, difficulty 2. **The one new idea:** A drop that leaves a leaf end kee
 * Fixed scenery: wood `root` (4.6, 3.4) to (4.6, 7.7)
 * Tray: 2 leaf
 * Stored solution 1 (2 pieces): leaf (2, 2) turn 15 ; leaf (4, 3) turn 0. Result: drinks at 7.0 u/s, blooms at 4.0 s.
-* Stored solution 2 (2 pieces): leaf (3.5, 3) turn 15 ; leaf (1.5, 1.5) turn 15. Result: drinks at 7.0 u/s, blooms at 3.4 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":2,"a":15},{"kind":"leaf","x":4,"y":3,"a":0}],[{"kind":"leaf","x":3.5,"y":3,"a":15},{"kind":"leaf","x":1.5,"y":1.5,"a":15}]]`
+* Stored solution 2 (2 pieces): leaf (1.5, 1.5) turn 15 ; leaf (3.5, 3) turn 15. Result: drinks at 7.0 u/s, blooms at 3.4 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":2,"a":15},{"kind":"leaf","x":4,"y":3,"a":0}],[{"kind":"leaf","x":1.5,"y":1.5,"a":15},{"kind":"leaf","x":3.5,"y":3,"a":15}]]`
 * Lines: invite "A big root is in the way. Go over it."; success "The fern uncurls and stretches."; hint 1 "The drop must be higher than the root."; field note "Ferns have no flowers. They grow from tiny spores."
 
 #### 3. Both Sides (`both-sides`)
@@ -367,8 +368,8 @@ Chapter 1, difficulty 3. **The one new idea:** Two drops, two leaves: give each 
 * Fixed scenery: wood `trunk` (5, 2.4) to (5, 7.7)
 * Tray: 2 leaf, 1 longleaf
 * Stored solution 1 (2 pieces): leaf (6, 1.5) turn 60 ; longleaf (4, 2.5) turn -45. Result: drinks at 7.0 u/s, blooms, drinks at 7.0 u/s, blooms at 2.8 s.
-* Stored solution 2 (3 pieces): leaf (1.5, 2.5) turn 0 ; leaf (3.5, 2) turn -45 ; longleaf (6.5, 2.5) turn 60. Result: drinks at 7.0 u/s, blooms, drinks at 7.0 u/s, blooms at 2.8 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":6,"y":1.5,"a":60},{"kind":"longleaf","x":4,"y":2.5,"a":-45}],[{"kind":"leaf","x":1.5,"y":2.5,"a":0},{"kind":"leaf","x":3.5,"y":2,"a":-45},{"kind":"longleaf","x":6.5,"y":2.5,"a":60}]]`
+* Stored solution 2 (3 pieces): leaf (3.5, 2) turn -45 ; leaf (1.5, 2.5) turn 0 ; longleaf (6.5, 2.5) turn 60. Result: drinks at 7.0 u/s, blooms, drinks at 7.0 u/s, blooms at 2.8 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":6,"y":1.5,"a":60},{"kind":"longleaf","x":4,"y":2.5,"a":-45}],[{"kind":"leaf","x":3.5,"y":2,"a":-45},{"kind":"leaf","x":1.5,"y":2.5,"a":0},{"kind":"longleaf","x":6.5,"y":2.5,"a":60}]]`
 * Lines: invite "Two thirsty ones, and two drops."; success "Both sides are drinking."; hint 1 "Each drop needs its own leaf."; field note "Calathea leaves fold up at night, like hands."
 
 #### 4. Softly (`softly`)
@@ -381,9 +382,9 @@ Chapter 2, difficulty 4. **The one new idea:** Moss slows a drop. A fast drop sp
 * Sleepers: `fiddlehead` mouth (7, 7.3) half width 0.9, gentle limit 3.6
 * Fixed scenery: wood `trunk` (4.5, 4.6) to (4.5, 7.7)
 * Tray: 1 leaf, 2 moss
-* Stored solution 1 (2 pieces): leaf (2.5, 2) turn 15 ; moss (5.5, 6.5) turn 30. Result: drinks at 3.6 u/s, blooms at 3.3 s.
-* Stored solution 2 (3 pieces): leaf (2, 1.5) turn 45 ; moss (4, 4) turn 30 ; moss (7, 6) turn -60. Result: drinks at 3.2 u/s, blooms at 2.8 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":2.5,"y":2,"a":15},{"kind":"moss","x":5.5,"y":6.5,"a":30}],[{"kind":"leaf","x":2,"y":1.5,"a":45},{"kind":"moss","x":4,"y":4,"a":30},{"kind":"moss","x":7,"y":6,"a":-60}]]`
+* Stored solution 1 (3 pieces): leaf (2, 1.5) turn 15 ; moss (4.5, 4) turn 30 ; moss (7.5, 6) turn -60. Result: drinks at 3.0 u/s, blooms at 3.7 s.
+* Stored solution 2 (3 pieces): leaf (2.5, 2) turn 15 ; moss (5.5, 5) turn 30 ; moss (8, 6.5) turn -45. Result: drinks at 2.2 u/s, blooms at 4.4 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":15},{"kind":"moss","x":4.5,"y":4,"a":30},{"kind":"moss","x":7.5,"y":6,"a":-60}],[{"kind":"leaf","x":2.5,"y":2,"a":15},{"kind":"moss","x":5.5,"y":5,"a":30},{"kind":"moss","x":8,"y":6.5,"a":-45}]]`
 * Lines: invite "Too fast frightens a fiddlehead. Slow the drop."; success "The fiddlehead drinks. It stays calm."; hint 1 "Try moss near the end of the path."; field note "A fiddlehead is a young fern, still curled up."
 
 #### 5. The Bank (`the-bank`)
@@ -396,9 +397,9 @@ Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, no
 * Sleepers: `nest-fern` mouth (8, 4.7) half width 0.8, gentle limit 3.4
 * Fixed scenery: stone `ledge` (6.2, 5) to (9.6, 5)
 * Tray: 2 leaf, 2 moss
-* Stored solution 1 (2 pieces): leaf (5.5, 4.5) turn 0 ; leaf (2, 2) turn 30. Result: drinks at 3.1 u/s, blooms at 2.9 s.
-* Stored solution 2 (3 pieces): leaf (4, 3.5) turn 15 ; moss (2, 2) turn 45 ; moss (6, 4.5) turn 15. Result: drinks at 2.8 u/s, blooms at 2.9 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":5.5,"y":4.5,"a":0},{"kind":"leaf","x":2,"y":2,"a":30}],[{"kind":"leaf","x":4,"y":3.5,"a":15},{"kind":"moss","x":2,"y":2,"a":45},{"kind":"moss","x":6,"y":4.5,"a":15}]]`
+* Stored solution 1 (3 pieces): moss (2, 2) turn 45 ; moss (4, 4) turn 30 ; leaf (6, 4.5) turn 0. Result: drinks at 2.4 u/s, blooms at 4.2 s.
+* Stored solution 2 (3 pieces): leaf (2, 1.5) turn 30 ; leaf (4.5, 3.5) turn 30 ; moss (5.5, 4.5) turn 0. Result: drinks at 3.1 u/s, blooms at 2.5 s.
+* Exact data (machine form): `[[{"kind":"moss","x":2,"y":2,"a":45},{"kind":"moss","x":4,"y":4,"a":30},{"kind":"leaf","x":6,"y":4.5,"a":0}],[{"kind":"leaf","x":2,"y":1.5,"a":30},{"kind":"leaf","x":4.5,"y":3.5,"a":30},{"kind":"moss","x":5.5,"y":4.5,"a":0}]]`
 * Lines: invite "The nest fern sits up on the ledge."; success "The nest fern opens like a green bird’s nest."; hint 1 "Soft water reaches the ledge from above."; field note "A bird’s-nest fern grows high on a tree, not in soil."
 
 #### 6. The Long Way Down (`long-way-down`)
@@ -411,9 +412,9 @@ Chapter 2, difficulty 5. **The one new idea:** Speed up to clear the mound, slow
 * Sleepers: `cecropia` mouth (8.5, 7.3) half width 0.9, gentle limit 3.6
 * Fixed scenery: stone `mound` (4.4, 7.7) to (5.4, 6.2); stone `mound2` (5.4, 6.2) to (6.4, 7.7)
 * Tray: 1 longleaf, 2 leaf, 2 moss
-* Stored solution 1 (3 pieces): longleaf (5, 5.5) turn 15 ; leaf (1.5, 2.5) turn 30 ; moss (8.5, 5.5) turn -60. Result: drinks at 3.5 u/s, blooms at 3.3 s.
-* Stored solution 2 (4 pieces): longleaf (4.5, 4) turn 15 ; leaf (7, 6.5) turn 15 ; leaf (8.5, 5) turn -30 ; moss (1.5, 1) turn 30. Result: drinks at 3.3 u/s, blooms at 7.7 s.
-* Exact data (machine form): `[[{"kind":"longleaf","x":5,"y":5.5,"a":15},{"kind":"leaf","x":1.5,"y":2.5,"a":30},{"kind":"moss","x":8.5,"y":5.5,"a":-60}],[{"kind":"longleaf","x":4.5,"y":4,"a":15},{"kind":"leaf","x":7,"y":6.5,"a":15},{"kind":"leaf","x":8.5,"y":5,"a":-30},{"kind":"moss","x":1.5,"y":1,"a":30}]]`
+* Stored solution 1 (3 pieces): leaf (1.5, 4) turn 30 ; longleaf (4.5, 5.5) turn 15 ; moss (8.5, 6) turn -60. Result: drinks at 2.7 u/s, blooms at 3.2 s.
+* Stored solution 2 (4 pieces): moss (1.5, 2) turn 30 ; leaf (3.5, 3.5) turn 15 ; longleaf (6, 5) turn 30 ; moss (9, 6) turn -60. Result: drinks at 3.0 u/s, blooms at 5.9 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4,"a":30},{"kind":"longleaf","x":4.5,"y":5.5,"a":15},{"kind":"moss","x":8.5,"y":6,"a":-60}],[{"kind":"moss","x":1.5,"y":2,"a":30},{"kind":"leaf","x":3.5,"y":3.5,"a":15},{"kind":"longleaf","x":6,"y":5,"a":30},{"kind":"moss","x":9,"y":6,"a":-60}]]`
 * Lines: invite "A long way down, and a mound in between."; success "The cecropia spreads its green hands."; hint 1 "Go over the mound, then slow down."; field note "Cecropia leaves look like big green hands."
 
 #### 7. The Jump (`the-jump`)
@@ -441,9 +442,9 @@ Chapter 3, difficulty 6, **guess first** (section 3.7). **The one new idea:** A 
 * Sleepers: `bromeliad` mouth (8.2, 7.3) half width 1, no limit
 * Fixed scenery: wood `wall` (5.5, 3.6) to (5.5, 7.7)
 * Tray: 1 cap, 1 leaf
-* Stored solution 1 (2 pieces): cap (3, 4.5) turn 0 ; leaf (2, 2.5) turn 45. Result: drinks at 7.0 u/s, blooms at 3.1 s.
-* Stored solution 2 (2 pieces): cap (2, 2) turn 30 ; leaf (4, 3) turn 0. Result: drinks at 7.0 u/s, blooms at 3.2 s.
-* Exact data (machine form): `[[{"kind":"cap","x":3,"y":4.5,"a":0},{"kind":"leaf","x":2,"y":2.5,"a":45}],[{"kind":"cap","x":2,"y":2,"a":30},{"kind":"leaf","x":4,"y":3,"a":0}]]`
+* Stored solution 1 (2 pieces): leaf (2, 2.5) turn 45 ; cap (3, 4.5) turn 0. Result: drinks at 7.0 u/s, blooms at 3.1 s.
+* Stored solution 2 (2 pieces): cap (1, 2) turn 45 ; leaf (3.5, 3) turn 0. Result: drinks at 7.0 u/s, blooms at 2.9 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":2.5,"a":45},{"kind":"cap","x":3,"y":4.5,"a":0}],[{"kind":"cap","x":1,"y":2,"a":45},{"kind":"leaf","x":3.5,"y":3,"a":0}]]`
 * Lines: invite "This leaf is tight like a drum. Drops bounce."; success "The bromeliad holds a bright little pool."; hint 1 "Tilt the springy leaf to aim the bounce."; field note "A bromeliad keeps a little pool in its leaves."
 
 #### 9. Two Bounces (`double-bounce`)
@@ -456,9 +457,9 @@ Chapter 3, difficulty 7, **guess first** (section 3.7). **The one new idea:** Ev
 * Sleepers: `orchid` mouth (8.4, 3.9) half width 0.7, no limit
 * Fixed scenery: stone `perch` (7.2, 4.2) to (9.8, 4.2)
 * Tray: 2 cap, 1 leaf
-* Stored solution 1 (3 pieces): cap (6.5, 4.5) turn 0 ; cap (1, 2.5) turn 45 ; leaf (3.5, 3.5) turn 0. Result: drinks at 3.0 u/s, blooms at 2.7 s.
-* Stored solution 2 (3 pieces): cap (1, 1.5) turn 30 ; cap (5, 4.5) turn 0 ; leaf (3.5, 3) turn 30. Result: drinks at 3.7 u/s, blooms at 2.8 s.
-* Exact data (machine form): `[[{"kind":"cap","x":6.5,"y":4.5,"a":0},{"kind":"cap","x":1,"y":2.5,"a":45},{"kind":"leaf","x":3.5,"y":3.5,"a":0}],[{"kind":"cap","x":1,"y":1.5,"a":30},{"kind":"cap","x":5,"y":4.5,"a":0},{"kind":"leaf","x":3.5,"y":3,"a":30}]]`
+* Stored solution 1 (3 pieces): cap (1, 2.5) turn 45 ; leaf (3.5, 3.5) turn 0 ; cap (6.5, 4.5) turn 0. Result: drinks at 3.0 u/s, blooms at 2.7 s.
+* Stored solution 2 (3 pieces): cap (1.5, 2.5) turn 45 ; leaf (7, 4) turn 0 ; cap (4, 5) turn 0. Result: drinks at 2.2 u/s, blooms at 3.3 s.
+* Exact data (machine form): `[[{"kind":"cap","x":1,"y":2.5,"a":45},{"kind":"leaf","x":3.5,"y":3.5,"a":0},{"kind":"cap","x":6.5,"y":4.5,"a":0}],[{"kind":"cap","x":1.5,"y":2.5,"a":45},{"kind":"leaf","x":7,"y":4,"a":0},{"kind":"cap","x":4,"y":5,"a":0}]]`
 * Lines: invite "The orchid is high up. Bounce, then bounce again."; success "The orchid opens, white as a moth."; hint 1 "Each bounce is lower. Start the drop high."; field note "Many orchids grow on branches and drink the rain."
 
 #### 10. Tip the Log (`tip-the-log`)
@@ -493,7 +494,7 @@ Chapter 4, difficulty 6. **The one new idea:** Two small drops join into one hea
 
 #### 12. Throw Far (`throw-far`)
 
-Chapter 4, difficulty 8. **The one new idea:** She places the log herself, so she chooses how far the throw reaches. Wakes: Slipper orchid (`slipper-orchid`). She places the log herself (the bead goes with it), so she chooses where the throw reaches. The orchid is high and far (x 8.4, y 3.4). Placing it (about 2 to 3 units left of the orchid and a little below it) and feeding its high end is the whole job. 26 layouts.
+Chapter 4, difficulty 8. **The one new idea:** She places the log herself, so she chooses how far the throw reaches. Wakes: Slipper orchid (`slipper-orchid`). She places the log herself (the bead goes with it), so she chooses where the throw starts. A throw alone rises about 1.6 units and goes about 1.7 across, but the orchid is high and far (x 8.4, y 3.4): the log must sit high, the big drop must fall on its high end, and a catching leaf carries the bead the rest of the way. 26 layouts.
 
 ![plan of throw-far](design/img/throw-far.png)
 
@@ -502,8 +503,8 @@ Chapter 4, difficulty 8. **The one new idea:** She places the log herself, so sh
 * Fixed scenery: wood `perch` (7.4, 4) to (9.8, 4)
 * Tray: 1 seesaw, 2 leaf
 * Stored solution 1 (2 pieces): log (3, 2) bead side R ; leaf (6, 2) turn 30. Result: drinks at 5.2 u/s, blooms at 2.2 s.
-* Stored solution 2 (3 pieces): log (2.5, 3) bead side R ; leaf (5, 2) turn 0 ; leaf (2.5, 2) turn -15. Result: drinks at 5.1 u/s, blooms at 3.2 s.
-* Exact data (machine form): `[[{"kind":"seesaw","x":3,"y":2,"rest":"R"},{"kind":"leaf","x":6,"y":2,"a":30}],[{"kind":"seesaw","x":2.5,"y":3,"rest":"R"},{"kind":"leaf","x":5,"y":2,"a":0},{"kind":"leaf","x":2.5,"y":2,"a":-15}]]`
+* Stored solution 2 (3 pieces): leaf (2.5, 2) turn -15 ; leaf (5, 2) turn 0 ; log (2.5, 3) bead side R. Result: drinks at 5.1 u/s, blooms at 3.2 s.
+* Exact data (machine form): `[[{"kind":"seesaw","x":3,"y":2,"rest":"R"},{"kind":"leaf","x":6,"y":2,"a":30}],[{"kind":"leaf","x":2.5,"y":2,"a":-15},{"kind":"leaf","x":5,"y":2,"a":0},{"kind":"seesaw","x":2.5,"y":3,"rest":"R"}]]`
 * Lines: invite "Place the log so its throw reaches the high orchid."; success "The bead lands in the slipper. Soft as a feather."; hint 1 "The bead flies about two steps to the right."; field note "A slipper orchid has a pouch shaped like a slipper."
 
 #### 13. One Scoop at a Time (`one-scoop`)
@@ -513,12 +514,12 @@ Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one
 ![plan of one-scoop](design/img/one-scoop.png)
 
 * Sources: (4.5, 0.8) 1 drop
-* Sleepers: `moth-orchid` mouth (8.2, 6.8) half width 0.6, gentle limit 3.2
+* Sleepers: `moth-orchid` mouth (8.2, 6.8) half width 0.6, gentle limit 3.4
 * Fixed scenery: wood `perch` (6.8, 7.1) to (9.6, 7.1)
 * Tray: 1 wheel, 2 leaf
-* Stored solution 1 (2 pieces): leaf (4.5, 4) turn 30 ; leaf (6.5, 7) turn -15. Result: drinks at 2.0 u/s, blooms at 2.3 s.
-* Stored solution 2 (3 pieces): wheel (4, 2.5) spin L ; leaf (3.5, 4) turn 30 ; leaf (6.5, 6.5) turn 0. Result: drinks at 3.0 u/s, blooms at 7.3 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":4.5,"y":4,"a":30},{"kind":"leaf","x":6.5,"y":7,"a":-15}],[{"kind":"wheel","x":4,"y":2.5,"dir":"L"},{"kind":"leaf","x":3.5,"y":4,"a":30},{"kind":"leaf","x":6.5,"y":6.5,"a":0}]]`
+* Stored solution 1 (2 pieces): wheel (5, 5) spin R ; leaf (6.5, 6.5) turn 15. Result: drinks at 3.0 u/s, blooms at 6.5 s.
+* Stored solution 2 (3 pieces): leaf (4.5, 4) turn 30 ; wheel (8, 5.5) spin R ; leaf (6, 6) turn 0. Result: drinks at 3.0 u/s, blooms at 2.6 s.
+* Exact data (machine form): `[[{"kind":"wheel","x":5,"y":5,"dir":"R"},{"kind":"leaf","x":6.5,"y":6.5,"a":15}],[{"kind":"leaf","x":4.5,"y":4,"a":30},{"kind":"wheel","x":8,"y":5.5,"dir":"R"},{"kind":"leaf","x":6,"y":6,"a":0}]]`
 * Lines: invite "Let the wheel carry the drop down softly."; success "The moth orchid drinks, one scoop at a time."; hint 1 "Land the drop in a scoop, not on a tip."; field note "Moth orchids have flowers like pale moths."
 
 #### 14. Up and Down (`up-and-down`)
@@ -528,12 +529,12 @@ Chapter 5, difficulty 8. **The one new idea:** Lift with the log, lower with the
 ![plan of up-and-down](design/img/up-and-down.png)
 
 * Sources: (1, 0.8) 1 drop of mass 2
-* Sleepers: `maidenhair` mouth (8.4, 6.8) half width 0.6, gentle limit 3.2, needs 0.5
+* Sleepers: `maidenhair` mouth (8.4, 6.8) half width 0.6, gentle limit 3.4, needs 0.5
 * Fixed scenery: cradle log `log` at (4, 5.6), bead side R; wood `perch` (7.6, 7.1) to (9.6, 7.1)
 * Tray: 1 leaf, 1 wheel
-* Stored solution 1 (2 pieces): leaf (6.5, 6.5) turn 15 ; wheel (1.5, 2) spin R. Result: drinks at 2.8 u/s, blooms at 7.3 s.
-* Stored solution 2 (2 pieces): leaf (7, 6.5) turn 15 ; wheel (1.5, 3) spin R. Result: drinks at 3.0 u/s, blooms at 7.5 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":6.5,"y":6.5,"a":15},{"kind":"wheel","x":1.5,"y":2,"dir":"R"}],[{"kind":"leaf","x":7,"y":6.5,"a":15},{"kind":"wheel","x":1.5,"y":3,"dir":"R"}]]`
+* Stored solution 1 (2 pieces): wheel (1.5, 2) spin R ; leaf (6.5, 6.5) turn 15. Result: drinks at 2.8 u/s, blooms at 7.3 s.
+* Stored solution 2 (2 pieces): wheel (1.5, 3) spin R ; leaf (7, 6.5) turn 15. Result: drinks at 3.0 u/s, blooms at 7.5 s.
+* Exact data (machine form): `[[{"kind":"wheel","x":1.5,"y":2,"dir":"R"},{"kind":"leaf","x":6.5,"y":6.5,"a":15}],[{"kind":"wheel","x":1.5,"y":3,"dir":"R"},{"kind":"leaf","x":7,"y":6.5,"a":15}]]`
 * Lines: invite "Up with the log, then down with the wheel."; success "The maidenhair shivers and drinks."; hint 1 "A wheel can catch the bead on its way down."; field note "Maidenhair ferns have thin, shiny black stems."
 
 #### 15. The Great Kapok (`great-kapok`)
@@ -546,9 +547,9 @@ Chapter 5, difficulty 10. **The one new idea:** Everything together: join, carry
 * Sleepers: `vanilla` mouth (6.8, 4.4) half width 0.9, no limit, needs 0.5; `great-kapok` mouth (8.8, 7.3) half width 0.6, gentle limit 3.2, one gulp of at least 2
 * Fixed scenery: cradle log `log` at (4, 5.6), bead side R; wood `perch` (6, 5) to (7.6, 5)
 * Tray: 2 leaf, 1 moss, 1 wheel
-* Stored solution 1 (3 pieces): leaf (1.5, 4.5) turn 15 ; moss (8, 6.5) turn 30 ; wheel (7.5, 2.5) spin R. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
-* Stored solution 2 (3 pieces): leaf (1, 3) turn 45 ; moss (8, 6.5) turn 30 ; wheel (7.5, 2.5) spin R. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4.5,"a":15},{"kind":"moss","x":8,"y":6.5,"a":30},{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"}],[{"kind":"leaf","x":1,"y":3,"a":45},{"kind":"moss","x":8,"y":6.5,"a":30},{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"}]]`
+* Stored solution 1 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1.5, 4.5) turn 15 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
+* Stored solution 2 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1, 3) turn 45 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
+* Exact data (machine form): `[[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1.5,"y":4.5,"a":15},{"kind":"moss","x":8,"y":6.5,"a":30}],[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1,"y":3,"a":45},{"kind":"moss","x":8,"y":6.5,"a":30}]]`
 * Lines: invite "The oldest seed needs one big gulp."; success "The great kapok drinks. A vanilla orchid opens above it."; hint 1 "Two small drops must join before they reach it."; field note "A kapok can grow taller than ten stories."
 
 ## 5. What she builds, and free play
@@ -672,6 +673,8 @@ The DOM (buttons, speech leaf, panels) sits above in `.ui`. Colour is never the 
 5. **Grain**: overlay a 128 x 128 noise tile (generated once from a seeded LCG, grey 128 +- 45) with `globalCompositeOperation 'overlay'`, alpha 0.10.
 6. Unclip; stroke the path `rgba(0,40,30,.55)`, 2 px. Serration on the dark side: 6 tiny notches per 100 px.
 
+**6.2.3b Edge wobble (the brush).** So that nothing looks like clip art, every path (leaves, petals, bark bars, stone slabs) is built from points displaced by seeded noise: amplitude 0.6 per cent of the longest side (never more than 2.5 px), correlated over 24 px, and the outline stroke width varies 1.5 to 2.6 px along the path (thicker on the shaded side). Veins get a random 10 per cent wobble in angle. This gives a hand-painted edge without textures.
+
 **6.2.4 Depth layers** (background). From far to near: `layer(26 leaves, y 40..420, len 160..320, colours #7FC79A #6DBB8E #8AD0A0, k 6, alpha .9)`, then `layer(22, y 120..520, 150..300, #3E9A74 #2F8B69 #52AE7C, k 4, alpha .85)`, then the **mist band** (horizontal linear gradient from 42 to 72 per cent of the height, hour mist colour at its alpha in the middle), then `layer(16, y 180..640, 200..380, #1F7A5A #176B50 #2A8C63, k 3, alpha .9)`. Silhouette leaves are random from a seeded LCG with the scene id as seed (so a scene looks the same every visit). Colours are re-tinted by the hour (multiply by the hour's floor colour at 25 per cent).
 
 **6.2.5 Light shafts.** Four per scene. Each: an offscreen strip `2w` wide (`w` 60 to 110 px), filled with a vertical gradient (hour shaft colour at its alpha at the top, 0.25 of that at 60 per cent, 0 at 90 per cent), then `destination-in` with a horizontal gradient (0, 1, 0), drawn with a skew transform (the hour's skew) and composite `lighter`. Position `x0 = 140 + i * 230 + random 0..40`. Shafts drift 14 px over 30 s (live layer, `lighter`, alpha breathes +-15 per cent) unless reduced motion.
@@ -750,6 +753,8 @@ Reference frames: landscape 1024 x 768 and portrait 768 x 1024. Coordinates belo
 **Prologue panels** (5, full-bleed illustrations, text in the speech leaf at the bottom, tap anywhere to continue, **Skip** bottom-right 84 px): (1) a dry floor, wide, cracked soil `#5A3F2B` with fine cracks, drooping seedling stubs, pale hazy sky; (2) a huge leaf in close-up with Audrey tiny on its edge, a ladybird as big as her head; (3) Pip close, one eye open (red), the other shut; (4) a dew leaf close-up, a bead growing with a window of the forest inverted inside it; (5) the drop falls, a seedling lifts. Each panel is composed with a clear focal point at the rule of thirds and a different hour (panel 1 grey dawn, 4 golden).
 
 **Play scene** (per chapter, landscape and portrait). Background = the chapter hour's depth layers (6.2.4), the **board** area is lighter and calmer (the shafts pass behind it; the depth leaves behind it are painted at 70 per cent contrast so pieces and drops read), the **soil strip** at `y = 7.7` is a dark loam band with roots and a few pebbles, 0.3 board units tall plus the root strip below it (to the board's lower edge and beyond to the screen edge in portrait). Fixed scenery uses the recipes: branches (6.2.8), stones, a trunk is a thick wood bar with bark and a lichen patch, ledges are stone slabs with grass lips, the dew leaf is a drooping leaf with a pointed tip entering from the top edge (a bead hangs from the tip at the source `x, y`), the sleeper sits on the soil or its perch with the flower-cup mouth upturned. Characters: landscape: Audrey and Pip stand on a foreground branch inside the left column (x 1 to 15, y 56 to 90); portrait: at the bottom corners. Chapter flavours: **1** tree-fern fronds in the background (silhouettes are bipinnate fronds), pink mist; **2** the bank: a diagonal mossy bank crossing the lower background, a thin trickle with a glint, ferns; **3** open sky glimpse at the top (pale cyan, 20 per cent of the height), tall heliconias at the sides, bees; **4** a huge fallen log in the background (horizontal, x 0 to 100, y 60 to 75, bark, shelf fungi), amber pollen; **5** the kapok's pale buttressed trunk and roots fill the right third, bromeliads on the branches, the moon at the top, fireflies.
+
+**Portrait deltas for the other scenes.** *Prologue*: the same pictures cropped to 3:4 around their focal point, the speech leaf at the top, **Skip** bottom-right. *Resting scene*: the Forest portrait composition, buttons stacked in a column at the bottom, Audrey and Pip bottom-centre. *Pick a puzzle*: 4 columns, frames 96 px. *New game confirm*: Pip and Audrey in the lower half, the speech leaf on top, the two buttons side by side at the bottom. *Grown-ups note*: one column of text 640 px wide, scrolling is not allowed, so the note is split into **three pages** (teaches / ask and try / how it works and credits) with **Back** and **More** buttons (84 px) and three dots; landscape shows it as two pages.
 
 **Chapter sign.** At the first moment of a chapter, a leaf sign (like the title's, 60 per cent size) hangs in front of the board for 3 s or until the first touch, then lifts (ease in, 500 ms): chapter number, title in Grandstander, the hour as a small picture (sun on horizon, sun, high sun, low sun, moon).
 

@@ -19,6 +19,7 @@ for (const pz of PUZZLES) {
     if (!r.won) fail(`${pz.id} #${i}: does not win`);
     if (!robust(pz, sol, wide).ok) fail(`${pz.id} #${i}: not robust to jitter`);
     for (const p of sol) if (!(p.kind in pz.tray)) fail(`${pz.id} #${i}: ${p.kind} not in tray`);
+    for (const k of pz.uses || []) if (!sol.some((p) => p.kind === k)) fail(`${pz.id} #${i}: should use ${k}`);
     const used = {}; sol.forEach((p) => { used[p.kind] = (used[p.kind] || 0) + 1; });
     for (const [k, n] of Object.entries(used)) if (n > pz.tray[k]) fail(`${pz.id} #${i}: too many ${k}`);
   });
