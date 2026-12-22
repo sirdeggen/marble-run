@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* leaf pods: every control */
-.pod { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; margin: 0; border: 0; color: #F5FFE6;
+.pod { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; margin: 0; border: 0; color: #F5FFE6;
   font: 800 20px/1 'Grandstander', 'Andika', sans-serif; letter-spacing: .01em; text-shadow: 0 1px 0 #06362B, 0 2px 6px rgba(0, 50, 40, .65);
   border-radius: 40% 14% 40% 14%; background: linear-gradient(155deg, #3AD08A 0%, #1B9A66 45%, #0F7A55 100%);
   box-shadow: inset 3px 3px 0 rgba(217, 255, 158, .65), inset 0 0 0 3px rgba(217, 255, 158, .4), inset -3px -4px 8px rgba(0, 60, 40, .35), 0 8px 14px rgba(0, 30, 25, .45);
@@ -74,7 +74,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 24px; z-index: 4;
   background: linear-gradient(160deg, rgba(14, 90, 60, .94), rgba(6, 44, 38, .94)); border: 3px solid #A8DB58; border-radius: 40px 12px 40px 12px; box-shadow: 0 12px 22px rgba(0, 30, 25, .5); animation: cardin .6s ease-out both; cursor: pointer; }
 .card .name { font: 800 34px/1.05 'Grandstander'; color: #FFF7C8; text-shadow: 0 2px 0 #0A3B3A; }
-.card .note { font: 700 20px/1.25 'Andika'; color: #F5FFE6; margin-top: 4px; }
+.card .note { font: 700 24px/1.2 'Andika'; color: #F5FFE6; margin-top: 4px; }
 @keyframes cardin { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .stones { position: absolute; z-index: 4; }
 .stone { position: absolute; top: 0; padding: 0; border: 0; border-radius: 50% 46% 50% 44%; font: 800 28px 'Grandstander'; color: #F5FFE6; text-shadow: 0 2px 0 #2A3A3C; cursor: pointer;
@@ -83,7 +83,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .skipbtn { position: absolute; font: 800 20px 'Grandstander'; color: #F5FFE6; border: 0; background: linear-gradient(155deg, #3AD08A, #0F7A55); cursor: pointer; box-shadow: inset 3px 3px 0 rgba(217, 255, 158, .6), 0 6px 10px rgba(0, 30, 25, .5); }
 
 .pod.primary { flex-direction: column; gap: 2px; font-size: 28px; }
-.pod.primary .sub { font: 700 18px 'Andika'; text-shadow: 0 1px 0 #06362B; opacity: .95; max-width: 90%; text-align: center; line-height: 1.05; }
+.pod.primary .sub { font: 700 18px 'Andika'; text-shadow: 0 1px 0 #06362B; opacity: .95; max-width: 90%; text-align: center; line-height: 1.05; margin-top: 9px; }
 
 /* forest, picker, cards */
 .pickgrid { position: absolute; display: grid; gap: 18px; align-content: start; justify-items: center; z-index: 3; }
@@ -104,7 +104,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(245, 255, 230, .3); }
 .dots i.on { background: #C2EC6A; }
 
-.pod.fall .w { white-space: normal; text-align: center; line-height: 1; max-width: 74px; font-size: 18px; }
+.pod.fall .w { white-space: normal; text-align: center; line-height: 1; max-width: 80px; font-size: 18px; }
 .pod.big:not(.primary) .w { font-size: 20px; }
 
 .pod.slot { padding: 0; }
@@ -115,10 +115,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 
 .pod.big:not(.primary) .w { white-space: normal; text-align: center; line-height: 1.02; max-width: 92px; }
 
-.phone .pod:not(.big):not(.tile) .w { font-size: 12px; }
-.phone .speech .line { font-size: 18px; line-height: 1.15; }
+.phone .pod:not(.big):not(.tile) .w { font-size: 15px; }
+.phone .speech .line { font-size: 24px; line-height: 1.12; }
 .phone .speech .spk { width: 48px; height: 48px; }
 .phone .chsign .t { font-size: 26px; }
 
 .pod.primary .sleeper { position: absolute; left: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); border-radius: 50%; box-shadow: 0 0 0 2px #D9FF9E; }
 .pod.primary.has { padding-left: 52px; }
+
+.phone .pod:not(.big):not(.tile) .ico { width: 30px; height: 30px; }
+.phone .pod.fall .ico { width: 32px; height: 32px; }

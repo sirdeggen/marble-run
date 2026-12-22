@@ -222,9 +222,10 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
     const B = L.btn;
     const ins = G.ins;
     const portrait = L.portrait;
-    place(home, L.home);
-    place(soundPod, { x: G.W - ins.right - 14 - B, y: ins.top + 10, w: B, h: B });
-    if (calmPod) place(calmPod, { x: G.W - ins.right - 14 - 2 * B - 10, y: ins.top + 10, w: B, h: B });
+    place(home, { x: L.home.x, y: L.home.y, w: L.pw, h: B });
+    const PW = L.pw;
+    place(soundPod, { x: G.W - ins.right - 14 - PW, y: ins.top + 10, w: PW, h: B });
+    if (calmPod) place(calmPod, { x: G.W - ins.right - 14 - 2 * PW - 10, y: ins.top + 10, w: PW, h: B });
     const sw = 112;
     const rowY = G.H - ins.bottom - 20 - sw;
     if (mode === 'rest') {
@@ -234,10 +235,10 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       place(speech.el, { x: portrait ? 14 : G.W * 0.16, y: portrait ? ins.top + B + 18 : ins.top + 14, w: portrait ? G.W - 28 : G.W * 0.68 - 0, h: 76 });
     } else if (mode === 'forest') {
       const row = [puzzlesP, goOn, freeS];
-      row.forEach((b, i) => place(b, { x: G.W - ins.right - 14 - B - i * (B + 12), y: G.H - ins.bottom - 14 - B, w: B, h: B }));
+      row.forEach((b, i) => place(b, { x: G.W - ins.right - 14 - PW - i * (PW + 12), y: G.H - ins.bottom - 14 - B, w: PW, h: B }));
       place(speech.el, { x: portrait ? 14 : G.W * 0.14, y: ins.top + (portrait ? B + 18 : 14), w: portrait ? G.W - 28 : G.W * 0.58, h: 76 });
     } else {
-      place(back, { x: G.W - ins.right - 14 - B, y: G.H - ins.bottom - 14 - B, w: B, h: B });
+      place(back, { x: G.W - ins.right - 14 - PW, y: G.H - ins.bottom - 14 - B, w: PW, h: B });
     }
     place(slotsEl, { x: G.W / 2 - 150, y: ins.top + (portrait ? B + 100 : 100), w: 300, h: 84 });
     slotsEl.style.display = 'flex';
@@ -340,8 +341,8 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       const L = G.L;
       const ax = mode === 'rest' || L.portrait ? G.W * (L.portrait ? 0.3 : 0.1) : G.W * 0.07;
       const ay = G.H * (L.portrait ? 0.93 : 0.9);
-      audrey.draw(ctx, ax, ay, 2.0 * S);
-      pip.draw(ctx, ax + 90 * S, ay, 1.5 * S);
+      audrey.draw(ctx, ax, ay, (G.H * 0.27) / 100);
+      pip.draw(ctx, ax + 120 * S, ay, 1.6 * S);
     },
     start() {
       setup();

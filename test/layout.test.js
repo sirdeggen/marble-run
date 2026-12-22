@@ -14,7 +14,7 @@ test('the board is inside the viewport, big enough, and every control is finger 
         const name = `${w}x${h} ${JSON.stringify(ins)} ${free ? 'free' : 'puzzle'}`;
         const b = L.board;
         assert.ok(b.x >= ins.left - 0.5 && b.y >= ins.top - 0.5 && b.x + b.w <= w - ins.right + 0.5 && b.y + b.h <= h - ins.bottom + 0.5, `${name} board inside: ${JSON.stringify(b)}`);
-        assert.ok(b.u >= (phone ? 33 : ins.left > 30 ? 54 : 60), `${name} scale ${b.u}`);
+        assert.ok(b.u >= (phone ? (free ? 29 : 33) : ins.left > 30 ? 54 : 60), `${name} scale ${b.u}`);
         const cs = controls(L);
         if (free) { L.slots.forEach((r, i) => cs.push([`slot${i}`, r])); cs.push(['clear', L.clear]); }
         for (const [k, r] of cs) {

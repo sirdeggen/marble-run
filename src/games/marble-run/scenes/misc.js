@@ -37,8 +37,8 @@ function confirm(G) {
       audrey.update(dt, G.reduced); pip.update(dt, G.reduced);
       const L = G.L;
       const ax = G.W * (L.portrait ? 0.3 : 0.42); const ay = G.H * (L.portrait ? 0.66 : 0.66);
-      audrey.draw(ctx, ax, ay, 2.6 * S);
-      pip.draw(ctx, ax + 140 * S, ay, 2.0 * S);
+      audrey.draw(ctx, ax, ay, (G.H * 0.3) / 100);
+      pip.draw(ctx, ax + 190 * S, ay, 2.2 * S);
     },
     start() { layout(); G.say('g-newgame'); },
     destroy() {},
@@ -80,13 +80,14 @@ function grownups(G) {
   function layout() {
     const L = G.layout();
     const B = L.btn;
-    place(home, { x: G.ins.left + 14, y: G.ins.top + 10, w: B, h: B });
-    place(close, { x: G.W - G.ins.right - 14 - B, y: G.ins.top + 10, w: B, h: B });
+    const PW = L.pw;
+    place(home, { x: G.ins.left + 14, y: G.ins.top + 10, w: PW, h: B });
+    place(close, { x: G.W - G.ins.right - 14 - PW, y: G.ins.top + 10, w: PW, h: B });
     const w = Math.min(G.W - 40, L.portrait ? 640 : 820);
     place(panel, { x: (G.W - w) / 2, y: G.ins.top + B + 30, w, h: G.H - B - 190 - G.ins.top - G.ins.bottom });
-    place(back, { x: G.W / 2 - 2 * B - 20, y: G.H - G.ins.bottom - 24 - B, w: B, h: B });
-    place(more, { x: G.W / 2 + B + 20 - B, y: G.H - G.ins.bottom - 24 - B, w: B, h: B });
-    place(replay, { x: G.W / 2 + 20, y: G.H - G.ins.bottom - 24 - B, w: B * 1.4, h: B });
+    place(back, { x: G.W / 2 - 2 * PW - 20, y: G.H - G.ins.bottom - 24 - B, w: PW, h: B });
+    place(more, { x: G.W / 2 - PW / 2, y: G.H - G.ins.bottom - 24 - B, w: PW, h: B });
+    place(replay, { x: G.W / 2 + PW / 2 + 20, y: G.H - G.ins.bottom - 24 - B, w: Math.max(PW * 1.3, 116), h: B });
     place(dots, { x: G.W / 2 - 60, y: G.H - G.ins.bottom - 24 - B - 24, w: 120, h: 16 });
     return L;
   }

@@ -17,7 +17,8 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
   const B = phone ? 64 : 84; // main button side
   const POD = phone ? 84 : 96;
   const T = free ? (phone ? 64 : portrait ? 72 : 84) : B; // basket tile
-  const out = { w, h, phone, portrait, orientation: portrait ? 'portrait' : 'landscape', btn: B, tile: T };
+  const PW = phone ? 84 : B; // a text pod is a little wider than tall on a phone, so that its word keeps 15 px type
+  const out = { w, h, phone, portrait, orientation: portrait ? 'portrait' : 'landscape', btn: B, tile: T, pw: PW };
   if (!portrait) {
     const L = phone ? 120 : 156;
     const R = phone ? 156 : 188;
@@ -54,13 +55,13 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     const sy = free ? out.board.y + Hb + 8 + B + 8 : out.board.y + Hb + 10;
     out.speech = rect(bx, Math.min(sy, h - ins.bottom - 70), Wb, 66);
     out.sign = rect(bx + Wb / 2 - 160, ins.top + 6, 320, 52);
-    out.audrey = { x: ins.left + L * 0.38, y: h - ins.bottom - 22, s: phone ? 0.9 : 1.4 };
-    out.pip = { x: ins.left + L * 0.70, y: h - ins.bottom - 22, s: phone ? 0.7 : 1.0 };
+    out.audrey = { x: ins.left + L * 0.4, y: h - ins.bottom - 20, s: phone ? 1.5 : Math.min(2.5, (h * 0.29) / 100) };
+    out.pip = { x: ins.left + L * 0.76, y: h - ins.bottom - 20, s: phone ? 0.8 : 1.0 };
     out.hang = rect(ins.left, ins.top, L, h);
     out.centre = { x: out.board.x + Wb / 2, y: out.board.y + Hb / 2 };
   } else {
     const bandY = ins.top + 8;
-    const speechH = phone ? 56 : 66;
+    const speechH = phone ? 96 : 70;
     const Wmax = w - 28 - ins.left - ins.right;
     const bandBottom = bandY + B + 6 + speechH + 6;
     const fallX = w - ins.right - 12 - POD;
@@ -76,11 +77,11 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     if (bandBottom + Hb > h - ins.bottom - bottomNeed) { Hb = h - ins.bottom - bottomNeed - bandBottom; Wb = Hb / 0.8; }
     const bx = ins.left + 14 + (Wmax - Wb) / 2;
     out.board = { x: bx, y: bandBottom, w: Wb, h: Hb, u: Wb / 10 };
-    out.home = rect(ins.left + 14, bandY, B, B);
-    out.undo = rect(w - ins.right - 14 - B, bandY, B, B);
-    out.hint = rect(w - ins.right - 14 - 2 * B - 10, bandY, B, B);
+    out.home = rect(ins.left + 14, bandY, PW, B);
+    out.undo = rect(w - ins.right - 14 - PW, bandY, PW, B);
+    out.hint = rect(w - ins.right - 14 - 2 * PW - 10, bandY, PW, B);
     out.speech = rect(ins.left + 14, bandY + B + 6, Wmax, speechH);
-    out.sign = rect(ins.left + 14 + B + 10, bandY + 4, Wmax - 2 * (B + 10) - 2 * B - 10 - 10, B - 8);
+    out.sign = rect(ins.left + 14 + PW + 10, bandY + 4, Wmax - 2 * (PW + 10) - 2 * PW - 10 - 10, B - 8);
     const by = bandBottom + Hb + (phone ? 8 : 10);
     out.tiles = [];
     for (let i = 0; i < tiles; i += 1) {
@@ -91,8 +92,8 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
       out.tiles.push(rect(x0 + (room - rw) / 2 + c * (T + 8), by + r * (T + 8), T, T));
     }
     const py = by + rowsH;
-    const gx = ins.left + (w - ins.left - ins.right - (4 * B + 24)) / 2;
-    out.panel = { turnLeft: rect(gx, py, B, B), turnRight: rect(gx + B + 8, py, B, B), swap: rect(gx + 2 * (B + 8), py, B, B), pickUp: rect(gx + 3 * (B + 8), py, B, B) };
+    const gx = ins.left + (w - ins.left - ins.right - (4 * PW + 24)) / 2;
+    out.panel = { turnLeft: rect(gx, py, PW, B), turnRight: rect(gx + PW + 8, py, PW, B), swap: rect(gx + 2 * (PW + 8), py, PW, B), pickUp: rect(gx + 3 * (PW + 8), py, PW, B) };
     if (free) {
       const mid = out.sign;
       const total = 3 * B + 16;
@@ -101,11 +102,11 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
         out.clear = rect(w / 2 - total / 2 - B / 2 - 8, py + B + 8, B, B);
       } else {
         out.slots = [0, 1, 2].map((i) => rect(mid.x + (mid.w - total) / 2 + i * (B + 8), bandY, B, B));
-        out.clear = rect(ins.left + 14, py, B, B);
+        out.clear = rect(ins.left + 14, py, PW, B);
       }
     }
     out.fall = rect(w - ins.right - 12 - POD, by, POD, POD);
-    out.audrey = { x: ins.left + (phone ? 36 : 64), y: h - ins.bottom - 14, s: phone ? 0.8 : 1.1 };
+    out.audrey = { x: ins.left + (phone ? 36 : 62), y: h - ins.bottom - 14, s: phone ? 1.1 : 1.9 };
     out.pip = { x: w - ins.right - POD / 2 - 12, y: h - ins.bottom - 14, s: phone ? 0.6 : 0.9 };
     out.hang = null;
     out.centre = { x: out.board.x + Wb / 2, y: out.board.y + Hb / 2 };
@@ -144,19 +145,20 @@ export function titleLayout(w, h, ins = NO_INSETS, { hasSave = false } = {}) {
   const phone = Math.min(w, h) < 600;
   const B = phone ? 64 : 84;
   const portrait = h >= w;
-  const out = { portrait, home: rect(ins.left + 14, ins.top + 10, B, B), sound: rect(w - ins.right - 14 - B, ins.top + 10, B, B), grownups: rect(w - ins.right - 14 - B, h - ins.bottom - 14 - B, B, B) };
+  const SW = phone ? 92 : 104; // the small pods are wider than tall so that their words have room
+  const out = { portrait, home: rect(ins.left + 14, ins.top + 10, B, B), sound: rect(w - ins.right - 14 - SW, ins.top + 10, SW, B), grownups: rect(w - ins.right - 14 - SW, h - ins.bottom - 14 - B, SW, B) };
   const bigW = phone ? 220 : 260;
-  const bigH = phone ? 96 : 120;
+  const bigH = phone ? 112 : 120;
   const names = hasSave ? ['newGame', 'freePlay', 'forest'] : ['freePlay'];
-  const colW = Math.max(bigW, 3 * B + 16);
+  const colW = Math.max(bigW, 3 * SW + 20);
   let x;
   let y;
   if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.5; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
   out.primary = rect(x + (colW - bigW) / 2, y, bigW, bigH);
   const yy = y + bigH + 14;
   const small = hasSave ? 3 : 1;
-  const rowW = small * B + (small - 1) * 12;
-  names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (B + 12), yy, B, B); });
+  const rowW = small * SW + (small - 1) * 10;
+  names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (SW + 10), yy, SW, B); });
   out.sign = portrait ? rect(w * 0.06, h * 0.04, w * 0.88, h * 0.26) : rect(w * 0.08, h * 0.08, w * 0.5, h * 0.3);
   return out;
 }

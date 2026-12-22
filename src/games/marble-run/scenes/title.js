@@ -20,7 +20,7 @@ export function createTitle(G) {
     if (!save.story.prologue) G.go('prologue');
     else G.go('play', { puzzleId: save.story.puzzle });
   };
-  const primary = pod({ icon: has ? 'next' : 'drop', label: has ? 'Continue' : 'Begin', name: has ? 'continue' : 'begin', big: true, cls: has ? 'primary has' : 'primary', onPress: begin });
+  const primary = pod({ icon: has ? 'next' : 'drop', label: has ? 'Continue' : 'Begin', name: has ? 'continue' : 'begin', big: true, iconSize: has ? 34 : 52, cls: has ? 'primary has' : 'primary', onPress: begin });
   if (has) {
     primary.insertAdjacentHTML('beforeend', `<span class="sub">${chapter.title}</span>`);
     // a small picture of the sleeper she is on

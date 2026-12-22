@@ -25,7 +25,7 @@ export function titleGeom(W, H, T) {
     ? { cx: W * 0.5, cy: sign.tipY + (H * 0.07 + 90 * S), len: leafLen, wid: leafLen * 0.42, ang: -0.05 }
     : { cx: Math.max(sign.tipX, W * 0.27) + W * 0.03, cy: H * 0.62, len: leafLen, wid: leafLen * 0.4, ang: -0.06 };
   leaf.cx = sign.tipX + (portrait ? 0 : W * 0.01);
-  const audrey = portrait ? { x: W * 0.14, y: H * 0.92, s: 1.7 * S } : { x: W * 0.11, y: H * 0.86, s: 1.9 * S };
+  const audrey = portrait ? { x: W * 0.15, y: H * 0.93, s: (H * 0.27) / 100 } : { x: W * 0.12, y: H * 0.9, s: (H * 0.3) / 100 };
   const pip = { x: leaf.cx - leaf.len * 0.34, y: leaf.cy - leaf.wid * 0.02, s: 1.25 * S };
   return { portrait, S, sign, leaf, audrey, pip, sun: { x: W * 0.8, y: H * 0.1 } };
 }

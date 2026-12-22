@@ -18,8 +18,8 @@ export function createStory(G, { kind }) {
     const B = L.btn;
     const sp = L.portrait ? { x: G.ins.left + 14, y: G.ins.top + 14, w: G.W - 28 - G.ins.left - G.ins.right, h: 84 } : { x: G.W * 0.08, y: G.H - G.ins.bottom - 120, w: G.W * 0.84 - B - 20, h: 84 };
     place(speech.el, sp);
-    place(skip, { x: G.W - G.ins.right - 14 - B, y: G.H - G.ins.bottom - 14 - B, w: B, h: B });
-    place(more, { x: G.W - G.ins.right - 14 - B, y: G.H - G.ins.bottom - 28 - 2 * B, w: B, h: B });
+    place(skip, { x: G.W - G.ins.right - 14 - L.pw, y: G.H - G.ins.bottom - 14 - B, w: L.pw, h: B });
+    place(more, { x: G.W - G.ins.right - 14 - L.pw, y: G.H - G.ins.bottom - 28 - 2 * B, w: L.pw, h: B });
     G.panelL = { portrait: L.portrait, speech: sp };
     return L;
   }

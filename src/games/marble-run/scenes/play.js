@@ -109,7 +109,7 @@ export function createPlay(G, args) {
   const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.go('title'); } });
   const podHint = pod({ icon: free ? 'guess' : 'hint', label: free ? 'Guess' : 'Hint', name: free ? 'guess' : 'hint', onPress: () => { G.sounds.press(); if (free) startGuess(); else doHint(); } });
   const podUndo = pod({ icon: 'undo', label: 'Undo', name: 'undo', repeat: true, onPress: () => doUndo() });
-  const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, cls: 'fall', onPress: () => letFall() });
+  const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, cls: 'fall', iconSize: 40, onPress: () => letFall() });
   const pTurnL = pod({ icon: 'turnLeft', label: 'Turn', aria: 'Turn left', name: 'turnLeft', repeat: true, cls: 'panelpod', onPress: () => panelA(-1) });
   const pTurnR = pod({ icon: 'turnRight', label: 'Turn', aria: 'Turn right', name: 'turnRight', repeat: true, cls: 'panelpod', onPress: () => panelA(1) });
   const pSwap = pod({ icon: 'swap', label: 'Swap', name: 'swap', cls: 'panelpod', onPress: () => panelSwap() });
@@ -1210,8 +1210,8 @@ export function createPlay(G, args) {
     audrey.look = { x: clamp((lt.x - L.audrey.x) / 400, -1, 1), y: clamp((lt.y - (L.audrey.y - 80)) / 400, -1, 1) };
     audrey.update(dt, G.reduced);
     pip.update(dt, G.reduced);
-    audrey.draw(ctx, L.audrey.x, L.audrey.y, L.audrey.s * 1.25);
-    pip.draw(ctx, L.pip.x, L.pip.y, L.pip.s * 1.2);
+    audrey.draw(ctx, L.audrey.x, L.audrey.y, L.audrey.s);
+    pip.draw(ctx, L.pip.x, L.pip.y, L.pip.s * 1.35);
   }
 
   // ---- the scene object ----------------------------------------------------------------------------------------------------
