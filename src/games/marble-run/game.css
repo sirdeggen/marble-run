@@ -112,3 +112,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .clearask { position: absolute; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(160deg, rgba(14, 90, 60, .96), rgba(6, 44, 38, .96)); border: 3px solid #A8DB58; border-radius: 40px 12px 40px 12px; box-shadow: 0 12px 22px rgba(0, 30, 25, .5); }
 .clearask .name { font: 800 30px 'Grandstander'; color: #FFF7C8; }
 .clearask .row { display: flex; gap: 24px; }
+
+.pod.big:not(.primary) .w { white-space: normal; text-align: center; line-height: 1.02; max-width: 92px; }

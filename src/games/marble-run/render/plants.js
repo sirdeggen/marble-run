@@ -603,9 +603,9 @@ export function plantSprite(id, w, k, { stem, tender, dpr = 2, crown } = {}) {
     const f = 1 - k;
     g.save();
     g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = `rgba(110,120,100,${0.4 * f})`;
+    g.fillStyle = `rgba(120,130,110,${0.24 * f})`;
     g.fillRect(-R, -top, 2 * R, H);
-    g.fillStyle = `rgba(20,30,20,${0.18 * f})`;
+    g.fillStyle = `rgba(20,30,20,${0.1 * f})`;
     g.fillRect(-R, -top, 2 * R, H);
     g.restore();
   }

@@ -8,142 +8,116 @@ function create(w, h) {
   return { w, h, data: new Uint8ClampedArray(w * h * 4) };
 }
 
-function blend(img, x, y, r, g, b, a) {
-  if (a <= 0 || x < 0 || y < 0 || x >= img.w || y >= img.h) return;
-  const i = (y * img.w + x) * 4;
-  const sa = a / 255;
-  const da = img.data[i + 3] / 255;
-  const out = sa + da * (1 - sa);
-  if (out <= 0) return;
-  img.data[i] = (r * sa + img.data[i] * da * (1 - sa)) / out;
-  img.data[i + 1] = (g * sa + img.data[i + 1] * da * (1 - sa)) / out;
-  img.data[i + 2] = (b * sa + img.data[i + 2] * da * (1 - sa)) / out;
-  img.data[i + 3] = out * 255;
+// The icon: one refractive dewdrop hanging from the tip of a lit emerald leaf, on a lime-to-teal glow.
+// Drawn by evaluating the picture at every sample (3 x 3 per pixel), with the small rasteriser above only
+// used for its pixel store: there is no image library in this repo.
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (t) => { const x = clamp01(t); return x * x * (3 - 2 * x); };
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const GLOW = hex('#1FA56B');
+const ABYSS = hex('#06242A');
+const LEAF_DEEP = hex('#0C4B3E');
+const LEAF_MID = hex('#1B8F5E');
+const LEAF_LIT = hex('#9BE060');
+const BASE = [0.06, 0.8];
+const TIP = [0.68, 0.3];
+const DROP = { x: 0.68, y: 0.55, r: 0.17 };
+
+function leafAt(x, y) {
+  const ax = TIP[0] - BASE[0];
+  const ay = TIP[1] - BASE[1];
+  const len = Math.hypot(ax, ay);
+  const ux = ax / len;
+  const uy = ay / len;
+  const dx = x - BASE[0];
+  const dy = y - BASE[1];
+  const t = (dx * ux + dy * uy) / len;
+  const d = -dx * uy + dy * ux; // perpendicular, positive on the right of the axis
+  if (t < 0 || t > 1) return null;
+  const w = 0.215 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.85);
+  if (Math.abs(d) > w) return null;
+  const side = d / w; // -1 (lit edge, up and left) .. 1
+  let c = side < 0 ? mixc(LEAF_MID, LEAF_LIT, smooth(-side * 1.1)) : mixc(LEAF_MID, LEAF_DEEP, smooth(side * 1.1));
+  // light through the leaf near the lit edge, midrib and veins
+  c = mixc(c, [225, 255, 150], 0.35 * smooth(1 - Math.abs(side + 0.55) * 2.2) * (1 - t * 0.4));
+  if (Math.abs(d) < 0.006) c = mixc(c, [225, 255, 150], 0.7);
+  const vein = Math.abs(((t * 9 + Math.abs(side) * 1.4) % 1) - 0.5);
+  if (vein < 0.035 && Math.abs(side) > 0.08) c = mixc(c, [225, 255, 150], 0.28);
+  if (Math.abs(Math.abs(side) - 1) < 0.05) c = mixc(c, [0, 40, 30], 0.5);
+  return c;
 }
 
-const PAPER = [245, 239, 228, 255];
-const BIRCH = [230, 213, 184, 255];
-const OAK = [201, 167, 124, 255];
-const WALNUT = [94, 70, 50, 255];
-const SAGE = [157, 176, 143, 255];
-const OCHRE = [212, 168, 87, 255];
-
-function fillSolid(img, color) {
-  const [r, g, b, a] = color;
-  for (let i = 0; i < img.data.length; i += 4) {
-    img.data[i] = r;
-    img.data[i + 1] = g;
-    img.data[i + 2] = b;
-    img.data[i + 3] = a;
-  }
+function background(x, y) {
+  const r = Math.hypot(x - 0.5, y - 0.46) / 0.72;
+  let c = mixc(GLOW, ABYSS, smooth(r));
+  const l = leafAt(x, y);
+  if (l) c = l;
+  // a soft sun spark at the top right
+  const sp = Math.hypot(x - 0.8, y - 0.16);
+  c = mixc(c, [255, 233, 160], 0.28 * Math.max(0, 1 - sp / 0.2) ** 2);
+  return c;
 }
 
-function fillCircle(img, cx, cy, rad, color) {
-  const [r, g, b, a] = color;
-  const y0 = Math.max(0, Math.floor(cy - rad - 1));
-  const y1 = Math.min(img.h - 1, Math.ceil(cy + rad + 1));
-  const x0 = Math.max(0, Math.floor(cx - rad - 1));
-  const x1 = Math.min(img.w - 1, Math.ceil(cx + rad + 1));
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-      const cov = Math.max(0, Math.min(1, rad + 0.75 - d));
-      if (cov > 0) blend(img, x, y, r, g, b, a * cov);
-    }
+function sample(x, y) {
+  let c = background(x, y);
+  const dx = x - DROP.x;
+  const dy = y - DROP.y;
+  const d = Math.hypot(dx, dy);
+  // the thin neck joining the tip to the drop
+  if (Math.abs(dx) < 0.02 * (1 + (y - TIP[1]) * 0.5) && y > TIP[1] - 0.01 && y < DROP.y - DROP.r * 0.6) c = mixc(c, [191, 243, 238], 0.7);
+  if (d <= DROP.r) {
+    // refraction: the world upside down, squeezed into the drop
+    const k = 1.55;
+    let r = background(DROP.x + dx * k, DROP.y - dy * k);
+    r = mixc(r, [120, 230, 230], 0.18);
+    r = mixc(r, [10, 60, 70], 0.55 * smooth((d / DROP.r - 0.75) * 4));
+    // caustic glow low in the drop
+    const cd = Math.hypot(dx - 0.15 * DROP.r, dy - 0.55 * DROP.r) / (0.55 * DROP.r);
+    r = mixc(r, [255, 255, 220], 0.85 * Math.max(0, 1 - cd) ** 1.5);
+    // rim
+    if (d > DROP.r * 0.93) r = mixc(r, [205, 250, 245], 0.9);
+    // specular
+    const sx = (dx + 0.35 * DROP.r) / (0.28 * DROP.r);
+    const sy = (dy + 0.4 * DROP.r) / (0.14 * DROP.r);
+    const ca = Math.cos(-0.7);
+    const sa = Math.sin(-0.7);
+    const ex = sx * ca - sy * sa;
+    const ey = sx * sa + sy * ca;
+    if (ex * ex + ey * ey < 1) r = [255, 255, 255];
+    if (Math.hypot(dx - 0.4 * DROP.r, dy - 0.2 * DROP.r) < 0.07 * DROP.r) r = [255, 255, 255];
+    c = r;
+  } else if (d < DROP.r * 1.12) {
+    // a soft contact shadow under the drop
+    c = mixc(c, [0, 30, 25], 0.25 * (1 - (d - DROP.r) / (DROP.r * 0.12)) * (dy > 0 ? 1 : 0.3));
   }
-}
-
-function fillEllipse(img, cx, cy, rx, ry, color, rot = 0) {
-  const [r, g, b, a] = color;
-  const pad = Math.max(rx, ry) + 2;
-  const y0 = Math.max(0, Math.floor(cy - pad));
-  const y1 = Math.min(img.h - 1, Math.ceil(cy + pad));
-  const x0 = Math.max(0, Math.floor(cx - pad));
-  const x1 = Math.min(img.w - 1, Math.ceil(cx + pad));
-  const cos = Math.cos(rot);
-  const sin = Math.sin(rot);
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const lx = dx * cos + dy * sin;
-      const ly = -dx * sin + dy * cos;
-      const d = Math.hypot(lx / rx, ly / ry);
-      const cov = Math.max(0, Math.min(1, 1.08 - d));
-      if (cov > 0) blend(img, x, y, r, g, b, a * cov * 0.92 + (d < 1 ? a * 0.08 : 0));
-    }
-  }
-}
-
-function pointInPoly(x, y, pts) {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
-    const xi = pts[i][0];
-    const yi = pts[i][1];
-    const xj = pts[j][0];
-    const yj = pts[j][1];
-    const intersect = (yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi + 0.00001) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
-function fillPoly(img, pts, color) {
-  const [r, g, b, a] = color;
-  let minX = img.w;
-  let minY = img.h;
-  let maxX = 0;
-  let maxY = 0;
-  for (const [x, y] of pts) {
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x);
-    maxY = Math.max(maxY, y);
-  }
-  const x0 = Math.max(0, Math.floor(minX));
-  const y0 = Math.max(0, Math.floor(minY));
-  const x1 = Math.min(img.w - 1, Math.ceil(maxX));
-  const y1 = Math.min(img.h - 1, Math.ceil(maxY));
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      let hits = 0;
-      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
-        if (pointInPoly(x + ox, y + oy, pts)) hits += 1;
-      }
-      if (hits) blend(img, x, y, r, g, b, a * (hits / 4));
-    }
-  }
-}
-
-function drawScene(img, pad) {
-  const s = img.w;
-  const u = (n) => pad + (n / 100) * (s - pad * 2);
-  const span = s - pad * 2;
-  fillCircle(img, u(68), u(28), span * 0.1, OCHRE);
-  fillEllipse(img, u(50), u(74), span * 0.4, span * 0.14, SAGE);
-  fillPoly(img, [
-    [u(30), u(58)],
-    [u(70), u(58)],
-    [u(70), u(82)],
-    [u(30), u(82)],
-  ], PAPER);
-  fillPoly(img, [
-    [u(24), u(60)],
-    [u(50), u(36)],
-    [u(76), u(60)],
-  ], OAK);
-  fillPoly(img, [
-    [u(45), u(68)],
-    [u(55), u(68)],
-    [u(55), u(82)],
-    [u(45), u(82)],
-  ], WALNUT);
+  return c;
 }
 
 function render(size, maskable) {
   const img = create(size, size);
-  fillSolid(img, BIRCH);
-  drawScene(img, maskable ? size * 0.18 : size * 0.08);
+  // the picture sits inside the inner 80 per cent circle for the maskable safe zone
+  const scale = maskable ? 0.78 : 1;
+  const off = (1 - scale) / 2;
+  const SS = 3;
+  for (let py = 0; py < size; py += 1) {
+    for (let px = 0; px < size; px += 1) {
+      let r = 0; let g = 0; let b = 0;
+      for (let j = 0; j < SS; j += 1) {
+        for (let i = 0; i < SS; i += 1) {
+          const nx = (px + (i + 0.5) / SS) / size;
+          const ny = (py + (j + 0.5) / SS) / size;
+          const c = maskable
+            ? (Math.abs(nx - 0.5) < 0.5 && Math.abs(ny - 0.5) < 0.5 ? (nx > off && nx < 1 - off && ny > off && ny < 1 - off ? sample((nx - off) / scale, (ny - off) / scale) : background(0.5 + (nx - 0.5) * 1.6, 0.46 + (ny - 0.5) * 1.6)) : ABYSS)
+            : sample(nx, ny);
+          r += c[0]; g += c[1]; b += c[2];
+        }
+      }
+      const n = SS * SS;
+      const i4 = (py * size + px) * 4;
+      img.data[i4] = r / n; img.data[i4 + 1] = g / n; img.data[i4 + 2] = b / n; img.data[i4 + 3] = 255;
+    }
+  }
   return img;
 }
 

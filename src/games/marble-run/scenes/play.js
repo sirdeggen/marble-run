@@ -33,7 +33,7 @@ export function createPlay(G, args) {
   const S = {
     placed: [], selected: null, tile: null, drag: null, rot: null,
     undo: createUndo(), hintLevel: 0, hint: null, hintBusy: false,
-    sim: null, run: null, phase: 'build', solved: false, signUp: false, guess: null, guessing: false, guessDone: false,
+    want: {}, sim: null, run: null, phase: 'build', solved: false, signUp: false, guess: null, guessing: false, guessDone: false,
     plants: [], fx: [], spray: [], soaks: [], trails: new Map(), squash: new Map(), wob: new Map(), said: new Set(),
     idle: 0, wiggles: 0, afterRun: 0, ready: true, firefly: null,
   };
@@ -295,6 +295,7 @@ export function createPlay(G, args) {
     const r = nudge(field(), simOthers, cand);
     if (!r) { G.say('g-room', { speak: false }); G.sounds.nudge(); return false; }
     if (r.moved) { G.sounds.nudge(); }
+    S.want[r.piece.id] = { x: cand.x, y: cand.y };
     commit([...others, r.piece]);
     S.selected = r.piece.id;
     S.tile = null;
@@ -306,8 +307,11 @@ export function createPlay(G, args) {
     if (!sel) return;
     G.sounds.turn(((sel.a || 0) / 15) + dir);
     if (sel.kind === 'dew') { const d = clamp((sel.drops || 1) + dir, 1, 3); if (d !== sel.drops) commit(S.placed.map((p) => (p.id === sel.id ? { ...p, drops: d } : p)), { sound: null }); return; }
-    const t = turned(sel, dir);
-    if (t.a === sel.a) return;
+    const t0 = turned(sel, dir);
+    if (t0.a === sel.a) return;
+    // she put it where she wanted it; a turn may let it go back there
+    const want = S.want[sel.id] || { x: sel.x, y: sel.y };
+    const t = { ...t0, x: want.x, y: want.y };
     const others = S.placed.filter((p) => p.id !== sel.id && SIM_KINDS.includes(p.kind));
     const r = nudge(field(), others, t);
     if (!r) { G.say('g-room', { speak: false }); return; }
@@ -320,10 +324,12 @@ export function createPlay(G, args) {
     G.sounds.press();
     if (sel.kind === 'dew') return commit(S.placed.map((p) => (p.id === sel.id ? { ...p, mass: p.mass === 2 ? 1 : 2 } : p)), { sound: null }), refreshPanel();
     if (sel.kind === 'seedling') return commit(S.placed.map((p) => (p.id === sel.id ? { ...p, vmax: p.vmax === 99 ? 3.4 : 99 } : p)), { sound: null }), rebuildPlantsKeep(), refreshPanel();
-    const sw = swapped(sel);
+    const sw0 = swapped(sel);
+    const want = S.want[sel.id] || { x: sel.x, y: sel.y };
     const others = S.placed.filter((p) => p.id !== sel.id && SIM_KINDS.includes(p.kind));
-    if (!nudge(field(), others, sw)?.piece) return;
-    commit(S.placed.map((p) => (p.id === sel.id ? sw : p)), { sound: null });
+    const swr = nudge(field(), others, { ...sw0, x: want.x, y: want.y });
+    if (!swr) return;
+    commit(S.placed.map((p) => (p.id === sel.id ? swr.piece : p)), { sound: null });
     G.say(sel.kind === 'seesaw' ? 'g-log-flip' : 'g-wheel-turn', { speak: false });
   }
   function pickUpSelected() {
@@ -393,7 +399,7 @@ export function createPlay(G, args) {
       const r = nudge(field(), others.filter((p) => SIM_KINDS.includes(p.kind)), base);
       if (r) ghost = r.piece; else ok = false;
     } else ok = freeLegal(base);
-    S.drag = { piece: ghost, ok, at: { x: e.clientX, y: e.clientY }, over: inBoard(e.clientX, e.clientY), origin: d.origin || null };
+    S.drag = { piece: ghost, ok, at: { x: e.clientX, y: e.clientY }, over: inBoard(e.clientX, e.clientY), origin: d.origin || null, want: { x: base.x, y: base.y } };
   }
   function rotateMove(e, d) {
     const p = d.origin;
@@ -403,9 +409,11 @@ export function createPlay(G, args) {
     const snapA = clamp(Math.round(a / 15) * 15, -60, 60);
     const cur = S.placed.find((q) => q.id === p.id);
     if (snapA === (cur.a || 0)) return;
-    const t = { ...cur, a: snapA };
+    const want = S.want[cur.id] || { x: cur.x, y: cur.y };
     const others = S.placed.filter((q) => q.id !== cur.id && SIM_KINDS.includes(q.kind));
-    if (!valid(field(), [...others, t])) return;
+    const rr0 = nudge(field(), others, { ...cur, a: snapA, x: want.x, y: want.y });
+    if (!rr0) return;
+    const t = rr0.piece;
     G.sounds.turn(snapA / 15);
     S.undoPending = S.undoPending || S.placed;
     S.placed = S.placed.map((q) => (q.id === cur.id ? t : q));
@@ -432,6 +440,7 @@ export function createPlay(G, args) {
       if (drag.piece.x !== d.origin.x || drag.piece.y !== d.origin.y) {
         S.undo.push(S.placed);
         S.placed = S.placed.map((p) => (p.id === d.origin.id ? drag.piece : p));
+        S.want[drag.piece.id] = drag.want;
         S.selected = drag.piece.id;
         persist(); rebuildSim(); G.markPieces(); G.sounds.place(); refreshPanel();
         if (free) { buildPlants(); refreshFreeBg(); }
@@ -445,7 +454,7 @@ export function createPlay(G, args) {
       S.selected = drag.piece.id; if (free) buildPlants(); refreshPanel();
       return;
     }
-    tryPlace(drag.piece, null);
+    tryPlace({ ...drag.piece, x: drag.want.x, y: drag.want.y }, null);
   }
   function isOverBasket(x, y) {
     for (const t of tilesEl) { const r = t.el.getBoundingClientRect(); if (x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8) return true; }

@@ -86,8 +86,8 @@ export function paintForest(ctx, W, H, G, o) {
   paintWorld(ctx, W, H, { hour: hourKey, flavor: 3, seed: 91, sunX: W * 0.8, sunY: -H * 0.05 });
   if (woken.has('great-kapok')) kapokTree(ctx, W, H, hr);
   // mid-band branches that carry the epiphytes
-  const bands = portrait ? [0.46, 0.6] : [0.36, 0.52];
-  bands.forEach((by, k) => mossBranch(ctx, -20, H * by + (k ? 6 : -4), W * (k ? 0.98 : 0.92), H * by + (k ? -8 : 10), 22 * S, 4 + k));
+  const bands = portrait ? [0.485, 0.6] : [0.405, 0.55, 0.65];
+  bands.forEach((by, k) => mossBranch(ctx, k % 2 ? -20 : -40, H * by + (k % 2 ? 6 : -4), W * (k % 2 ? 0.98 : 0.92), H * by + (k % 2 ? -8 : 10), 20 * S, 4 + k));
   // the forest floor
   const gy = H * (portrait ? 0.79 : 0.76);
   const g = ctx.createLinearGradient(0, gy, 0, H);
@@ -100,15 +100,18 @@ export function paintForest(ctx, W, H, G, o) {
   if (dryness > 0.2) { ctx.save(); ctx.globalAlpha = dryness; ctx.strokeStyle = 'rgba(25,14,8,.55)'; ctx.lineWidth = 1.5; const r = rng(7); for (let i = 0; i < 90 * dryness; i += 1) { let x = r() * W; let y = gy + 20 + r() * (H - gy - 20); ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 4; k += 1) { x += (r() - 0.5) * 44; y += (r() - 0.2) * 20; ctx.lineTo(x, y); } ctx.stroke(); } ctx.restore(); }
   // the trickle across the bottom right
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(190,245,245,.35)'; ctx.lineWidth = 6 * S; ctx.beginPath(); ctx.moveTo(W * 0.55, H); ctx.bezierCurveTo(W * 0.7, H * 0.92, W * 0.85, H * 0.9, W, H * 0.84); ctx.stroke(); ctx.restore();
-  // hollows: dry cracks with a dark seed
+  // hollows: a dry patch of cracked earth with a small dark seed (no number, no lock)
   for (const id of SPECIES_IDS) {
     if (woken.has(id) || id === 'great-kapok') continue;
     const f = footOf(G, id);
     ctx.save(); ctx.translate(f.x, f.y);
-    ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    for (let k = 0; k < 6; k += 1) { const a = (k / 6) * TAU + 0.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 20 * S, Math.sin(a) * 8 * S); ctx.stroke(); }
-    ctx.fillStyle = '#2B1C12'; ctx.beginPath(); ctx.ellipse(0, 0, 7 * S, 4.5 * S, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.ellipse(-2 * S, -1.5 * S, 2.5 * S, 1.2 * S, 0, 0, TAU); ctx.fill();
+    const gr = ctx.createRadialGradient(0, -2 * S, 0, 0, 0, 24 * S);
+    gr.addColorStop(0, '#9A7A52'); gr.addColorStop(1, 'rgba(110,80,50,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, 26 * S, 9 * S, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,24,12,.6)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    for (let k = 0; k < 5; k += 1) { const a = (k / 5) * TAU + 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 6 * S, Math.sin(a) * 2.5 * S); ctx.lineTo(Math.cos(a) * 20 * S, Math.sin(a) * 7 * S); ctx.stroke(); }
+    ctx.fillStyle = '#2B1C12'; ctx.beginPath(); ctx.ellipse(0, -1 * S, 5 * S, 3.2 * S, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-1.5 * S, -2 * S, 1.8 * S, 0.8 * S, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
   void portrait;
@@ -181,6 +184,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
     if (pick) buildGrid();
     buildSlots();
     layout();
+    G.paintBg();
   }
   function buildGrid() {
     grid.replaceChildren();
@@ -195,12 +199,11 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       const c = cv.getContext('2d'); c.scale(2, 2);
       const k = !!save.woken[p.id] ? 1 : 0;
       const id = PUZZLE_LINES[p.id].species;
-      const w = size * 0.2;
-      const spr = plantSprite(id, w, k, { stem: w * (STEM[id] || 2) * 0.6, tender: false, dpr: 2 });
+      const w = size * 0.26;
+      const spr = plantSprite(id, w, k, { stem: w * 0.9, tender: false, dpr: 2 });
       c.save(); c.beginPath(); c.arc(size / 2, size / 2, size * 0.44, 0, TAU); c.clip();
       const bgc = c.createRadialGradient(size / 2, size * 0.4, 4, size / 2, size / 2, size * 0.5); bgc.addColorStop(0, '#2FA070'); bgc.addColorStop(1, '#0A3B3A'); c.fillStyle = bgc; c.fillRect(0, 0, size, size);
-      const sc = Math.min(1, (size * 0.8) / Math.max(spr.w, spr.h));
-      c.drawImage(spr.canvas, size / 2 - spr.ox * sc * 0.9, size * 0.42 - spr.oy * sc * 0.9, spr.w * sc * 0.9, spr.h * sc * 0.9);
+      c.drawImage(spr.canvas, size / 2 - spr.ox, size * 0.56 - spr.oy, spr.w, spr.h);
       c.restore();
       b.append(cv);
       b.style.width = b.style.height = `${size}px`;
@@ -305,10 +308,14 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
     busy: true,
     layout,
     resize() { sprites.clear(); layout(); },
-    paintBg: (ctx, W, H) => paintForest(ctx, W, H, G, { hour: hourForest }),
+    paintBg: (ctx, W, H) => {
+      paintForest(ctx, W, H, G, { hour: hourForest });
+      if (mode === 'pick') { const small = blurred((g) => g.drawImage(ctx.canvas, 0, 0, W, H), W, H, 5); drawSoft(ctx, small, 0, 0, W, H); ctx.fillStyle = 'rgba(6,36,34,.5)'; ctx.fillRect(0, 0, W, H); }
+    },
     foreground: () => ({ hour: hourForest, seed: 9, heavy: false }),
     live(ctx, dt, t) {
       t0 += dt;
+      if (mode === 'pick') return;
       const S = scaleOf(G.W, G.H);
       for (const id of order) {
         if (!woken.has(id) || id === 'great-kapok') continue;
