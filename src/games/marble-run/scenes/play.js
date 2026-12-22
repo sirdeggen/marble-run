@@ -1116,6 +1116,27 @@ export function createPlay(G, args) {
     }
   }
 
+  const motes = Array.from({ length: 28 }, (_, i) => ({ x: ((i * 0.6180339) % 1), y: ((i * 0.3819) % 1), s: 0.4 + ((i * 7) % 10) / 14, ph: i * 1.9 }));
+  function drawMotes(ctx, dt, t) {
+    if (G.reduced) return;
+    const L = G.L;
+    const col = hr.night ? '243,255,138' : hourKey === 'afternoon' ? '255,214,120' : '255,248,190';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const m of motes) {
+      const x = L.board.x + ((m.x + Math.sin(t * 0.1 + m.ph) * 0.03 + t * 0.004 * m.s) % 1) * L.board.w;
+      const y = L.board.y + ((m.y - t * 0.006 * m.s + 4) % 1) * L.board.h;
+      const a = (0.25 + 0.25 * Math.sin(t * 0.9 + m.ph)) * (hr.night ? 1.4 : 1);
+      const R = (3 + 4 * m.s) * (L.board.u / 65);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 2.4);
+      g.addColorStop(0, `rgba(${col},${a})`);
+      g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
+    }
+    ctx.restore();
+  }
+
   function drawActors(ctx, dt) {
     const L = G.L;
     const lt = G.lastTouch;
@@ -1123,7 +1144,7 @@ export function createPlay(G, args) {
     audrey.update(dt, G.reduced);
     pip.update(dt, G.reduced);
     audrey.draw(ctx, L.audrey.x, L.audrey.y, L.audrey.s * 1.25);
-    pip.draw(ctx, L.pip.x, L.pip.y, L.pip.s * 1.5);
+    pip.draw(ctx, L.pip.x, L.pip.y, L.pip.s * 1.2);
   }
 
   // ---- the scene object ----------------------------------------------------------------------------------------------------
@@ -1151,6 +1172,7 @@ export function createPlay(G, args) {
     drawDrops(ctx, dt);
     drawFx(ctx, dt);
     drawOverlays(ctx, dt, t);
+    drawMotes(ctx, dt, t);
     drawActors(ctx, dt);
   }
   function start() {

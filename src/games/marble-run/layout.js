@@ -57,7 +57,7 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     out.speech = rect(bx, Math.min(sy, h - ins.bottom - 70), Wb, 66);
     out.sign = rect(bx + Wb / 2 - 160, ins.top + 6, 320, 52);
     out.audrey = { x: ins.left + L * 0.38, y: h - ins.bottom - 22, s: phone ? 0.9 : 1.4 };
-    out.pip = { x: ins.left + L * 0.80, y: h - ins.bottom - 22, s: phone ? 0.7 : 1.0 };
+    out.pip = { x: ins.left + L * 0.70, y: h - ins.bottom - 22, s: phone ? 0.7 : 1.0 };
     out.hang = rect(ins.left, ins.top, L, h);
     out.centre = { x: out.board.x + Wb / 2, y: out.board.y + Hb / 2 };
   } else {

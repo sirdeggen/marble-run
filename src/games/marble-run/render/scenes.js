@@ -81,7 +81,7 @@ export function paintWorld(ctx, W, H, o) {
   ctx.globalAlpha = 0.9;
   drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEAR, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 2, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
   ctx.globalAlpha = 1;
-  if (!hr.night) shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1], skew: hr.shaft[2], seed: seed + 4 });
+  if (!hr.night) { shafts(ctx, W, H, { color: hr.shaft[0], alpha: Math.min(0.5, hr.shaft[1] * 1.7), skew: hr.shaft[2], seed: seed + 4, count: 5 }); shafts(ctx, W, H, { color: '#FFFFFF', alpha: hr.shaft[1] * 0.5, skew: hr.shaft[2], seed: seed + 14, count: 3 }); }
   else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
   bokeh(ctx, W, H, { seed: seed + 9, n: Math.round(24 * area), alpha: hr.night ? 0.5 : 1, color: hr.night ? [200, 230, 150] : [255, 245, 170] });
 }
@@ -264,28 +264,40 @@ export function paintForeground(W, H, o) {
   g.translate(W * 0.02, H * 0.02);
   const r = rng((o.seed || 1) + 40);
   const leaves = blurred((b) => {
-    const corners = o.corners || [[0, H, -0.7], [W, H, 3.8], [0, 0, 0.7], [W, 0, 2.4]];
-    for (const [cx, cy, a] of corners) {
-      const n = o.heavy ? 5 : 3;
+    const corners = o.corners || [[0, H, -0.75, 1], [W, H, 3.85, 1], [0, 0, 0.8, 0.6], [W, 0, 2.35, 0.6]];
+    for (const [cx, cy, a, sz] of corners) {
+      const n = o.heavy ? 4 : 3;
       for (let i = 0; i < n; i += 1) {
         b.save();
-        b.translate(cx + (r() - 0.5) * 60 * S, cy + (r() - 0.5) * 60 * S);
-        b.rotate(a + (r() - 0.5) * 1.1);
-        const len = (260 + r() * 220) * S;
-        const wid = len * 0.4;
+        b.translate(cx + (r() - 0.5) * 50 * S, cy + (r() - 0.5) * 50 * S);
+        b.rotate(a + (r() - 0.5) * 1.0);
+        const len = (200 + r() * 170) * S * (sz || 1);
+        const wid = len * 0.36;
         const gr = b.createLinearGradient(0, -wid / 2, 0, wid / 2);
-        gr.addColorStop(0, mix('#2FA06A', hr.sky[2], 0.3 + hr.dim * 0.6));
-        gr.addColorStop(1, mix('#0A3B2E', hr.sky[2], 0.3 + hr.dim * 0.3));
-        b.fillStyle = gr;
+        gr.addColorStop(0, mix('#3FBF7A', hr.sky[2], 0.3 + hr.dim * 0.6));
+        gr.addColorStop(0.5, mix('#16804F', hr.sky[2], 0.3 + hr.dim * 0.5));
+        gr.addColorStop(1, mix('#07352A', hr.sky[2], 0.3 + hr.dim * 0.3));
         b.translate(len * 0.45, 0);
+        b.fillStyle = gr;
         b.beginPath();
         b.ellipse(0, 0, len / 2, wid / 2, 0, 0, TAU);
         b.fill();
+        b.strokeStyle = 'rgba(214,255,150,.45)';
+        b.lineWidth = Math.max(3, wid * 0.05);
+        b.beginPath();
+        b.ellipse(0, 0, len / 2 - 2, wid / 2 - 2, 0, Math.PI * 1.05, Math.PI * 1.9);
+        b.stroke();
+        b.strokeStyle = 'rgba(214,255,150,.25)';
+        b.lineWidth = Math.max(2, wid * 0.03);
+        b.beginPath();
+        b.moveTo(-len / 2, 0);
+        b.lineTo(len / 2, 0);
+        b.stroke();
         b.restore();
       }
     }
-  }, W, H, 5);
-  g.globalAlpha = 0.95;
+  }, W, H, 3);
+  g.globalAlpha = 0.96;
   drawSoft(g, leaves, 0, 0, W, H);
   return c;
 }
