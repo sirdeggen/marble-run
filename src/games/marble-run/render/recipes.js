@@ -55,7 +55,7 @@ export function drawSoft(ctx, small, x, y, w, h) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   const k = w / small.width;
-  if (k >= 8) {
+  if (k >= 3) {
     const mid = makeCanvas(small.width * Math.sqrt(k), small.height * Math.sqrt(k));
     const g = mid.getContext('2d');
     g.imageSmoothingEnabled = true;

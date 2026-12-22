@@ -59,7 +59,7 @@ export function paintWorld(ctx, W, H, o) {
   drawSoft(ctx, silhouetteLayer(W, H, { ...far, n: Math.round(far.n * area), y0: H * 0.04, y1: H * 0.55, k: 6, seed: seed + 1, angle: 0.2, spread: 3 }), 0, 0, W, H);
   if (o.flavor === 1) drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(FAR, hr), n: Math.round(14 * area), len0: 160 * S, len1: 300 * S, y0: H * 0.05, y1: H * 0.5, k: 6, seed: seed + 17, spread: 3 }), 0, 0, W, H);
   ctx.globalAlpha = 0.85;
-  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 4, seed: seed + 2, spread: 3, glow: 0.2 }), 0, 0, W, H);
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 3, seed: seed + 2, spread: 3, glow: 0.2 }), 0, 0, W, H);
   ctx.globalAlpha = 1;
   if (!hr.night) {
     ctx.save();
@@ -79,7 +79,7 @@ export function paintWorld(ctx, W, H, o) {
   ctx.fillStyle = m;
   ctx.fillRect(0, H * 0.42, W, H * 0.3);
   ctx.globalAlpha = 0.9;
-  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEAR, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 3, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEAR, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 2, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
   ctx.globalAlpha = 1;
   if (!hr.night) shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1], skew: hr.shaft[2], seed: seed + 4 });
   else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
@@ -218,7 +218,7 @@ export function paintPlate(ctx, W, H, r, hr, feather) {
   const tg = tmp.getContext('2d');
   tg.imageSmoothingQuality = 'high';
   tg.drawImage(copy, -reg.x, -reg.y, W, H);
-  tg.fillStyle = rgba(hr.sky[1], hr.night ? 0.3 : 0.22);
+  tg.fillStyle = rgba(hr.sky[2], hr.night ? 0.3 : 0.34);
   tg.fillRect(0, 0, reg.w, reg.h);
   const lift = tg.createLinearGradient(0, 0, 0, reg.h);
   lift.addColorStop(0, rgba(hr.sky[0], hr.night ? 0.05 : 0.26));
@@ -226,7 +226,23 @@ export function paintPlate(ctx, W, H, r, hr, feather) {
   tg.fillStyle = lift;
   tg.fillRect(0, 0, reg.w, reg.h);
   tg.globalCompositeOperation = 'destination-in';
-  const mask = blurred((g) => { g.fillStyle = '#000'; rr(g, f, f, reg.w - 2 * f, reg.h - 2 * f, f * 0.9); g.fill(); }, reg.w, reg.h, 4);
+  // a soft rectangular feather: alpha = smooth(distance to the edge / f), built at a quarter of the size
+  const mk = 4;
+  const mw = Math.max(2, Math.round(reg.w / mk));
+  const mh = Math.max(2, Math.round(reg.h / mk));
+  const mask = makeCanvas(mw, mh);
+  const mg = mask.getContext('2d');
+  const img = mg.createImageData(mw, mh);
+  const sm = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+  for (let y = 0; y < mh; y += 1) for (let x = 0; x < mw; x += 1) {
+    const dx = Math.min(x, mw - 1 - x) * mk;
+    const dy = Math.min(y, mh - 1 - y) * mk;
+    const a = sm(dx / f) * sm(dy / f);
+    const i = (y * mw + x) * 4;
+    img.data[i + 3] = Math.round(a * 255);
+  }
+  mg.putImageData(img, 0, 0);
+  tg.imageSmoothingQuality = 'high';
   tg.drawImage(mask, 0, 0, reg.w, reg.h);
   ctx.save();
   ctx.globalAlpha = 0.78;

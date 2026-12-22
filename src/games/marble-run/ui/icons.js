@@ -25,6 +25,7 @@ const P = {
   speaker: '<path d="M8 24h10l14-12v40L18 40H8Z"/><path d="M40 22q8 10 0 20"/>',
   more: '<path d="M22 14l20 18-20 18"/>',
   back: '<path d="M42 14L22 32l20 18"/>',
+  clear: '<path d="M10 54C10 28 28 10 54 10C54 36 36 54 10 54Z"/><path d="M20 44L44 20" stroke-dasharray="2 7"/>',
   bead: '<circle cx="32" cy="32" r="14"/>',
 };
 

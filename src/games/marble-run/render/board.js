@@ -323,7 +323,7 @@ export function paintDewLeaf(ctx, L, src) {
   const tx = L.board.x + src.x * u;
   const ty = L.board.y + src.y * u - 0.1 * u;
   const bx = tx - 1.6 * u;
-  const by = Math.max(L.board.y - 0.2 * u, ty - 1.1 * u);
+  const by = Math.max(L.board.y + 0.1 * u, ty - 1.1 * u);
   // twig from above the screen to the leaf base
   branch(ctx, bx - 0.55 * u, -0.4 * u, bx, by, 0.2 * u, { seed: Math.round(src.x * 5) + 2, lit: '#7A5232', dark: '#33200F' });
   const ang = Math.atan2(ty - by, tx - bx);
@@ -631,7 +631,7 @@ export function tileCanvas(kind, size, dpr = 2) {
   g.scale(dpr, dpr);
   g.translate(size / 2, size / 2);
   const span = { leaf: 2.0, longleaf: 3.2, moss: 2.0, cap: 1.6, bowl: 1.7, seesaw: 3.4, wheel: 1.6, dew: 1, seedling: 1 }[kind] || 2;
-  const u = (size * 0.78) / span;
+  const u = (size * 0.86) / span;
   if (kind === 'seesaw') { g.translate(0, -0.1 * u); drawLog(g, u, deg(-17), 'L'); }
   else if (kind === 'wheel') drawWheel(g, u, 0.3);
   else if (kind === 'dew') {

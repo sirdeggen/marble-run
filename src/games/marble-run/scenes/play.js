@@ -13,6 +13,7 @@ import { TAU, clamp, lerp, rr } from '../render/recipes.js';
 import { finish, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, WHEEL, SEESAW, create, over, pieceSegs, step, won } from '../sim.js';
 import { FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, chapterEnd, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, newId, nudge, snap, swapped, trayOf, turned, freeField } from '../rules.js';
+import { bindPress } from '../../../press.js';
 import { beads, h, pod, place, speechLeaf } from '../ui/pods.js';
 import { cleanFreePieces } from '../save.js';
 
@@ -27,7 +28,7 @@ export function createPlay(G, args) {
   const hr = HOURS[hourKey];
   const chapterDef = puzzle ? CHAPTERS[puzzle.chapter - 1] : null;
   const firstOfChapter = !!puzzle && PUZZLE_FIRST(puzzle);
-  const slotIndex = free ? (args.slot ?? save.free.slot) : 0;
+  let slotIndex = free ? (args.slot ?? save.free.slot) : 0;
   const lines = puzzle ? PUZZLE_LINES[puzzle.id] : null;
   const S = {
     placed: [], selected: null, tile: null, drag: null, rot: null,
@@ -41,9 +42,12 @@ export function createPlay(G, args) {
   // ---- the field and the pieces ----------------------------------------------------------------------------------
   const woken = () => !!puzzle && !!save.woken[puzzle.id];
   const slot = () => save.free.slots[slotIndex] || { pieces: [], dews: [], seedlings: [] };
-  if (free) {
+  const loadSlot = () => {
     const s = slot();
     S.placed = [...s.pieces.map((p) => ({ ...p })), ...s.dews.map((d, i) => ({ id: `d${i}`, kind: 'dew', ...d })), ...s.seedlings.map((d, i) => ({ id: `s${i}`, kind: 'seedling', ...d }))];
+  };
+  if (free) {
+    loadSlot();
   } else {
     S.placed = (save.pieces[puzzle.id] || []).map((p) => ({ ...p }));
     save.story.puzzle = puzzle.id;
@@ -108,11 +112,20 @@ export function createPlay(G, args) {
   const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.go('title'); } });
   const podHint = pod({ icon: free ? 'guess' : 'hint', label: free ? 'Guess' : 'Hint', name: free ? 'guess' : 'hint', onPress: () => { G.sounds.press(); if (free) startGuess(); else doHint(); } });
   const podUndo = pod({ icon: 'undo', label: 'Undo', name: 'undo', repeat: true, onPress: () => doUndo() });
-  const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, onPress: () => letFall() });
+  const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, cls: 'fall', onPress: () => letFall() });
   const pTurnL = pod({ icon: 'turnLeft', label: 'Turn', aria: 'Turn left', name: 'turnLeft', repeat: true, cls: 'panelpod', onPress: () => panelA(-1) });
   const pTurnR = pod({ icon: 'turnRight', label: 'Turn', aria: 'Turn right', name: 'turnRight', repeat: true, cls: 'panelpod', onPress: () => panelA(1) });
   const pSwap = pod({ icon: 'swap', label: 'Swap', name: 'swap', cls: 'panelpod', onPress: () => panelSwap() });
   const pPick = pod({ icon: 'pick', label: 'Pick up', name: 'pickUp', cls: 'panelpod', onPress: () => pickUpSelected() });
+  const slotPods = free ? [0, 1, 2].map((i) => {
+    const b = h('button', { type: 'button', class: 'pod slot', 'aria-label': `My canopy ${i + 1}`, 'data-name': `slot${i}` });
+    const cv = h('canvas', { width: 168, height: 168 });
+    b.append(cv);
+    bindPress(b, () => switchSlot(i));
+    return { b, cv };
+  }) : [];
+  const podClear = free ? pod({ icon: 'clear', label: 'Clear', aria: 'Empty this canopy', name: 'clear', onPress: () => clearAsk() }) : null;
+  const ask = h('div', { class: 'clearask hidden' });
   const board = h('div', { class: 'sr', role: 'img', 'aria-label': '' });
   const tilesEl = [];
   const signEl = h('div', { class: 'chsign hidden', 'aria-hidden': 'true' });
@@ -124,7 +137,7 @@ export function createPlay(G, args) {
     pod({ icon: 'forest', label: 'Forest', name: 'forest', big: true, onPress: () => G.go('forest') }),
   ];
   resultPods.forEach((p) => p.classList.add('hidden'));
-  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, ...resultPods);
+  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
 
   function buildTiles() {
     tilesEl.forEach((t) => t.el.remove());
@@ -167,6 +180,8 @@ export function createPlay(G, args) {
     place(podHome, L.home); place(podHint, L.hint); place(podUndo, L.undo); place(podFall, L.fall);
     place(pTurnL, L.panel.turnLeft); place(pTurnR, L.panel.turnRight); place(pSwap, L.panel.swap); place(pPick, L.panel.pickUp);
     tilesEl.forEach((t, i) => place(t.el, L.tiles[i]));
+    if (free) { slotPods.forEach((q, i) => place(q.b, L.slots[i])); place(podClear, L.clear); drawThumbs(); }
+    place(ask, { x: L.board.x + L.board.w * 0.2, y: L.board.y + L.board.h * 0.3, w: L.board.w * 0.6, h: 200 });
     // success buttons: right column in landscape, a row at the bottom in portrait
     const sz = 96;
     resultPods.forEach((p, i) => {
@@ -207,6 +222,8 @@ export function createPlay(G, args) {
     podFall.classList.toggle('hidden', !play);
     podUndo.classList.toggle('hidden', result || S.guessing);
     podHint.classList.toggle('hidden', result || S.guessing);
+    for (const q of slotPods) q.b.classList.toggle('hidden', result || S.guessing);
+    podClear?.classList.toggle('hidden', result || S.guessing);
     resultPods.forEach((p) => p.classList.toggle('hidden', !result));
     stones.classList.toggle('hidden', !S.guessing);
     card.classList.toggle('hidden', !result);
@@ -250,6 +267,7 @@ export function createPlay(G, args) {
     board.setAttribute('aria-label', describe());
     if (sound) G.sounds[sound]?.();
     S.idle = 0;
+    if (free) refreshFreeBg();
   }
   function freeLegal(p) {
     if (p.kind === 'dew') return p.y <= 3.5 && p.x >= 0.5 && p.x <= 9.5;
@@ -325,7 +343,7 @@ export function createPlay(G, args) {
     S.placed = prev;
     if (!prev.some((p) => p.id === S.selected)) S.selected = null;
     persist(); rebuildSim(); refreshTiles(); refreshPanel(); G.markPieces();
-    if (free) buildPlants();
+    if (free) { buildPlants(); refreshFreeBg(); }
     G.say('g-undo', { speak: false });
   }
 
@@ -416,7 +434,7 @@ export function createPlay(G, args) {
         S.placed = S.placed.map((p) => (p.id === d.origin.id ? drag.piece : p));
         S.selected = drag.piece.id;
         persist(); rebuildSim(); G.markPieces(); G.sounds.place(); refreshPanel();
-        if (free) buildPlants();
+        if (free) { buildPlants(); refreshFreeBg(); }
       }
       return;
     }
@@ -537,6 +555,55 @@ export function createPlay(G, args) {
     void el;
   }
   const stoneX = (n) => (G.L.phone ? (n - 0.5 + 0.5) : n - 0.5) * 1;
+
+  // ---- free play: three kept canopies ------------------------------------------------------------------------------------
+  function drawThumbs() {
+    slotPods.forEach((q, i) => {
+      q.b.classList.toggle('sel', i === slotIndex);
+      const g = q.cv.getContext('2d');
+      g.clearRect(0, 0, 168, 168);
+      const sl = i === slotIndex ? { pieces: S.placed.filter((p) => SIM_KINDS.includes(p.kind)), dews: S.placed.filter((p) => p.kind === 'dew'), seedlings: S.placed.filter((p) => p.kind === 'seedling') } : save.free.slots[i];
+      const k = 168 / 10 * 0.82;
+      const ox = 168 * 0.09; const oy = 168 * 0.16;
+      g.lineCap = 'round';
+      if (!sl) { g.fillStyle = 'rgba(245,255,230,.5)'; g.font = "800 22px Grandstander"; g.textAlign = 'center'; g.fillText(String(i + 1), 84, 96); return; }
+      for (const p of sl.pieces) {
+        const col = p.kind === 'moss' ? '#C7F06A' : p.kind === 'cap' ? '#BFF7E8' : p.kind === 'seesaw' ? '#E6B27A' : p.kind === 'wheel' ? '#F5D08A' : '#F5FFE6';
+        g.strokeStyle = col; g.lineWidth = 7;
+        if (p.kind === 'seesaw') { g.beginPath(); g.moveTo(ox + (p.x - 1.5) * k, oy + p.y * k); g.lineTo(ox + (p.x + 1.5) * k, oy + p.y * k); g.stroke(); continue; }
+        if (p.kind === 'wheel') { g.beginPath(); g.arc(ox + p.x * k, oy + p.y * k, 0.6 * k, 0, TAU); g.stroke(); continue; }
+        for (const sg of pieceSegs(p)) { g.beginPath(); g.moveTo(ox + sg.x1 * k, oy + sg.y1 * k); g.lineTo(ox + sg.x2 * k, oy + sg.y2 * k); g.stroke(); }
+      }
+      g.fillStyle = '#BFF3EE'; for (const d of sl.dews) { g.beginPath(); g.arc(ox + d.x * k, oy + d.y * k, 8, 0, TAU); g.fill(); }
+      g.fillStyle = '#FFD26A'; for (const d of sl.seedlings) { g.beginPath(); g.arc(ox + d.x * k, oy + d.y * k, 8, 0, TAU); g.fill(); }
+    });
+  }
+  function switchSlot(i) {
+    if (!free || i === slotIndex || S.phase === 'swell' || S.phase === 'falling') return;
+    persist();
+    slotIndex = i;
+    save.free.slot = i;
+    loadSlot();
+    S.selected = null; S.tile = null; S.undo.clear();
+    G.sounds.press();
+    persist(); rebuildSim(); buildPlants(); refreshTiles(); refreshPanel(); G.markPieces(); G.paintBg(); drawThumbs();
+  }
+  function clearAsk() {
+    if (!S.placed.length) return;
+    G.sounds.press();
+    ask.replaceChildren(h('div', { class: 'name' }, 'Empty this canopy?'));
+    const keep = pod({ icon: 'forest', label: 'Keep it', name: 'keepForest', big: true, onPress: () => { ask.classList.add('hidden'); } });
+    const go = pod({ icon: 'clear', label: 'Clear', name: 'startOver', big: true, onPress: () => { ask.classList.add('hidden'); commit([], { sound: 'lift' }); S.selected = null; refreshPanel(); buildPlants(); G.paintBg(); drawThumbs(); } });
+    keep.style.cssText = 'position:relative;left:auto;top:auto;width:96px;height:96px';
+    go.style.cssText = 'position:relative;left:auto;top:auto;width:96px;height:96px';
+    const row = h('div', { class: 'row' }, keep, go);
+    ask.append(row);
+    ask.classList.remove('hidden');
+    G.say('Empty this canopy? The leaves go back to the basket.');
+  }
+  let dewSig = '';
+  const dewKey = () => JSON.stringify(S.placed.filter((p) => p.kind === 'dew').map((p) => [p.x, p.y]));
+  function refreshFreeBg() { if (!free) return; const k = dewKey(); if (k !== dewSig) { dewSig = k; G.paintBg(); } drawThumbs(); }
 
   // ---- the run -----------------------------------------------------------------------------------------------------------
   function letFall() {
@@ -1056,7 +1123,7 @@ export function createPlay(G, args) {
     stepRun(dt);
     if (S.phase === 'celebrate') {
       S.celebrate += dt;
-      if (S.celebrate > 1.9) showSuccess();
+      if (free && S.celebrate > 2.4) { S.solved = false; endRun(false); } else if (!free && S.celebrate > 1.9) showSuccess();
     }
     if (S.phase === 'after') {
       S.afterRun += dt;
@@ -1078,6 +1145,7 @@ export function createPlay(G, args) {
     drawActors(ctx, dt);
   }
   function start() {
+    dewSig = free ? dewKey() : '';
     buildTiles();
     buildPlants();
     rebuildSim();

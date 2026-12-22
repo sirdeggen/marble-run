@@ -41,9 +41,13 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     const py = ins.top + 10 + rowsUsed * (T + 8) + 6;
     const pb = phone ? 56 : B;
     if (free) {
-      const rowY = bx ? out.board.y + Hb + 8 : 0;
-      const gx = out.board.x + (Wb - (4 * B + 24)) / 2;
+      const rowY = out.board.y + Hb + 8;
+      const total = 3 * B + 16 + 18 + 4 * B + 24;
+      const sx = out.board.x + (Wb - total) / 2;
+      out.slots = [0, 1, 2].map((i) => rect(sx + i * (B + 8), rowY, B, B));
+      const gx = sx + 3 * B + 16 + 18;
       out.panel = { turnLeft: rect(gx, rowY, B, B), turnRight: rect(gx + B + 8, rowY, B, B), swap: rect(gx + 2 * (B + 8), rowY, B, B), pickUp: rect(gx + 3 * (B + 8), rowY, B, B) };
+      out.clear = rect(lx, ins.top + 10 + 3 * (B + 10), B, B);
     } else {
       out.panel = { turnLeft: rect(cx, py, B, B), turnRight: rect(cx + B + 8, py, B, B), swap: rect(cx, py + B + 8, B, B), pickUp: rect(cx + B + 8, py + B + 8, B, B) };
     }
@@ -68,7 +72,7 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     const rows = Math.max(1, Math.ceil(tiles / most));
     const perRow = Math.ceil(tiles / rows);
     const rowsH = Math.max(rows * (T + 8), POD + 8);
-    const bottomNeed = (phone ? 10 : 12) + rowsH + B + 8 + 10;
+    const bottomNeed = (phone ? 10 : 12) + rowsH + B + 8 + 10 + (free && phone ? B + 8 : 0);
     let Wb = Wmax;
     let Hb = 0.8 * Wb;
     if (bandBottom + Hb > h - ins.bottom - bottomNeed) { Hb = h - ins.bottom - bottomNeed - bandBottom; Wb = Hb / 0.8; }
@@ -91,6 +95,17 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     const py = by + rowsH;
     const gx = ins.left + (w - ins.left - ins.right - (4 * B + 24)) / 2;
     out.panel = { turnLeft: rect(gx, py, B, B), turnRight: rect(gx + B + 8, py, B, B), swap: rect(gx + 2 * (B + 8), py, B, B), pickUp: rect(gx + 3 * (B + 8), py, B, B) };
+    if (free) {
+      const mid = out.sign;
+      const total = 3 * B + 16;
+      if (phone) {
+        out.slots = [0, 1, 2].map((i) => rect(w / 2 - total / 2 + i * (B + 8) + 40, py + B + 8, B, B));
+        out.clear = rect(w / 2 - total / 2 - B / 2 - 8, py + B + 8, B, B);
+      } else {
+        out.slots = [0, 1, 2].map((i) => rect(mid.x + (mid.w - total) / 2 + i * (B + 8), bandY, B, B));
+        out.clear = rect(ins.left + 14, py, B, B);
+      }
+    }
     out.fall = rect(w - ins.right - 12 - POD, by, POD, POD);
     out.audrey = { x: ins.left + (phone ? 36 : 64), y: h - ins.bottom - 14, s: phone ? 0.8 : 1.1 };
     out.pip = { x: w - ins.right - POD / 2 - 12, y: h - ins.bottom - 14, s: phone ? 0.6 : 0.9 };

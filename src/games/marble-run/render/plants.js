@@ -32,46 +32,80 @@ function stem(ctx, w, len, lean, col = '#2C8A4E', thick = 0.28) {
   ctx.restore();
 }
 
-/** The flower cup at the mouth: an upturned bowl of exactly 1.4 x the mouth width, with water-dark inside. */
+/** The flower cup at the mouth: an upturned bell exactly 1.4 x the mouth width, petals standing behind, water-dark inside. */
 function cup(ctx, w, k, c1, c2, o = {}) {
   const W = w * 1.4;
-  const h = w * (0.5 + 0.2 * k);
+  const ry = w * 0.34;
+  const depth = w * (0.9 + 0.2 * k);
   ctx.save();
-  // back rim
-  const back = ctx.createLinearGradient(0, -h, 0, h);
-  back.addColorStop(0, mix(c1, '#FFFFFF', 0.3));
-  back.addColorStop(1, c2);
-  ctx.fillStyle = back;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, W, h * 0.55, 0, Math.PI, TAU);
-  ctx.bezierCurveTo(W, h * 1.5, -W, h * 1.5, -W, 0);
-  ctx.closePath();
-  ctx.fill();
-  // inside
-  const ins = ctx.createRadialGradient(0, -h * 0.1, 0, 0, 0, W);
-  ins.addColorStop(0, o.inside || '#0E3F3A');
-  ins.addColorStop(1, mix(o.inside || '#0E3F3A', c2, 0.55));
-  ctx.fillStyle = ins;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, W * 0.92, h * 0.5, 0, 0, TAU);
-  ctx.fill();
-  // glint of water and rim
-  ctx.fillStyle = 'rgba(190,245,240,.35)';
-  ctx.beginPath();
-  ctx.ellipse(-W * 0.2, -h * 0.05, W * 0.28, h * 0.14, 0, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = mix(c1, '#FFFFFF', 0.55);
-  ctx.lineWidth = Math.max(1.5, w * 0.08);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, W, h * 0.55, 0, 0, TAU);
-  ctx.stroke();
-  // front lip
-  ctx.fillStyle = c1;
+  // petals standing behind the rim, leaning outward more when asleep
+  const lean = 0.5 - 0.3 * k;
+  for (const [s, off, hh] of [[-1, 0.8, 1.0], [1, 0.8, 0.9], [-1, 0.2, 0.8], [1, 0.25, 0.75], [0, 0, 0.9]]) {
+    ctx.save();
+    ctx.translate(s * W * off, -ry * 0.2);
+    ctx.rotate(s * lean + (s === 0 ? 0 : 0));
+    const ph = w * (0.9 + 0.7 * k) * hh;
+    const g = ctx.createLinearGradient(0, 0, 0, -ph);
+    g.addColorStop(0, c2);
+    g.addColorStop(1, mix(c1, '#FFFFFF', 0.2));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.34, 0);
+    ctx.bezierCurveTo(-w * 0.5, -ph * 0.6, -w * 0.2, -ph, 0, -ph);
+    ctx.bezierCurveTo(w * 0.2, -ph, w * 0.5, -ph * 0.6, w * 0.34, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.18)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    ctx.beginPath();
+    ctx.moveTo(0, -ph * 0.1);
+    ctx.lineTo(0, -ph * 0.85);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // the bell: a rim ellipse tapering to the stem
+  const body = ctx.createLinearGradient(-W, 0, W, 0);
+  body.addColorStop(0, c2);
+  body.addColorStop(0.35, c1);
+  body.addColorStop(1, c2);
+  ctx.fillStyle = body;
   ctx.beginPath();
   ctx.moveTo(-W, 0);
-  ctx.bezierCurveTo(-W * 0.8, h * 1.2, W * 0.8, h * 1.2, W, 0);
-  ctx.bezierCurveTo(W * 0.7, h * 0.4, -W * 0.7, h * 0.4, -W, 0);
+  ctx.bezierCurveTo(-W * 0.9, depth * 0.9, -W * 0.3, depth * 1.1, 0, depth * 1.25);
+  ctx.bezierCurveTo(W * 0.3, depth * 1.1, W * 0.9, depth * 0.9, W, 0);
+  ctx.ellipse(0, 0, W, ry, 0, 0, Math.PI, true);
+  ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.22)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // inside, dark with a bead of light on the water
+  const ins = ctx.createRadialGradient(0, 0, 0, 0, 0, W);
+  ins.addColorStop(0, o.inside || '#0E3F3A');
+  ins.addColorStop(1, mix(o.inside || '#0E3F3A', c2, 0.5));
+  ctx.fillStyle = ins;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, W * 0.94, ry * 0.9, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(190,245,240,.4)';
+  ctx.beginPath();
+  ctx.ellipse(-W * 0.2, -ry * 0.1, W * 0.3, ry * 0.3, 0, 0, TAU);
+  ctx.fill();
+  // lit rim, and a highlight down the bell
+  ctx.strokeStyle = mix(c1, '#FFFFFF', 0.6);
+  ctx.lineWidth = Math.max(1.8, w * 0.09);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, W, ry, 0, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)';
+  ctx.lineWidth = Math.max(2, w * 0.1);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-W * 0.62, ry * 0.8);
+  ctx.quadraticCurveTo(-W * 0.5, depth * 0.7, -W * 0.2, depth * 1.0);
+  ctx.stroke();
   ctx.restore();
 }
 
