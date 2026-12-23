@@ -5,6 +5,7 @@ import SOLS from '../src/games/marble-run/data/solutions.js';
 import { CHAPTERS, PUZZLE_LINES, allLines } from '../src/games/marble-run/data/story.js';
 import { robust, run } from '../src/games/marble-run/sim.js';
 import { valid } from '../src/games/marble-run/place.js';
+import { cleanPuzzlePieces } from '../src/games/marble-run/save.js';
 
 const wide = { dxs: [-0.06, 0, 0.06], vxs: [-0.12, 0, 0.12] };
 
@@ -60,7 +61,7 @@ test('One Scoop at a Time cannot be won without its wheel: the tray holds one le
   const pz = PUZZLES.find((p) => p.id === 'one-scoop');
   assert.deepEqual(pz.tray, { wheel: 1, leaf: 1 });
   // the layout one critic found with two leaves does not fit the tray any more
-  assert.ok(!valid(pz, [{ id: 'a', kind: 'leaf', x: 6.5, y: 6.5, a: 0 }, { id: 'b', kind: 'leaf', x: 4, y: 5.5, a: 15 }]));
+  assert.equal(cleanPuzzlePieces([{ id: 'a', kind: 'leaf', x: 6.5, y: 6.5, a: 0 }, { id: 'b', kind: 'leaf', x: 4, y: 5.5, a: 15 }], pz).length, 1, 'a second leaf is not in the tray');
   let seed = 4242;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const angles = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
