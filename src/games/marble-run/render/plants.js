@@ -34,17 +34,22 @@ function stem(ctx, w, len, lean, col = '#2C8A4E', thick = 0.28) {
 
 /** The flower cup at the mouth: an upturned bell exactly 1.4 x the mouth width, petals standing behind, water-dark inside. */
 function cup(ctx, w, k, c1, c2, o = {}) {
-  const W = w * 1.4;
-  const ry = w * 0.34;
-  const depth = w * (0.9 + 0.2 * k);
+  // c: how shut it is. Asleep (k 0) the head is a closed, drooping bud on its stem; awake it is the open water cup.
+  const c = Math.max(0, 1 - k * 1.25);
+  const W = w * 1.4 * (1 - 0.38 * c);
+  const ry = w * 0.34 * (1 - 0.82 * c);
+  const depth = w * (0.9 + 0.2 * k) * (1 + 0.25 * c);
+  const bottom = depth * 1.25;
   ctx.save();
-  // petals standing behind the rim, leaning outward more when asleep
-  const lean = 0.5 - 0.3 * k;
+  // the sleeping head hangs to one side, about its joint with the stem
+  ctx.translate(0, bottom); ctx.rotate(0.3 * c * (o.dir || 1)); ctx.translate(0, -bottom);
+  // petals standing behind the rim: wide open when awake, folded over each other like a bud when asleep
+  const lean = 0.5 - 0.3 * k - 0.95 * c;
   for (const [s, off, hh] of [[-1, 0.8, 1.0], [1, 0.8, 0.9], [-1, 0.2, 0.8], [1, 0.25, 0.75], [0, 0, 0.9]]) {
     ctx.save();
     ctx.translate(s * W * off, -ry * 0.2);
     ctx.rotate(s * lean + (s === 0 ? 0 : 0));
-    const ph = w * (0.9 + 0.7 * k) * hh;
+    const ph = w * (0.9 + 0.7 * k + 0.5 * c) * hh;
     const g = ctx.createLinearGradient(0, 0, 0, -ph);
     g.addColorStop(0, c2);
     g.addColorStop(1, mix(c1, '#FFFFFF', 0.2));
@@ -63,9 +68,11 @@ function cup(ctx, w, k, c1, c2, o = {}) {
     ctx.moveTo(0, -ph * 0.1);
     ctx.lineTo(0, -ph * 0.85);
     ctx.stroke();
+    // a thin dry tip on every sleeping petal
+    if (c > 0.2) { ctx.strokeStyle = `rgba(122,90,42,${0.85 * c})`; ctx.lineWidth = Math.max(2, w * 0.1); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-w * 0.12, -ph * 0.86); ctx.quadraticCurveTo(0, -ph * 1.08, w * 0.14, -ph * 0.93); ctx.stroke(); }
     ctx.restore();
   }
-  // the bell: a rim ellipse tapering to the stem
+  // the bell: a rim ellipse tapering to the stem (an egg-shaped bud while shut)
   const body = ctx.createLinearGradient(-W, 0, W, 0);
   body.addColorStop(0, c2);
   body.addColorStop(0.35, c1);
@@ -73,7 +80,7 @@ function cup(ctx, w, k, c1, c2, o = {}) {
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.moveTo(-W, 0);
-  ctx.bezierCurveTo(-W * 0.9, depth * 0.9, -W * 0.3, depth * 1.1, 0, depth * 1.25);
+  ctx.bezierCurveTo(-W * 0.9, depth * 0.9, -W * 0.3, depth * 1.1, 0, bottom);
   ctx.bezierCurveTo(W * 0.3, depth * 1.1, W * 0.9, depth * 0.9, W, 0);
   ctx.ellipse(0, 0, W, ry, 0, 0, Math.PI, true);
   ctx.closePath();
@@ -81,18 +88,23 @@ function cup(ctx, w, k, c1, c2, o = {}) {
   ctx.strokeStyle = 'rgba(0,0,0,.22)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  // inside, dark with a bead of light on the water
-  const ins = ctx.createRadialGradient(0, 0, 0, 0, 0, W);
-  ins.addColorStop(0, o.inside || '#0E3F3A');
-  ins.addColorStop(1, mix(o.inside || '#0E3F3A', c2, 0.5));
-  ctx.fillStyle = ins;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, W * 0.94, ry * 0.9, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(190,245,240,.4)';
-  ctx.beginPath();
-  ctx.ellipse(-W * 0.2, -ry * 0.1, W * 0.3, ry * 0.3, 0, 0, TAU);
-  ctx.fill();
+  // inside, dark with a bead of light on the water (only once it opens)
+  if (c < 0.9) {
+    ctx.save();
+    ctx.globalAlpha = 1 - c;
+    const ins = ctx.createRadialGradient(0, 0, 0, 0, 0, W);
+    ins.addColorStop(0, o.inside || '#0E3F3A');
+    ins.addColorStop(1, mix(o.inside || '#0E3F3A', c2, 0.5));
+    ctx.fillStyle = ins;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, W * 0.94, ry * 0.9, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(190,245,240,.4)';
+    ctx.beginPath();
+    ctx.ellipse(-W * 0.2, -ry * 0.1, W * 0.3, ry * 0.3, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
   // lit rim, and a highlight down the bell
   ctx.strokeStyle = mix(c1, '#FFFFFF', 0.6);
   ctx.lineWidth = Math.max(1.8, w * 0.09);
@@ -527,40 +539,105 @@ const DRAW = {
   },
   'great-kapok'(ctx, w, k, o) {
     const d = 1 - k;
-    const trunkH = o.crown ? o.crown : w * 7;
-    const tw = w * (0.7 + 1.5 * k);
-    // thin stem when asleep; a pale buttressed trunk with thorns when awake
-    const g = ctx.createLinearGradient(-tw, 0, tw, 0);
-    g.addColorStop(0, '#8E8F7E');
-    g.addColorStop(0.5, '#D3D2BE');
-    g.addColorStop(1, '#797A68');
+    const r = rng(77);
+    const trunkH = o.crown ? o.crown : w * 9;
+    const top = -trunkH * k;
+    const tw = w * (0.5 + 0.35 * k); // half width of the shaft
+    const bw = w * (1.3 + 1.5 * k); // half width where the buttresses meet the ground
+    const st = o.stem;
+    const edge = (side, y, spread) => side * (tw * (1 + spread * Math.pow(Math.max(0, (y - top) / (st - top)), 3.2)) + (bw - tw) * spread * Math.pow(Math.max(0, (y - top) / (st - top)), 5));
+    // plank roots behind the shaft: three curved fins that flare to the ground
+    for (const [side, reach, hgt] of [[-1, 0.92, 0.42], [1, 1.0, 0.46], [-1, 0.55, 0.3], [1, 0.62, 0.34]]) {
+      const x0 = side * tw * 0.9;
+      const x1 = side * bw * reach;
+      const yTop = st - (st - top) * hgt * (0.35 + 0.65 * k);
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, side > 0 ? '#9C8E6B' : '#4B4232');
+      g.addColorStop(1, side > 0 ? '#6A5F44' : '#2E2A20');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x0, yTop);
+      ctx.bezierCurveTo(x0 + side * w * 0.2, yTop + (st - yTop) * 0.55, x1 - side * w * 0.5, st - w * 0.35, x1, st);
+      ctx.lineTo(x0 * 0.2, st);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,24,14,.5)';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    }
+    // the shaft: a column of bark, lit from the right where the light shaft falls
+    const g = ctx.createLinearGradient(-tw * 1.6, 0, tw * 1.6, 0);
+    g.addColorStop(0, '#4A4132');
+    g.addColorStop(0.4, '#8C7E60');
+    g.addColorStop(0.78, '#CDBF94');
+    g.addColorStop(1, '#7B7050');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(-tw * 0.5, -trunkH * k);
-    ctx.bezierCurveTo(-tw * 0.4, -trunkH * 0.4 * k, -tw * 1.3, o.stem * 0.2, -tw * 2.4, o.stem);
-    ctx.lineTo(tw * 2.4, o.stem);
-    ctx.bezierCurveTo(tw * 1.3, o.stem * 0.2, tw * 0.4, -trunkH * 0.4 * k, tw * 0.5, -trunkH * k);
+    ctx.moveTo(-tw * 0.9, top);
+    for (let i = 0; i <= 12; i += 1) { const y = top + (st - top) * (i / 12); ctx.lineTo(edge(-1, y, 0.5), y); }
+    for (let i = 12; i >= 0; i -= 1) { const y = top + (st - top) * (i / 12); ctx.lineTo(edge(1, y, 0.5), y); }
+    ctx.lineTo(tw * 0.9, top);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(40,50,40,.3)';
+    ctx.strokeStyle = 'rgba(30,24,14,.5)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    // thorned bark band
-    ctx.fillStyle = '#4A4A3A';
-    for (let i = 0; i < 10; i += 1) {
-      const t = i / 10;
-      const yy = -trunkH * k * 0.25 + t * (o.stem + trunkH * k * 0.25) * 0.5;
-      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * tw * (0.6 + t), yy); ctx.lineTo(s * tw * (0.6 + t) + s * w * 0.25, yy + w * 0.08); ctx.lineTo(s * tw * (0.6 + t), yy + w * 0.2); ctx.closePath(); ctx.fill(); }
+    // bark ridges that follow the trunk, and pale conical spines on the young wood
+    ctx.save();
+    ctx.clip();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i += 1) {
+      const f = (i + 0.5) / 9 * 2 - 1;
+      ctx.strokeStyle = i % 2 ? 'rgba(40,32,20,.38)' : 'rgba(235,224,176,.28)';
+      ctx.lineWidth = Math.max(1.4, w * (i % 2 ? 0.09 : 0.06));
+      ctx.beginPath();
+      for (let j = 0; j <= 12; j += 1) { const y = top + (st - top) * (j / 12); const x = (edge(1, y, 0.5) * (f > 0 ? f : 0) + edge(-1, y, 0.5) * (f < 0 ? -f : 0)) + Math.sin(j * 0.9 + i) * w * 0.05; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke();
     }
-    for (const s of [-1, 1]) leafAt(ctx, 0, o.stem * 0.3 * d, s > 0 ? -0.5 : Math.PI + 0.5, w * 1.8, w * 0.7, { ...o.leaf, seed: 140 + s, veins: 5 });
-    cup(ctx, w, k, '#B9C99A', '#5A7A4A', { inside: '#0E3A30' });
-    // the crown of twelve pink-white blossoms
+    ctx.fillStyle = 'rgba(226,214,170,.8)';
+    for (let n = 0; n < 26; n += 1) {
+      const y = top + (st - top) * (0.04 + r() * 0.5);
+      const x = (r() * 2 - 1) * edge(1, y, 0.5) * 0.85;
+      ctx.beginPath(); ctx.moveTo(x - w * 0.07, y + w * 0.05); ctx.lineTo(x, y - w * 0.16); ctx.lineTo(x + w * 0.07, y + w * 0.05); ctx.closePath(); ctx.fill();
+    }
+    // moss gathered low on the shaded side, and a wash of green up the left
+    const mg = ctx.createLinearGradient(0, st * 0.2, 0, st);
+    mg.addColorStop(0, 'rgba(70,140,50,0)');
+    mg.addColorStop(1, 'rgba(70,150,50,.75)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(-bw * 1.2, st * 0.2, bw * 2.4, st * 0.8);
+    ctx.restore();
+    // a bright rim of light down the right edge
+    ctx.strokeStyle = 'rgba(255,244,190,.55)';
+    ctx.lineWidth = Math.max(2, w * 0.09);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let j = 0; j <= 12; j += 1) { const y = top + (st - top) * (j / 12); if (j) ctx.lineTo(edge(1, y, 0.5) - 1.5, y); else ctx.moveTo(edge(1, y, 0.5) - 1.5, y); }
+    ctx.stroke();
+    // a bromeliad rosette and ferns growing on the trunk
+    if (k > 0.3) {
+      const by = top + (st - top) * 0.5;
+      ctx.save();
+      ctx.translate(-tw * 0.7, by);
+      ctx.globalAlpha = Math.min(1, (k - 0.3) * 3);
+      for (let i = 0; i < 9; i += 1) { ctx.save(); ctx.rotate(-2.9 + i * 0.3); ctx.fillStyle = i % 2 ? '#2F9A5A' : '#1C7A48'; ctx.beginPath(); ctx.ellipse(w * 0.4, 0, w * 0.45, w * 0.1, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = '#E2452B'; ctx.beginPath(); ctx.arc(0, 0, w * 0.12, 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(tw * 0.5, top + (st - top) * 0.25);
+      ctx.globalAlpha = Math.min(1, (k - 0.3) * 3);
+      for (let i = 0; i < 4; i += 1) frond(ctx, w * (1.1 + (i % 2) * 0.4), -0.3 + i * 0.55, w * 0.34, '#3FAE62', 7, 0.5);
+      ctx.restore();
+    }
+    for (const sd of [-1, 1]) leafAt(ctx, sd * bw * 0.6, st * 0.9, sd > 0 ? -0.35 : Math.PI + 0.35, w * 1.8, w * 0.6, { ...o.leaf, seed: 140 + sd, veins: 5 });
+    cup(ctx, w * 0.9, k, '#B9C99A', '#5A7A4A', { inside: '#0E3A30' });
+    // the crown of blossoms, in a loose ring around the top of the shaft
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * TAU;
-      const rr0 = w * (2.4 + (i % 3) * 1.1) * k;
+      const rr0 = w * (2.0 + (i % 3) * 0.9) * k;
       ctx.save();
-      ctx.translate(Math.cos(a) * rr0 * 1.5, -trunkH * k + Math.sin(a) * rr0 * 0.8 - w * 0.5);
-      for (let p = 0; p < 5; p += 1) petal(ctx, 0, 0, (p / 5) * TAU, w * 0.9 * k, w * 0.5, '#FFF0F4', '#F7C6D6');
+      ctx.translate(Math.cos(a) * rr0 * 1.5, top + Math.sin(a) * rr0 * 0.8 - w * 0.5);
+      for (let q = 0; q < 5; q += 1) petal(ctx, 0, 0, (q / 5) * TAU, w * 0.9 * k, w * 0.5, '#FFF0F4', '#F7C6D6');
       ctx.fillStyle = '#F4D06A';
       ctx.beginPath();
       ctx.arc(0, 0, w * 0.15 * k, 0, TAU);

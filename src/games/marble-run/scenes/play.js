@@ -1500,7 +1500,9 @@ export function createPlay(G, args) {
   }
   function live(ctx, dt, t) {
     if (!S.sim) rebuildSim();
-    for (const pl of S.plants) draws.plant(ctx, pl, dt, t);
+    // the great kapok stands behind the plants that grow near it, never over them
+    for (const pl of S.plants) if (pl.sp === 'great-kapok') draws.plant(ctx, pl, dt, t);
+    for (const pl of S.plants) if (pl.sp !== 'great-kapok') draws.plant(ctx, pl, dt, t);
     drawLogsAndWheels(ctx);
     drawBends(ctx, dt);
     drawBeads(ctx, dt, t);
