@@ -182,6 +182,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
     freeS.classList.toggle('hidden', mode !== 'forest');
     back.classList.toggle('hidden', !pick);
     grid.classList.toggle('hidden', !pick);
+    slotsEl.classList.toggle('hidden', pick);
     soundPod.classList.toggle('hidden', pick);
     speech.el.classList.toggle('hidden', pick);
     if (pick) buildGrid();
@@ -211,7 +212,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       b.append(cv);
       b.style.width = b.style.height = `${size}px`;
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); G.sounds.press(); G.go('play', { puzzleId: p.id }); });
-      grid.append(b);
+      grid.append(h('div', { class: 'pcell' }, b, h('div', { class: 'plabel' }, PUZZLE_LINES[p.id].name)));
     });
   }
   function buildSlots() {
@@ -239,7 +240,9 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       const items = [stay, nextCh, freeP];
       if (portrait) items.forEach((b, i) => place(b, { x: (G.W - 3 * sw - 2 * 20) / 2 + i * (sw + 20), y: rowY, w: sw, h: sw }));
       else items.forEach((b, i) => place(b, { x: (G.W - 3 * sw - 2 * 24) / 2 + i * (sw + 24), y: rowY, w: sw, h: sw }));
-      place(speech.el, { x: portrait ? 14 : G.W * 0.16, y: portrait ? ins.top + B + 18 : ins.top + 14, w: portrait ? G.W - 28 : G.W * 0.68 - 0, h: L.phone ? 100 : 76 });
+      const topLeft = (calmPod ? G.W - ins.right - 14 - 2 * PW - 10 : G.W - ins.right - 14 - PW) - 12;
+      const sx = portrait ? 14 : G.W * 0.14;
+      place(speech.el, { x: sx, y: portrait ? ins.top + B + 18 : ins.top + 14, w: portrait ? G.W - 28 : Math.min(G.W * 0.68, topLeft - sx), h: L.phone ? 100 : 76 });
     } else if (mode === 'forest') {
       const row = [puzzlesP, goOn, freeS];
       row.forEach((b, i) => place(b, { x: G.W - ins.right - 14 - PW - i * (PW + 12), y: G.H - ins.bottom - 14 - B, w: PW, h: B }));
