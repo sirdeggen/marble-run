@@ -117,7 +117,7 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     }
     out.fall = rect(w - ins.right - 12 - POD, by, POD, POD);
     out.audrey = { x: ins.left + (phone ? (free ? 36 : 58) : 62), y: h - ins.bottom - 14, s: phone ? (free ? 1.3 : 1.85) : Math.min(2.8, (h * 0.245) / 100) };
-    out.pip = { x: w - ins.right - POD / 2 - 12, y: h - ins.bottom - 14, s: phone ? (free ? 0.6 : 0.9) : 0.9 };
+    out.pip = phone ? { x: w - ins.right - POD / 2 - 12, y: h - ins.bottom - 14, s: free ? 0.6 : 0.9 } : { x: ins.left + 236, y: h - ins.bottom - 14, s: 1.3 };
     out.hang = null;
     out.centre = { x: out.board.x + Wb / 2, y: out.board.y + Hb / 2 };
   }

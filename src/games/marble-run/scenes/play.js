@@ -9,7 +9,7 @@ import { HOURS, hourOf } from '../render/palette.js';
 import { plantSprite } from '../render/plants.js';
 import { drawLimb } from './forest.js';
 import { drawVisitor } from '../render/visitors.js';
-import { TAU, clamp, lerp, rng } from '../render/recipes.js';
+import { TAU, clamp, lerp, rng, rr } from '../render/recipes.js';
 import { finish, paintLight, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
 import { solutionOf, FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField, usesIdea } from '../rules.js';
@@ -134,6 +134,7 @@ export function createPlay(G, args) {
   const signEl = h('div', { class: 'chsign hidden', 'aria-hidden': 'true' });
   const card = h('div', { class: 'card hidden' });
   const stones = h('div', { class: 'stones hidden' });
+  let stonesW = 0;
   const resultPods = [
     pod({ icon: 'next', label: 'Next', name: 'next', big: true, onPress: () => goNext() }),
     pod({ icon: 'again', label: 'Again', name: 'again', big: true, onPress: () => again() }),
@@ -196,7 +197,10 @@ export function createPlay(G, args) {
     });
     const bd = L.board;
     place(card, { x: bd.x + bd.w * 0.12, y: bd.y + bd.h * 0.03, w: bd.w * 0.76, h: bd.h * 0.2 });
-    place(stones, { x: bd.x, y: L.portrait ? bd.y + bd.h + 10 : bd.y + bd.h + 8, w: bd.w, h: 64 });
+    // the stones stand to the right of Audrey and Pip, never on them
+    const sx0 = L.portrait || L.phone ? bd.x : Math.max(bd.x, L.pip.x + 78 * L.pip.s + 12);
+    stonesW = bd.x + bd.w - sx0;
+    place(stones, { x: sx0, y: L.portrait ? bd.y + bd.h + 10 : bd.y + bd.h + 8, w: stonesW, h: 64 });
     place(signEl, { x: bd.x + bd.w * 0.5 - Math.min(bd.w * 0.34, 250), y: bd.y + bd.h * 0.075, w: Math.min(bd.w * 0.68, 500), h: Math.min(bd.h * 0.2, 112) });
     board.setAttribute('aria-label', describe());
     layoutStones();
@@ -204,9 +208,9 @@ export function createPlay(G, args) {
   }
   function layoutStones() {
     const L = G.L;
-    const phone = L.phone;
-    const n = phone ? 5 : 10;
-    const unit = L.board.w / n;
+    const phone = true; // five wide stones everywhere, each for two columns of the board: 64 px or more, clear of the characters
+    const n = 5;
+    const unit = (stonesW || L.board.w) / n;
     stones.replaceChildren();
     for (let i = 0; i < n; i += 1) {
       const b = h('button', { type: 'button', class: 'stone', 'aria-label': phone ? `Guess ${i * 2 + 1} to ${i * 2 + 2}` : `Guess ${i + 1}`, 'data-i': i });
@@ -850,7 +854,7 @@ export function createPlay(G, args) {
     if (S.guess && !S.landedDone) {
       S.landedDone = true;
       const gs = guessStone(x);
-      const hit = G.L.phone ? Math.ceil(gs / 2) === Math.ceil(S.guess / 2) : gs === S.guess;
+      const hit = Math.ceil(gs / 2) === Math.ceil(S.guess / 2); // five stones, two columns each
       const f = S.firefly;
       if (f) { f.state = hit ? 'glow' : 'fly'; f.t = 0; f.toX = x; }
       G.sounds.firefly(hit);
@@ -934,7 +938,7 @@ export function createPlay(G, args) {
     paintMidground(ctx, L, { dry: !free && puzzle.chapter === 1, night: !!hr.night, seed });
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
     if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.97, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
-    else { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); }
+    else if (L.phone) { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); } else paintPerch(ctx, 0, L.pip.x + 130, L.audrey.y + 2, 18);
     if (free) paintCanopy(ctx, W, H, L);
     if (!free) paintScenery(ctx, L, puzzle, hr);
     for (const s of sources()) paintDewLeaf(ctx, L, s);
@@ -1361,7 +1365,7 @@ export function createPlay(G, args) {
     const ff = S.firefly;
     if (ff) {
       ff.t += dt;
-      const stoneC = G.L.phone ? ff.stone : ff.stone - 0.5;
+      const stoneC = ff.stone; // a stone stands for two columns: its odd number is the middle of the pair
       let bx = L.board.x + stoneC * u;
       let by = L.board.y + (BOARD.soil + 0.35) * u;
       if (ff.state === 'fly') { const k = ease(ff.t / 1.2); bx = lerp(bx, px(L, ff.toX, 0).x, k); by -= Math.sin(k * Math.PI) * u * 0.8; }
@@ -1472,7 +1476,14 @@ export function createPlay(G, args) {
       ctx.font = `800 ${Math.round(Math.max(18, u * 0.3))}px Grandstander, sans-serif`; ctx.textAlign = 'center';
       ctx.shadowColor = '#06362B'; ctx.shadowBlur = 5; ctx.fillStyle = '#FFF7C8';
       const tw = ctx.measureText(word).width;
-      ctx.fillText(word, clamp(c.x, L.board.x + tw / 2 + 6, L.board.x + L.board.w - tw / 2 - 6), c.y + u * 0.95);
+      const tx = clamp(c.x, L.board.x + tw / 2 + 20, L.board.x + L.board.w - tw / 2 - 20);
+      const ty = c.y + u * 0.95;
+      const fs = Math.round(Math.max(18, u * 0.3));
+      // a dark leaf-green pill behind the words, so that they read on any picture
+      ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(6,50,42,.86)'; ctx.strokeStyle = 'rgba(191,239,208,.8)'; ctx.lineWidth = 2;
+      rr(ctx, tx - tw / 2 - 16, ty - fs * 0.95, tw + 32, fs * 1.5, fs * 0.6); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = '#06362B'; ctx.shadowBlur = 3; ctx.fillStyle = '#FFF7C8';
+      ctx.fillText(word, tx, ty);
       ctx.shadowBlur = 0;
       ctx.setLineDash([9, 8]);
     }
