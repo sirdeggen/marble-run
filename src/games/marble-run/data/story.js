@@ -63,7 +63,7 @@ export const PUZZLE_LINES = {
     invite: 'A long way down, and a mound in between.', success: 'The cecropia spreads its green hands.',
     hint1: 'Go over the mound, then slow down.' },
   'the-jump': { species: 'passionflower', name: 'Passionflower', note: 'Passionflower vines climb with curly tendrils.',
-    invite: 'Tap a stone to guess where the drop will land.', success: 'A passionflower opens, like a small blue star.',
+    invite: 'A drop can fly. Send it across the gap.', success: 'A passionflower opens, like a small blue star.',
     hint1: 'Aim the leaf at the far side of the gap.' },
   'springy': { species: 'bromeliad', name: 'Bromeliad', note: 'A bromeliad keeps a little pool in its leaves.',
     invite: 'This leaf is tight like a drum. Drops bounce.', success: 'The bromeliad holds a bright little pool.',
@@ -87,7 +87,7 @@ export const PUZZLE_LINES = {
     invite: 'A wheel can carry the heavy drop to the log.', success: 'The maidenhair shivers and drinks.',
     hint1: 'Hang the wheel under the dew leaf.' },
   'great-kapok': { species: 'great-kapok', name: 'The Great Kapok', note: 'A kapok can grow taller than ten stories.',
-    invite: 'The oldest seed needs one big gulp.', success: 'The great kapok drinks. A vanilla orchid opens above it.',
+    invite: 'The oldest seed needs one big gulp.', success: 'The kapok drinks. A vanilla orchid opens above.',
     hint1: 'Two small drops must join before they reach it.' },
 };
 
@@ -102,6 +102,7 @@ export const GENERIC = [
   { id: 'g-soil', who: 'narrator', text: 'The soil drank it. Nothing is wasted.' },
   { id: 'g-mend', who: 'narrator', text: 'The tip uncurls. It is mended.' },
   { id: 'g-merge', who: 'narrator', text: 'Two drops touch and become one bigger drop.' },
+  { id: 'g-guess-ask', who: 'narrator', text: 'Tap a stone to guess where the drop will land.' },
   { id: 'g-guess-hit', who: 'narrator', text: 'You guessed it. The firefly glows.' },
   { id: 'g-guess-miss', who: 'narrator', text: 'It landed here. The firefly flies to see.' },
   { id: 'g-guess-skip', who: 'narrator', text: 'Just watch, then. Here it comes.' },

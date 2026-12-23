@@ -232,9 +232,10 @@ export function createPlay(G, args) {
     podNot.classList.toggle('hidden', !S.guessing);
     place(speech.el, G.L.speech);
     card.classList.toggle('hidden', !result);
-    const running = S.phase === 'swell' || S.phase === 'falling';
+    const running = S.phase === 'falling';
     podFall.querySelector('.w').textContent = running ? 'Let it go back' : 'Let it fall';
     podFall.setAttribute('aria-label', running ? 'Let it go back' : 'Let the dewdrop fall');
+    podFall.classList.toggle('waits', S.phase === 'swell');
     refreshPanel();
   }
   function refreshPanel() {
@@ -532,7 +533,7 @@ export function createPlay(G, args) {
     }
   }
   function onKey(e) {
-    if (S.phase !== 'build' && S.phase !== 'after') { if (e.key === ' ' && (S.phase === 'swell' || S.phase === 'falling')) { e.preventDefault(); letFall(); } return; }
+    if (S.phase !== 'build' && S.phase !== 'after') { if (e.key === ' ' && S.phase === 'falling') { e.preventDefault(); letFall(); } return; }
     const sel = S.placed.find((p) => p.id === S.selected);
     if (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); letFall(); return; }
     if (!sel) return;
@@ -585,7 +586,7 @@ export function createPlay(G, args) {
   function startGuess() {
     if (S.phase === 'swell' || S.phase === 'falling' || S.phase === 'success') return;
     S.guessing = true;
-    G.say(free ? 'Tap a stone to guess where the drop will land.' : `${puzzle.id}-invite`);
+    G.say('g-guess-ask');
     updateVisibility();
   }
   function cancelGuess() {
@@ -666,7 +667,8 @@ export function createPlay(G, args) {
 
   // ---- the run -----------------------------------------------------------------------------------------------------------
   function letFall() {
-    if (S.phase === 'swell' || S.phase === 'falling') { endRun(true); return; }
+    if (S.phase === 'swell') return; // patience: a second tap while the bead grows does not take it back
+    if (S.phase === 'falling') { endRun(true); return; }
     if (S.phase === 'success' || !S.ready || S.guessing) return;
     if (!sources().length) { G.say('Put a dew leaf on the board first.', { speak: false }); return; }
     G.sounds.press();

@@ -164,3 +164,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .pod.fall .w { font-size: 19px; line-height: 1.02; max-width: 70px; margin-top: 26px; text-shadow: 0 1px 0 #06555E, 0 2px 4px rgba(0, 50, 60, .7); }
 .pod.fall:hover, .pod.fall:focus-visible { box-shadow: none; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px #FFF2A8) drop-shadow(0 8px 10px rgba(0, 30, 25, .5)); }
 .pod.fall:active, .pod.fall.press { box-shadow: none; }
+.pod.waits { opacity: .55; }
