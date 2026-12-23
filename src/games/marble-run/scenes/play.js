@@ -239,7 +239,8 @@ export function createPlay(G, args) {
     place(speech.el, G.L.speech);
     card.classList.toggle('hidden', !result);
     const running = S.phase === 'falling';
-    podFall.querySelector('.w').textContent = running ? 'Let it go back' : 'Let it fall';
+    podFall.querySelector('.w').innerHTML = running ? 'Let it<br>go back' : 'Let it fall';
+    podFall.classList.toggle('back', running);
     podFall.setAttribute('aria-label', running ? 'Let it go back' : 'Let the dewdrop fall');
     podFall.classList.toggle('waits', S.phase === 'swell');
     refreshPanel();

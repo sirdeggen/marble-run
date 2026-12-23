@@ -15,7 +15,7 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
   const phone = Math.min(w, h) < 600;
   const portrait = h >= w;
   const B = phone ? 64 : 84; // main button side
-  const POD = phone ? 84 : 96;
+  const POD = phone ? 92 : 104;
   const T = free ? (phone ? 64 : portrait ? 72 : 68) : B; // basket tile
   const PW = phone ? 84 : B; // a text pod is a little wider than tall on a phone, so that its word keeps 15 px type
   const out = { w, h, phone, portrait, orientation: portrait ? 'portrait' : 'landscape', btn: B, tile: T, pw: PW };
@@ -155,20 +155,22 @@ export function titleLayout(w, h, ins = NO_INSETS, { hasSave = false } = {}) {
   const phone = Math.min(w, h) < 600;
   const B = phone ? 64 : 84;
   const portrait = h >= w;
-  const SW = phone ? 92 : 104; // the small pods are wider than tall so that their words have room
+  const SW = phone ? 98 : 116; // the small pods are wider than tall so that their words keep clear of the frame
+  const GAP = phone ? 6 : 10;
   const out = { portrait, home: rect(ins.left + 14, ins.top + 10, B, B), sound: rect(w - ins.right - 14 - SW, ins.top + 10, SW, B), grownups: rect(w - ins.right - 14 - SW, h - ins.bottom - 14 - B, SW, B) };
   const bigW = phone ? 220 : 260;
   const bigH = phone ? 112 : 120;
   const names = hasSave ? ['newGame', 'freePlay', 'forest'] : ['freePlay'];
-  const colW = Math.max(bigW, 3 * SW + 20);
+  const colW = Math.max(bigW, 3 * SW + 2 * GAP);
   let x;
   let y;
   if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.585; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
+  x = Math.min(x, w - ins.right - 12 - colW); // the row never touches the screen edge
   out.primary = rect(x + (colW - bigW) / 2, y, bigW, bigH);
   const yy = y + bigH + 14;
   const small = hasSave ? 3 : 1;
-  const rowW = small * SW + (small - 1) * 10;
-  names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (SW + 10), yy, SW, B); });
+  const rowW = small * SW + (small - 1) * GAP;
+  names.forEach((n, i) => { out[n] = rect(x + (colW - rowW) / 2 + i * (SW + GAP), yy, SW, B); });
   out.sign = portrait ? rect(w * 0.06, h * 0.04, w * 0.88, h * 0.26) : rect(w * 0.08, h * 0.08, w * 0.5, h * 0.3);
   return out;
 }
