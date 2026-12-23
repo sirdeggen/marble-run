@@ -17,7 +17,7 @@ export const PUZZLES = [
     sources: [{ x: 2.5, y: 0.8, drops: 1 }], targets: [{ id: 'nest-fern', x: 6.4, y: 4.7, w: 1.2, vmax: 3.4 }],
     fixed: [W('ledge', 4.8, 5.0, 9.6, 5.0, 'stone')], tray: { leaf: 2, moss: 2 } },
   { id: 'long-way-down', uses: ['moss'], idea: 'Speed up to clear the mound, slow down to arrive.', chapter: 2, title: 'The Long Way Down', diff: 5,
-    sources: [{ x: 1, y: 0.6, drops: 1 }], targets: [S('cecropia', 8.5, 0.9, 3.6)],
+    sources: [{ x: 2, y: 0.6, drops: 1 }], targets: [S('cecropia', 7.5, 0.9, 3.6)],
     fixed: [W('mound', 4.4, 7.7, 5.4, 6.2, 'stone'), W('mound2', 5.4, 6.2, 6.4, 7.7, 'stone')], tray: { longleaf: 1, leaf: 2, moss: 2 } },
 
   { id: 'the-jump', idea: 'A steeper, longer slide throws the drop farther. Guess first.', chapter: 3, title: 'The Jump', diff: 5, guess: true,
