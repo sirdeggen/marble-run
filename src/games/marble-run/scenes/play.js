@@ -197,7 +197,11 @@ export function createPlay(G, args) {
       place(p, r);
     });
     const bd = L.board;
-    place(card, { x: bd.x + bd.w * 0.12, y: bd.y + bd.h * 0.03, w: bd.w * 0.76, h: bd.h * 0.2 });
+    // the plant's fact card has its own place: well below the instruction bar, which grows with a long line, and clear of the buttons
+    const barBottom = speech.el.getBoundingClientRect().bottom - G.stage.ui.getBoundingClientRect().top;
+    const cardW = L.phone ? bd.w - 16 : bd.w * 0.76;
+    const cardY = Math.max(bd.y + bd.h * (L.phone ? 0.08 : 0.06), L.speech.y + L.speech.h + 16, barBottom + 16);
+    place(card, { x: bd.x + (bd.w - cardW) / 2, y: cardY, w: cardW, h: L.phone ? 96 : Math.min(112, bd.h * 0.2) });
     // the stones stand to the right of Audrey and Pip, never on them
     const sx0 = L.portrait || L.phone ? bd.x : Math.max(bd.x, L.pip.x + 78 * L.pip.s + 12);
     stonesW = bd.x + bd.w - sx0;

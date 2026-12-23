@@ -20,7 +20,7 @@ export function place(el, r) {
   el.style.left = `${Math.round(r.x)}px`;
   el.style.top = `${Math.round(r.y)}px`;
   el.style.width = `${Math.round(r.w)}px`;
-  if (el.classList.contains('speech')) { el.style.height = 'auto'; el.style.minHeight = `${Math.round(r.h)}px`; } else el.style.height = `${Math.round(r.h)}px`; // a long line grows its leaf, it is never cut
+  if (el.classList.contains('speech') || el.classList.contains('card')) { el.style.height = 'auto'; el.style.minHeight = `${Math.round(r.h)}px`; } else el.style.height = `${Math.round(r.h)}px`; // a long line grows its leaf, it is never cut
 }
 
 const RIB = '<svg class="rib" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M92 92C60 70 40 50 8 8" fill="none" stroke="rgba(217,255,158,.35)" stroke-width="2.4" stroke-linecap="round"/></svg>';

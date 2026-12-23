@@ -81,10 +81,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 @keyframes signlift { to { transform: translateY(-140%) rotate(2deg); opacity: 0; } }
 .calm .chsign { animation: none; }
 .card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 24px; z-index: 4;
-  background: linear-gradient(160deg, rgba(14, 90, 60, .94), rgba(6, 44, 38, .94)); border: 3px solid #A8DB58; border-radius: 40px 12px 40px 12px; box-shadow: 0 12px 22px rgba(0, 30, 25, .5); animation: cardin .6s ease-out both; cursor: pointer; }
+  background: linear-gradient(160deg, rgba(14, 90, 60, .94), rgba(6, 44, 38, .94)); border: 3px solid #A8DB58; border-radius: 40px 12px 40px 12px; box-shadow: 0 12px 22px rgba(0, 30, 25, .5); animation: cardin .7s ease-out .5s both; cursor: pointer; }
+.phone .card { padding: 8px 14px; }
 .card .name { font: 800 34px/1.05 'Grandstander'; color: #FFF7C8; text-shadow: 0 2px 0 #0A3B3A; }
 .card .note { font: 700 24px/1.2 'Andika'; color: #F5FFE6; margin-top: 4px; }
-@keyframes cardin { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cardin { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
 .stones { position: absolute; z-index: 4; }
 .stone { position: absolute; top: 0; padding: 0; border: 0; border-radius: 50% 46% 50% 44%; font: 800 28px 'Grandstander'; color: #F5FFE6; text-shadow: 0 2px 0 #2A3A3C; cursor: pointer;
   background: radial-gradient(circle at 35% 28%, #B4C4C2, #7A8A8C 55%, #4C5C5E); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .25), 0 6px 10px rgba(0, 30, 25, .5); touch-action: none; }
