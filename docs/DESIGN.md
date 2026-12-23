@@ -57,7 +57,7 @@ All people come from `src/cast.js`. Only Audrey appears; no other person is need
 
 | Who | Is | Voice |
 |---|---|---|
-| **Audrey** | The player's part. A thumb-sized forest keeper's apprentice: hair `CAST.audrey.hair` `#E2BD5F` in a ponytail, skin `SKIN` `#F2D0B1`, a leaf cloak, a woven grass satchel. | `who: 'audrey'` (F2). She speaks one line in the whole game (the ending). |
+| **Audrey** | The player's part. A thumb-sized young rainforest explorer of about five: hair `CAST.audrey.hair` `#E2BD5F` in a ponytail, skin `SKIN` `#F2D0B1`, a long-sleeved sunny yellow shirt, full-length denim dungarees, red rubber boots, a small straw sun hat hanging on her back, a woven grass satchel. | `who: 'audrey'` (F2). She speaks one line in the whole game (the ending). |
 | **Pip** | A red-eyed tree frog (real species: eyes red, body green, flanks blue with cream bars, orange toes). By day these frogs sleep with eyes shut, so a Pip with both eyes open means a very thirsty frog. Never speaks. Croaks "kree" (synth). | none |
 | **Narrator** | The storyteller. Warm, plain, a little witty. | `who: 'narrator'`, new entry `'marble-run': { voice: 'F3', speed: 0.78, pitch: 1 }` in `NARRATORS` (the same voice the other games use; no cast member uses F3). |
 | The sleepers | 16 plants (section 4.3). Silent. | none |
@@ -637,7 +637,7 @@ Style (from the brief, followed exactly): **lush rainforest macro world, luminou
 | Water body, rim, spark | `rgba(120,230,230,.18)`, `#BFF3EE`, `#FFFFE0` |
 | Orchid magenta, petal white, ginger red, heliconia orange, bromeliad red | `#C23B8E`, `#FFF6EC`, `#E23B3B`, `#FF7A2B`, `#D6342C` |
 | Pip: back, belly, flank, toes, eye | `#4DC24A`, `#F6EFB0`, `#5F7FE0`, `#FF7F1F`, `#E3122C` |
-| Audrey: hair `CAST.audrey.hair`, skin `SKIN`, cloak, satchel | `#E2BD5F`, `#F2D0B1`, `#1E6B4C`, `#C9A44C` |
+| Audrey: hair `CAST.audrey.hair`, skin `SKIN`, shirt, dungarees, boots, satchel | `#E2BD5F`, `#F2D0B1`, `#F6C443`, `#42719F`, `#D93A33`, `#C9A44C` |
 | Warm UI glow, focus ring | `#FFF2A8` |
 | Text on dark | `#F5FFE6`, shadow `#06362B` |
 
@@ -721,7 +721,7 @@ Drawn as vector parts on canvas in a local box of 100 units, at 1.4x the board s
 * `pointing`: front leg extended 40 units toward the target, toe pad glow `#FFF2A8`, mouth slightly open; used by the hint ladder.
 * `hop` (the quiet 25-second hop): one 14 px hop, no sound.
 
-**Audrey**, local 60 wide x 100 tall, origin at her feet; hair `CAST.audrey.hair` in a **ponytail** (a curved teardrop swinging with 2nd-order lag: spring k 40, damping 6, driven by body motion), skin `SKIN`, leaf cloak (two overlapping lit leaves `#1E6B4C` with veins and a lime rim light) tied with a vine, grass satchel `#C9A44C` with cross-hatching, seed-pod boots `#5A3A24`. Face: round, two brown dot eyes `#3A2A1C` with a white spark, rose cheeks, small smile curve, eyebrows that move; mitten hands with a thumb. States: `idle` (sway 1.5 px, blink, ponytail drift), `glad` (both arms up, hop 14 px, smile wide), `thinking` (hand to chin, eyes up, head tilt), `placing` (arm out toward the last piece, eyes follow the finger), `carrying` (holds a leaf over her head like an umbrella: the title and the rain ending), `listening` (hand cupped to ear: used in the ending). Eyes follow the last touch point within a 4 px radius (not under reduced motion).
+**Audrey**, local 60 wide x 100 tall, origin at her feet; a child of about five, so a big head (face about 40 wide) on a short body with short limbs (arms 11 + 10.5, legs 9.6 + 9.6 plus boot). Hair `CAST.audrey.hair` in a **ponytail** (a curved teardrop swinging with 2nd-order lag: spring k 40, damping 6, driven by body motion) held by a coral tie, skin `SKIN`. Clothes (binding, BIBLE "Clothes and faces"): a long-sleeved yellow shirt `#F6C443` with ribbed cuffs, sturdy full-length denim dungarees `#42719F` (bib with a stitched patch pocket, brass buttons, knee patches, turned-up cuffs), red rubber boots `#D93A33` with a pale rim and a wet gloss, a straw sun hat (only its brim shows behind her shoulders), grass satchel `#C9A44C` with cross-hatching. Never a leaf costume, bare midriff, bare thigh or short skirt. Face: a round, full-cheeked child's face, a short neck, round brown eyes with a white spark and no lash wings or liner, soft short brows, a tiny nose, faint freckles and cheek warmth, a small natural smile drawn as a line (open smile: a dark mouth with a hint of teeth, no lip colour). Hands: a round palm, four short tapering fingers and a thumb. States: `idle` (sway 1.5 px, blink, ponytail drift), `glad` (both arms up, hop 14 px, smile wide), `thinking` (hand to chin, eyes up, head tilt), `placing` (arm out toward the last piece, eyes follow the finger), `carrying` (holds a leaf over her head like an umbrella on a long stalk: the title and the rain ending), `listening` (hand cupped to ear: used in the ending). Eyes follow the last touch point within a 4 px radius (not under reduced motion).
 
 Reactions: a bloom triggers both `glad`; a splash triggers Audrey `thinking` and Pip `thinking`; a hint triggers Pip `pointing`; Home leaves them as they are.
 
@@ -1183,3 +1183,10 @@ Two more critics reviewed the build. Every finding was reproduced (screenshots a
 
 * Weakest screen: free play, where the nine-tile basket stood half on Pip. Pip now stands at 0.85 scale left of the row (layout) and the tiles name themselves.
 * Weakest puzzle: The Long Way Down, in which a fast drop almost never reached the cecropia; it now begins nearer, and splashes in about 9 per cent of one-piece layouts near the start.
+
+## 14. Review, round 3: Audrey's clothes, small labels, the fact card, chapter 1 depth
+
+* **Audrey redrawn for every pose and scene.** The leaf bodice, leaf skirt with bare legs, eyelash wings and lipstick are gone (section 6.4 has the new description). One `drawAudrey` draws all ten poses at every size, so the title, prologue, play, forest, free play, the rest scenes, the New game page and the ending all changed together. Checked at full size in idle, glad, thinking, placing, carrying, listening, pointing, crouching, basket and walking. She is the only person in the game; `src/cast.js` is read only for her hair. The icon and favicon do not show her.
+* **Small labels.** Title pods are 116 wide (98 on a phone) with a 6 px gap on a phone, and the row is moved in so it never touches the screen edge at 390 px. The Let it fall drop is 104 px (92 on a phone); while a drop is falling it reads `Let it / go back` on two lines at 15 px inside the drop. Measured at 1024x768, 768x1024 and 390x844: every label has 10 px or more beside it.
+* **The plant fact card** has its own place: a fade only (no slide up, which used to pass beneath the instruction bar), starting 0.5 s after the success, below the bottom edge of the bar as it is actually drawn (the bar grows with a long line) and clear of the result buttons. On a phone it is the full board width and grows with its text. It stays until she moves on.
+* **Chapter 1 middle distance** (`dryMidground` in `render/scenes.js`): five hazy trunks (pale and soft in the centre, darker and crisper at the sides, lit on the sun side), four lianas with tired leaves, two low mist layers. The play pieces keep their contrast against it.
