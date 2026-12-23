@@ -42,6 +42,26 @@ export async function play({ page, shot, reload, assert, tap, drag }) {
   await shot('play');
 
   async function solve() {
+    await solveSteps();
+    let q = await state();
+    for (let tries = 0; tries < 4; tries += 1) {
+      const c = centre(q.buttons.letFall);
+      await tap(c.x, c.y);
+      await sleep(500);
+      q = await state();
+      if (q.running || q.solved) break;
+    }
+    const end = Date.now() + 25000;
+    for (;;) {
+      q = await state();
+      if (q.solved) break;
+      if (q.settled && !q.solved && Date.now() > end - 22000) throw new Error(`the stored solution of ${q.puzzle} did not bloom`);
+      if (Date.now() > end) throw new Error('timed out waiting for a bloom');
+      await sleep(250);
+    }
+    return until((x) => x.scene === 'success' && x.buttons.next, 8000, 'the success scene');
+  }
+  async function solveSteps() {
     let q = await state();
     const steps = q.solution;
     assert(steps.length > 0, 'the puzzle has a stored solution to follow');
@@ -77,23 +97,7 @@ export async function play({ page, shot, reload, assert, tap, drag }) {
       await tap(q.safe.x, q.safe.y);
       await sleep(200);
     }
-    q = await state();
-    for (let tries = 0; tries < 4; tries += 1) {
-      const c = centre(q.buttons.letFall);
-      await tap(c.x, c.y);
-      await sleep(500);
-      q = await state();
-      if (q.running || q.solved) break;
-    }
-    const end = Date.now() + 25000;
-    for (;;) {
-      q = await state();
-      if (q.solved) break;
-      if (q.settled && !q.solved && Date.now() > end - 22000) throw new Error(`the stored solution of ${q.puzzle} did not bloom`);
-      if (Date.now() > end) throw new Error('timed out waiting for a bloom');
-      await sleep(250);
-    }
-    return until((x) => x.scene === 'success' && x.buttons.next, 8000, 'the success scene');
+    return q;
   }
 
   await solve();
@@ -139,5 +143,57 @@ export async function play({ page, shot, reload, assert, tap, drag }) {
   assert(s.woken.length === 0, 'nothing is woken after Start over');
   assert(s.buttons.begin, 'Begin is back');
   const reset = true;
-  return { solved, continued, reset };
+
+  // the hint ladder on the first puzzle: look here, one piece, the whole path; then the drop falls and blooms
+  s = await press('begin', (q) => q.scene === 'prologue' || q.scene === 'play', 'began again', 2500);
+  if (s.scene === 'prologue') { await sleep(1400); await press('skip', (q) => q.scene === 'play', 'skipped the prologue again', 3000); }
+  s = await until((q) => q.scene === 'play' && q.puzzle === 'first-drop' && !q.signUp, 12000, 'the first puzzle again');
+  await tap(s.safe.x, s.safe.y);
+  for (let level = 1; level <= 3; level += 1) {
+    await sleep(700);
+    await press('hint', (q) => q.line !== s.line || level === 3, `hint ${level} spoken`, 2500);
+  }
+  await sleep(900);
+  s = await state();
+  assert(s.placed.length >= 1, `the third hint sets out the path (found ${s.placed.length} pieces)`);
+  await shot('hint-ladder');
+  {
+    let q = await state();
+    for (let tries = 0; tries < 4; tries += 1) {
+      const c = centre(q.buttons.letFall);
+      await tap(c.x, c.y);
+      await sleep(600);
+      q = await state();
+      if (q.running || q.solved) break;
+    }
+    await until((x) => x.scene === 'success', 30000, 'the hint path blooms');
+  }
+
+  // a guessing puzzle: place its stored layout, press Let it fall, and the stones ask for a guess before the drop leaves
+  await page.evaluate((key) => {
+    const ids = ['first-drop', 'over-the-root', 'both-sides', 'softly', 'the-bank', 'long-way-down'];
+    localStorage.setItem(key, JSON.stringify({ v: 2, story: { puzzle: 'the-jump', prologue: true, ending: false }, woken: Object.fromEntries(ids.map((i) => [i, { curl: 0 }])), pieces: {}, free: { slot: 0, slots: [null, null, null] }, settings: { voice: 'off', calm: false } }));
+  }, 'sparkle-marble-run');
+  await reload();
+  await until((q) => q.scene === 'title', 10000, 'the title with a stage-three save');
+  await press('continue', (q) => q.scene === 'play' && q.puzzle === 'the-jump', 'opened The Jump', 3000);
+  s = await until((q) => !q.signUp, 8000, 'The Jump ready');
+  await tap(s.safe.x, s.safe.y);
+  s = await solveSteps();
+  {
+    let q = await state();
+    for (let tries = 0; tries < 4 && !q.guess; tries += 1) {
+      const c = centre(q.buttons.letFall);
+      await tap(c.x, c.y);
+      await sleep(600);
+      q = await state();
+    }
+    assert(q.guess && q.guess.stones.length >= 3, 'The Jump asks for a guess with stones');
+    assert(/guess/i.test(q.line), `the line asks for a guess: "${q.line}"`);
+    await shot('guess');
+    const st = q.guess.stones[Math.min(2, q.guess.stones.length - 1)];
+    await tap(st.x + st.w / 2, st.y + st.h / 2);
+    await until((x) => x.scene === 'success', 40000, 'The Jump blooms after a guess');
+  }
+  return { solved: solved + 3, continued, reset };
 }
