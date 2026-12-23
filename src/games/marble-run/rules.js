@@ -131,12 +131,22 @@ export function matches(placed, want) {
   return placed.some((p) => sameKind(p, want) && Math.hypot(p.x - want.x, p.y - want.y) <= 0.5 + 1e-9 && Math.abs((p.a || 0) - (want.a || 0)) <= 15);
 }
 
-/** Level 1: the first stored piece's centre. Level 2: the first stored piece not matched yet. Level 3: the whole list. */
+/** Which kind of piece each puzzle's first hint line talks about (the ring goes on that piece). Others use the first stored piece. */
+export const HINT1_KIND = { softly: 'moss', springy: 'cap', 'double-bounce': 'cap', 'throw-far': 'seesaw', 'one-scoop': 'wheel', 'up-and-down': 'wheel', 'the-bank': 'leaf' };
+
+/** True when the layout holds every kind of piece the puzzle exists to teach (puzzle.uses). */
+export const usesIdea = (puzzle, placed) => (puzzle?.uses || []).every((k) => placed.some((p) => p.kind === k));
+
+/** Level 1: the centre of the piece the hint line is about. Level 2: the first stored piece not matched yet. Level 3: the whole list. */
 export function hintFor(puzzleId, placed, level) {
   const sol = solutionOf(puzzleId);
   if (!sol.length) return null;
-  if (level <= 1) return { level: 1, at: { x: sol[0].x, y: sol[0].y }, line: 'g-hint-1', piece: sol[0] };
+  const kind = HINT1_KIND[puzzleId];
+  const first = (kind && sol.find((q) => q.kind === kind)) || sol[0];
+  if (level <= 1) return { level: 1, at: { x: first.x, y: first.y }, line: 'g-hint-1', piece: first };
   if (level === 2) {
+    // the piece the first hint rang is shown first; once it is placed, the first one not matched yet
+    if (!matches(placed, first)) return { level: 2, piece: first, at: { x: first.x, y: first.y }, line: 'g-hint-2' };
     const used = [];
     let want = null;
     for (const s of sol) {

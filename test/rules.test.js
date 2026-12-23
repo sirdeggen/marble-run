@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { PUZZLES } from '../src/games/marble-run/data/puzzles.js';
-import { afterSuccess, createPause, createUndo, curlAfterSplash, frontier, guessStone, hintFor, isCurled, makePiece, matches, mendAfterDrink, met, nudge, swapped, turned } from '../src/games/marble-run/rules.js';
+import { afterSuccess, createPause, createUndo, curlAfterSplash, frontier, guessStone, hintFor, isCurled, makePiece, matches, mendAfterDrink, met, nudge, swapped, turned, usesIdea, HINT1_KIND } from '../src/games/marble-run/rules.js';
 import { defaults } from '../src/games/marble-run/save.js';
 
 const pz = (id) => PUZZLES.find((p) => p.id === id);
@@ -26,12 +26,14 @@ test('undo walks back place, move, turn, swap and pick up, 40 deep', () => {
 test('hint ladder: level 1 is the first stored piece, level 2 the first unmatched, level 3 the whole path', () => {
   const sol = hintFor('softly', [], 3).pieces;
   assert.equal(sol.length, 3);
+  // 'Try moss near the end of the path': both hints ring the first moss, not the top leaf
+  const moss = sol.find((q) => q.kind === 'moss');
   const h1 = hintFor('softly', [], 1);
-  assert.deepEqual(h1.at, { x: sol[0].x, y: sol[0].y });
-  assert.deepEqual(hintFor('softly', [], 2).piece, sol[0]);
-  const placed = [{ id: 'a', kind: 'leaf', x: sol[0].x + 0.5, y: sol[0].y, a: sol[0].a + 15 }];
-  assert.ok(matches(placed, sol[0]));
-  assert.deepEqual(hintFor('softly', placed, 2).piece, sol[1]);
+  assert.deepEqual(h1.at, { x: moss.x, y: moss.y });
+  assert.deepEqual(hintFor('softly', [], 2).piece, moss);
+  const placed = [{ id: 'a', kind: 'moss', x: moss.x + 0.5, y: moss.y, a: moss.a + 15 }];
+  assert.ok(matches(placed, moss));
+  assert.deepEqual(hintFor('softly', placed, 2).piece, sol[0]);
   assert.ok(!matches([{ id: 'a', kind: 'leaf', x: sol[0].x + 1, y: sol[0].y, a: sol[0].a }], sol[0]));
   assert.ok(!matches([{ id: 'a', kind: 'leaf', x: sol[0].x, y: sol[0].y, a: sol[0].a + 30 }], sol[0]));
 });
@@ -79,4 +81,20 @@ test('no scene is advanced by a timer: app.js has no setTimeout', () => {
   const dir = new URL('../src/games/marble-run/', import.meta.url);
   const src = fs.readFileSync(new URL('app.js', dir), 'utf8');
   assert.ok(!/setTimeout/.test(src), 'app.js must not use setTimeout');
+});
+
+test('usesIdea: a layout counts only if it holds every kind the puzzle teaches', () => {
+  const p = pz('one-scoop');
+  assert.ok(!usesIdea(p, [{ kind: 'leaf' }, { kind: 'leaf' }]));
+  assert.ok(usesIdea(p, [{ kind: 'leaf' }, { kind: 'wheel' }]));
+  assert.ok(usesIdea(pz('first-drop'), []));
+});
+
+test('hint 1 rings the piece its line talks about, for every puzzle, and hint 2 shows that same piece first', () => {
+  for (const p of PUZZLES) {
+    const h1 = hintFor(p.id, [], 1);
+    const kind = HINT1_KIND[p.id];
+    if (kind) assert.equal(h1.piece.kind, kind, p.id);
+    assert.deepEqual(hintFor(p.id, [], 2).piece, h1.piece, p.id);
+  }
 });
