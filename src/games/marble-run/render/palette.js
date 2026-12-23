@@ -9,7 +9,7 @@ export const P = {
   soil: '#3B2A1E', soil2: '#5A3F2B', rimWater: '#BFF3EE', spark: '#FFFFE0',
   orchid: '#C23B8E', petal: '#FFF6EC', ginger: '#E23B3B', heliconia: '#FF7A2B', brom: '#D6342C',
   pipBack: '#4DC24A', pipBack2: '#7BE04F', pipBelly: '#F6EFB0', pipFlank: '#5F7FE0', pipToe: '#FF7F1F', pipEye: '#E3122C',
-  cloak: '#1E6B4C', satchel: '#C9A44C', boots: '#5A3A24',
+  satchel: '#C9A44C', boots: '#5A3A24',
   glow: '#FFF2A8', text: '#F5FFE6', textShadow: '#06362B',
 };
 
