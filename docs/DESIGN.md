@@ -322,7 +322,7 @@ Fifteen designed puzzles in five chapters. The data is in `docs/design/puzzles.m
 | 10 | `tip-the-log` | 4 | 5 | A heavy drop on the log’s high end tips it and throws the bead up. | 1 leaf | tender | 12 | 1.14 % | 25 % of 4 | - |
 | 11 | `heavy-enough` | 4 | 6 | Two small drops join into one heavy drop that is enough. | 2 leaf, 1 moss | tender | 82 | 0.59 % | 25 % of 4 | no one small drop: 1 |
 | 12 | `throw-far` | 4 | 7 | She places the log herself, so she chooses how far the throw reaches. | 1 seesaw, 2 leaf | tender | 18 | 0 % | 44 % of 9 | no seesaw: 0 |
-| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 2 leaf | tender | 9 | 0.06 % | 11 % of 9 | no wheel: 2 |
+| 13 | `one-scoop` | 5 | 7 | A wheel lowers a drop softly, one scoop at a time. | 1 wheel, 1 leaf | tender | 8 | 0 % | 44 % of 9 | no wheel: 0 |
 | 14 | `up-and-down` | 5 | 8 | The wheel can carry a heavy drop gently to the log; the log lifts the bead; a leaf catches it. | 1 leaf, 1 wheel | tender | 6 | 0 % | 25 % of 8 | no wheel: 0 |
 | 15 | `great-kapok` | 5 | 10 | Everything together: join, carry, lift, lower, and two sleepers. | 1 leaf, 1 moss, 1 wheel | tender, tender | 4 (hand-built) | 0.08 % | 42 % of 12 | no moss: 0; no wheel: 0 |
 
@@ -512,17 +512,17 @@ Chapter 4, difficulty 7. **The one new idea:** She places the log herself, so sh
 
 #### 13. One Scoop at a Time (`one-scoop`)
 
-Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one scoop at a time. Wakes: Moth orchid (`moth-orchid`). The first wheel. The moth orchid is tender (limit 3.4 u/s) and a free fall arrives at 7; the wheel hands the drop on at 2.4 to 3.0 u/s. The wheel must sit with a scoop under the arriving drop (0.3 to 0.4 u off centre), not under an axle tip. Every stored layout uses the wheel. 9 layouts met.
+Chapter 5, difficulty 7. **The one new idea:** A wheel lowers a drop softly, one scoop at a time. Wakes: Moth orchid (`moth-orchid`). The first wheel. The moth orchid is tender (limit 3.4 u/s) and a free fall arrives at 7; the wheel hands the drop on at 2.4 to 3.0 u/s. The wheel must sit with a scoop under the arriving drop (0.3 to 0.4 u off centre), not under an axle tip. Every stored layout uses the wheel. 8 layouts met.
 
 ![plan of one-scoop](design/img/one-scoop.png)
 
 * Sources: (4.5, 0.8) 1 drop
 * Sleepers: `moth-orchid` mouth (8.2, 6.8) half width 0.6, gentle limit 3.4
 * Fixed scenery: wood `perch` (6.8, 7.1) to (9.6, 7.1)
-* Tray: 1 wheel, 2 leaf
-* Stored solution 1 (2 pieces): wheel (5, 5) spin R ; leaf (6.5, 6.5) turn 15. Result: drinks at 3.0 u/s, blooms at 6.5 s.
-* Stored solution 2 (3 pieces): leaf (4.5, 4) turn 30 ; wheel (8, 5.5) spin R ; leaf (6, 6) turn 0. Result: drinks at 3.0 u/s, blooms at 2.6 s.
-* Exact data (machine form): `[[{"kind":"wheel","x":5,"y":5,"dir":"R"},{"kind":"leaf","x":6.5,"y":6.5,"a":15}],[{"kind":"leaf","x":4.5,"y":4,"a":30},{"kind":"wheel","x":8,"y":5.5,"dir":"R"},{"kind":"leaf","x":6,"y":6,"a":0}]]`
+* Tray: 1 wheel, 1 leaf
+* Stored solution 1 (2 pieces): leaf (4.5, 1.5) turn 30 ; wheel (7, 6) spin R. Result: drinks at 2.5 u/s, blooms at 3.5 s.
+* Stored solution 2 (2 pieces): wheel (5, 3) spin R ; leaf (6.5, 6.5) turn 15. Result: drinks at 3.2 u/s, blooms at 6.3 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":4.5,"y":1.5,"a":30},{"kind":"wheel","x":7,"y":6,"dir":"R"}],[{"kind":"wheel","x":5,"y":3,"dir":"R"},{"kind":"leaf","x":6.5,"y":6.5,"a":15}]]`
 * Lines: invite "Let the wheel carry the drop down softly."; success "The moth orchid drinks, one scoop at a time."; hint 1 "Land the drop in a scoop, not on a tip."; field note "Moth orchids have flowers like pale moths."
 
 #### 14. Up and Down (`up-and-down`)
@@ -1040,7 +1040,7 @@ The gate also checks: no page scrolling, no external requests, no 4xx/5xx, contr
 
 `node docs/design/verify.mjs` (about 20 s) checks: all 15 puzzles have two stored solutions (see the ladder); each is a valid placement under `place.mjs`; each wins in the reference simulator; each still wins for 25 combinations of spawn x (+-0.06) and sideways speed (+-0.12); each uses only tray pieces and not more of a kind than the tray holds; an empty board wins none; every line of text has at most 12 words, a known speaker and no exclamation mark. `node docs/design/make-doc.mjs` regenerates this file from `parts/*.md` and the data (the plan pictures `docs/design/img/*.png` were drawn with `render.mjs`).
 
-`node docs/design/measure.mjs` (about 2 minutes) writes `measure.json`: how open each puzzle is (random layouts that win, forgiving neighbours) and the necessity tests (the same search with a piece kind taken out of the tray, and with one small drop instead of two). Moss, the springy leaf and the log are needed (0 layouts found without them); the wheel is needed in puzzle 14 (0) and puzzle 15 (0) and has a fiddly leaf-only fluke in puzzle 13 (2 layouts; a random search finds a few more, about one in 8 000 random layouts); the single small drop has one fluke in puzzle 11. Flukes are left in: they are real physics, and a child who finds one has earned it. The game is honest about them: a puzzle that exists to teach a piece (`uses` in `puzzles.mjs`) and is won without it says "It drinks. Your own way works too." instead of its success line, and does not teach the chapter idea afterwards (`usesIdea` in `rules.js`). Round 1 widened the mouths of the fern, the nest fern and the bromeliad and put the better stored path first for The Bank; the moss is still needed there except for two flukes (the hill climb finds 2 layouts without it) and the share of forgiving neighbours rose from 7 to 29 per cent.
+`node docs/design/measure.mjs` (about 2 minutes) writes `measure.json`: how open each puzzle is (random layouts that win, forgiving neighbours) and the necessity tests (the same search with a piece kind taken out of the tray, and with one small drop instead of two). Moss, the springy leaf and the log are needed (0 layouts found without them); the wheel is needed in puzzle 14 (0) and puzzle 15 (0) and was skippable in puzzle 13 until round 1, where the tray was cut to one wheel and one leaf: a single leaf never wins (0 in 420 000 random layouts), while 8 robust wheel layouts were found in 124 000; the single small drop has one fluke in puzzle 11. Flukes are left in: they are real physics, and a child who finds one has earned it. The game is honest about them: a puzzle that exists to teach a piece (`uses` in `puzzles.mjs`) and is won without it says "It drinks. Your own way works too." instead of its success line, and does not teach the chapter idea afterwards (`usesIdea` in `rules.js`). Round 1 widened the mouths of the fern, the nest fern and the bromeliad and put the better stored path first for The Bank; the moss is still needed there except for two flukes (the hill climb finds 2 layouts without it) and the share of forgiving neighbours rose from 7 to 29 per cent.
 
 The search that found the layouts (`search.mjs`: random placement, hill climbing with `score`, `prune` to remove unneeded pieces, `curate.mjs` to store two) is kept so a changed number can be re-checked. If a constant in `sim.mjs` is changed (gravity, a friction, a lever stop) re-run `curate.mjs <id>` for every puzzle and read `verify.mjs`.
 
@@ -1134,11 +1134,12 @@ Two critics reviewed the finished build. Every finding was reproduced; this is w
 * **Art.** The light of the hour (`paintLight`: a low gold sun for dawn, a morning shaft, a hard top light with dark edges for noon, amber from the right for the afternoon), a darker, crisper middle layer, the plate behind the board halved in blur and veil, pieces with a contact shadow; the dewdrop drawn 2.15 x its physical size with a halo, a dark rim, a caustic crescent and a streak that fades over 0.42 s, ripples, droplets and a glint on every landing and a leaf that bends 1.5 to 5 degrees and springs back; sleepers drawn 140 to 170 px across on dry earth that droop until they drink; Audrey redrawn (face, ears, lashes, freckles, hands with fingers, leaf dress with veins, a fuller ponytail, rim light, ten poses including crouching, pointing and the basket); Pip with a wet gloss; the Forest redrawn (next point); the prologue's first picture (plates of cracked earth, wilted leaves) and a slow push-in on every panel; a hanging chapter sign with a painted medallion; the title with sun shafts and a mossy log; a paper page for grown-ups; speech leaves in three looks (dew, bark, glass); Let it fall as a glass drop; a free-play canopy of its own.
 * **The Forest.** Two limbs (bark, moss, ferns, vines; `LIMBS` in `species.js`) carry the seven epiphytes, nine ground plants stand in three rows (far, middle, near) with atmospheric haze on the far ones, the floor is a hazy far hill, a middle bank and near soil with roots, sleepers that have not drunk are small dry seed-mounds (or a moss pad with a seed on a limb), the Great Kapok is a pale ghost until it drinks, the light is the chapter's hour, fireflies drift over the floor once four are awake. `test/forest.test.js` checks that no two sleepers overlap and that none stands where Audrey, Pip, the buttons or the speech leaf are, in both orientations.
 
+* **One Scoop at a Time can no longer be won without the wheel.** Its tray is one wheel and one leaf (it was two leaves), two new stored layouts, a test with 40 000 seeded single-leaf layouts. Any other puzzle won without the piece it exists to teach (`uses`) says "It drinks. Your own way works too." and leaves the chapter idea out.
+
 ### 12.2 Not changed, and why
 
 * **"The prologue is five identical screens."** Wrong: the five panels are five different pictures (the dry floor, Audrey beside a ladybird on a huge leaf, Pip with one eye open, the bead growing, the drop and the seedling), as `docs/design/parts/06-art.md` says. The critic's script most likely did not advance past the first. The first picture was weak, though, and was redrawn.
 * **"Undo is spoken when the stack is empty."** Wrong: `doUndo` returns before it says anything when there is nothing to undo (the undo sound still plays).
 * **"Listeners creep by two per replay."** Not reproduced: after a forced garbage collection the count is flat over eight replays (91 listeners, 238 nodes).
 * **"Free play needs a Story pod."** Free play has the Forest pod and the Forest has Go on, two taps to the story; a sixth pod in the left column would stand on Audrey.
-* **One scoop.** The leaf-only layouts are real physics and stay (see the appendix), but the game no longer says something untrue about them.
 * **The first-drop and over-the-root ladder.** The first is intentionally open; the second was widened.

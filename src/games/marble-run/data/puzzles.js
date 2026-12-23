@@ -42,7 +42,7 @@ export const PUZZLES = [
 
   { id: 'one-scoop', uses: ['wheel'], idea: 'A wheel lowers a drop softly, one scoop at a time.', chapter: 5, title: 'One Scoop at a Time', diff: 7,
     sources: [{ x: 4.5, y: 0.8, drops: 1 }], targets: [{ id: 'moth-orchid', x: 8.2, y: 6.8, w: 0.6, vmax: 3.4 }],
-    fixed: [W('perch', 6.8, 7.1, 9.6, 7.1, 'wood')], tray: { wheel: 1, leaf: 2 } },
+    fixed: [W('perch', 6.8, 7.1, 9.6, 7.1, 'wood')], tray: { wheel: 1, leaf: 1 } },
   { id: 'up-and-down', must: ['tip'], uses: ['wheel'], idea: 'The wheel can carry a heavy drop gently to the log; the log lifts the bead; a leaf catches it.', chapter: 5, title: 'Up and Down', diff: 8,
     sources: [{ x: 1, y: 0.8, drops: 1, mass: 2 }], targets: [{ id: 'maidenhair', x: 8.4, y: 6.8, w: 0.6, need: 0.5, vmax: 3.4 }],
     fixed: [{ type: 'seesaw', id: 'log', x: 4, y: 5.6, rest: 'R' }, W('perch', 7.6, 7.1, 9.6, 7.1, 'wood')], tray: { leaf: 1, wheel: 1 } },

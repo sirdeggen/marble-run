@@ -86,7 +86,7 @@ test('the log tips for a heavy drop and throws its bead; a small drop alone does
 
 test('the wheel carries a drop for at least 2 s', () => {
   const pz = byId('one-scoop');
-  const S = create(pz, SOLS[pz.id].solutions[0]);
+  const S = create(pz, SOLS[pz.id].solutions[1]); // the wheel is p0 in this one
   let riding = 0;
   for (let i = 0; i < 1500 && !won(S); i += 1) { step(S); if (S.drops.some((d) => !d.dead && d.on === 'p0' && d.m >= 1)) riding += DT; }
   assert.ok(riding >= 2, `rode ${riding}`);

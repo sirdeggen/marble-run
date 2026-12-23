@@ -480,14 +480,30 @@ export default {
   ]
  },
  "one-scoop": {
-  "found": 9,
+  "found": 8,
   "solutions": [
+   [
+    {
+     "id": "p0",
+     "kind": "leaf",
+     "x": 4.5,
+     "y": 1.5,
+     "a": 30
+    },
+    {
+     "id": "p1",
+     "kind": "wheel",
+     "x": 7,
+     "y": 6,
+     "dir": "R"
+    }
+   ],
    [
     {
      "id": "p0",
      "kind": "wheel",
      "x": 5,
-     "y": 5,
+     "y": 3,
      "dir": "R"
     },
     {
@@ -496,29 +512,6 @@ export default {
      "x": 6.5,
      "y": 6.5,
      "a": 15
-    }
-   ],
-   [
-    {
-     "id": "p0",
-     "kind": "leaf",
-     "x": 4.5,
-     "y": 4,
-     "a": 30
-    },
-    {
-     "id": "p1",
-     "kind": "wheel",
-     "x": 8,
-     "y": 5.5,
-     "dir": "R"
-    },
-    {
-     "id": "p2",
-     "kind": "leaf",
-     "x": 6,
-     "y": 6,
-     "a": 0
     }
    ]
   ]

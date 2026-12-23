@@ -98,12 +98,12 @@
   }
  },
  "one-scoop": {
-  "randomPct": 0.06,
-  "validSampled": 3345,
-  "nearPct": 11,
+  "randomPct": 0,
+  "validSampled": 5419,
+  "nearPct": 44,
   "nearN": 9,
   "ablation": {
-   "wheel": 2
+   "wheel": 0
   }
  },
  "up-and-down": {

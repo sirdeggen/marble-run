@@ -811,6 +811,14 @@ export function createPlay(G, args) {
       G.markPieces();
     }
   }
+  /** What a drop rests on, from the id of the owner of the surface it touched (a placed piece or a fixed piece of the scenery). */
+  function surfaceMat(owner) {
+    const piece = S.placed.find((q) => q.id === owner);
+    if (piece) return piece.kind === 'moss' || piece.kind === 'wheel' ? 'moss' : piece.kind === 'cap' ? 'cap' : 'leaf';
+    const fx = (puzzle?.fixed || []).find((q) => q.id === owner);
+    if (fx) return fx.mat || (fx.type === 'seesaw' ? 'leaf' : 'wood');
+    return 'leaf';
+  }
   /** A drop that settles and stays: it soaks in. The line names what it rests on (never moss when there is none). */
   function onSink(e) {
     const c = px(G.L, e.x, e.y);
@@ -820,7 +828,7 @@ export function createPlay(G, args) {
     landed(e.x);
     if (guessed || S.solved || S.said.has('stall')) return;
     S.said.add('stall');
-    const mat = S.sim.drops.find((q) => q.id === e.id)?.on?.mat;
+    const mat = surfaceMat(S.sim.drops.find((q) => q.id === e.id)?.on);
     G.say(mat === 'moss' ? 'g-stall' : mat === 'stone' || mat === 'wood' ? 'g-stall-hard' : 'g-stall-flat');
   }
   /** Nothing has moved for a few seconds: the drops soak in, so a run never hangs on a lip. */

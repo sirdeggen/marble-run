@@ -55,3 +55,21 @@ test('every puzzle has lines; every line has at most 12 words, a known speaker, 
     assert.ok(!/!/.test(l.text), l.id);
   }
 });
+
+test('One Scoop at a Time cannot be won without its wheel: the tray holds one leaf, and 40 000 seeded single-leaf layouts never win', () => {
+  const pz = PUZZLES.find((p) => p.id === 'one-scoop');
+  assert.deepEqual(pz.tray, { wheel: 1, leaf: 1 });
+  // the layout one critic found with two leaves does not fit the tray any more
+  assert.ok(!valid(pz, [{ id: 'a', kind: 'leaf', x: 6.5, y: 6.5, a: 0 }, { id: 'b', kind: 'leaf', x: 4, y: 5.5, a: 15 }]));
+  let seed = 4242;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const angles = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
+  let tried = 0;
+  for (let i = 0; i < 40000; i += 1) {
+    const leaf = { id: 'p0', kind: 'leaf', x: Math.round((0.5 + rnd() * 9) * 2) / 2, y: Math.round((0.5 + rnd() * 6.5) * 2) / 2, a: angles[Math.floor(rnd() * angles.length)] };
+    if (!valid(pz, [leaf])) continue;
+    tried += 1;
+    assert.ok(!run(pz, [leaf], { seconds: 10 }).won, JSON.stringify(leaf));
+  }
+  assert.ok(tried > 5000);
+});
