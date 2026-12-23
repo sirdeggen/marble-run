@@ -856,7 +856,8 @@ export function createPlay(G, args) {
     }
   }
   function bloom(pl) {
-    pl.openT = 1; pl.ring = 0;
+    pl.openT = 1; pl.ring = 0; pl.arrive = 0;
+    { const c = px(G.L, pl.t.x, pl.t.y); S.fx.push({ type: 'burst', x: c.x, y: c.y, t: 0, max: 1.1 }); }
     G.sounds.bloom();
     G.later(250, () => G.sounds.kree(true));
     audrey.set('glad'); pip.set('glad');
@@ -1073,9 +1074,23 @@ export function createPlay(G, args) {
         const vis = SPECIES[pl.sp]?.visitor;
         if (vis && pl.sp !== 'great-kapok') {
           const k = Math.min(1, (pl.open - 0.9) * 10);
-          const vx = c.x + Math.sin(t * 0.8 + pl.t.x) * w * 1.3;
-          const vy = c.y - w * (3.2 + 0.4 * Math.cos(t * 1.1));
-          ctx.save(); ctx.globalAlpha = k; drawVisitor(ctx, vis, vx, vy, Math.max(0.8, w / 26), t); ctx.restore();
+          let vx = c.x + Math.sin(t * 0.8 + pl.t.x) * w * 1.3;
+          let vy = c.y - w * (3.2 + 0.4 * Math.cos(t * 1.1));
+          let beat = t;
+          // it flies in along a curve from the edge of the board, its wings a blur until it settles
+          if (pl.arrive !== undefined && pl.arrive >= 0 && !G.reduced) {
+            pl.arrive += dt;
+            const a = clamp(pl.arrive / 1.5, 0, 1);
+            const e = a * a * (3 - 2 * a);
+            const sx = c.x < L.board.x + L.board.w / 2 ? L.board.x - 40 : L.board.x + L.board.w + 40;
+            const sy = c.y - 5 * u;
+            const mx = (sx + vx) / 2; const my = Math.min(sy, vy) - 2.2 * u;
+            vx = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * mx + e * e * vx;
+            vy = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * my + e * e * vy;
+            beat = t * (1 + 2.2 * (1 - e));
+            if (a >= 1) pl.arrive = -1;
+          }
+          ctx.save(); ctx.globalAlpha = k; drawVisitor(ctx, vis, vx, vy, Math.max(0.8, w / 26), beat); ctx.restore();
         }
       }
       // bloom ring and pollen
@@ -1217,6 +1232,18 @@ export function createPlay(G, args) {
         ctx.save();
         ctx.strokeStyle = `rgba(225,255,250,${0.7 * (1 - k)})`; ctx.lineWidth = 2 * (1 - k) + 0.6;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, u * (0.12 + 0.55 * k), u * (0.04 + 0.14 * k), 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+      } else if (f.type === 'burst') {
+        // a burst of warm light where the plant opens, with a shaft of it falling from above
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const R = u * (0.9 + 2.2 * k);
+        const bg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
+        bg.addColorStop(0, `rgba(255,236,150,${0.7 * (1 - k)})`); bg.addColorStop(1, 'rgba(255,236,150,0)');
+        ctx.fillStyle = bg; ctx.fillRect(f.x - R, f.y - R, 2 * R, 2 * R);
+        const sg = ctx.createLinearGradient(0, f.y - u * 4, 0, f.y);
+        sg.addColorStop(0, 'rgba(255,240,170,0)'); sg.addColorStop(1, `rgba(255,240,170,${0.32 * (1 - k)})`);
+        ctx.fillStyle = sg; ctx.fillRect(f.x - u * 0.5, f.y - u * 4, u, u * 4);
         ctx.restore();
       } else if (f.type === 'glint') {
         ctx.save();

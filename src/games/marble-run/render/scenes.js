@@ -310,6 +310,7 @@ export function paintForeground(W, H, o) {
   const g = c.getContext('2d');
   g.translate(W * 0.02, H * 0.02);
   const r = rng((o.seed || 1) + 40);
+  const rims = [];
   const leaves = blurred((b) => {
     const corners = o.corners || [[0, H, -0.75, 1], [W, H, 3.85, 1], [0, 0, 0.8, 0.6], [W, 0, 2.35, 0.6]];
     for (const [cx, cy, a, sz] of corners) {
@@ -325,6 +326,7 @@ export function paintForeground(W, H, o) {
         gr.addColorStop(0.5, mix('#16804F', hr.sky[2], 0.3 + hr.dim * 0.5));
         gr.addColorStop(1, mix('#07352A', hr.sky[2], 0.3 + hr.dim * 0.3));
         b.translate(len * 0.45, 0);
+        rims.push({ m: b.getTransform(), len, wid });
         b.fillStyle = gr;
         b.beginPath();
         b.ellipse(0, 0, len / 2, wid / 2, 0, 0, TAU);
@@ -346,6 +348,19 @@ export function paintForeground(W, H, o) {
   }, W, H, 3);
   g.globalAlpha = 0.96;
   drawSoft(g, leaves, 0, 0, W, H);
+  // a crisp specular rim on the nearest leaves: the soft body sits behind a sharp edge of light
+  g.globalAlpha = 1;
+  for (const { m, len, wid } of rims) {
+    g.save();
+    // the leaves were drawn in a canvas a third of the size: bring the recorded transform back to full size
+    g.transform(m.a * 3, m.b * 3, m.c * 3, m.d * 3, m.e * 3, m.f * 3);
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(40,120,70,.35)'; g.lineWidth = Math.max(3, wid * 0.05);
+    g.beginPath(); g.ellipse(0, 0, len / 2 - 1, wid / 2 - 1, 0, Math.PI * 0.05, Math.PI * 0.9); g.stroke();
+    g.strokeStyle = 'rgba(240,255,176,.75)'; g.lineWidth = Math.max(2, wid * 0.03);
+    g.beginPath(); g.ellipse(0, 0, len / 2 - 3, wid / 2 - 3, 0, Math.PI * 1.08, Math.PI * 1.88); g.stroke();
+    g.restore();
+  }
   return c;
 }
 
