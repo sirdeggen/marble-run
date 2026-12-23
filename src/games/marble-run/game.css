@@ -175,3 +175,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .pod.primary .rib { opacity: .5; }
 @keyframes amber { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
 @media (prefers-reduced-motion: reduce) { .pod.primary { animation: none; } }
+
+/* every basket tile says what it is: picture and word */
+.tile .tw { position: absolute; left: 50%; top: 3px; transform: translateX(-50%); padding: 0 7px; border-radius: 9px; background: rgba(6, 50, 42, .8); font: 800 15px/18px 'Grandstander'; color: #F5FFE6; pointer-events: none; white-space: nowrap; }
+
+/* names never wrap or clip: the sign is as wide as its words, the Continue line may take two lines */
+.chsign .t { white-space: nowrap; }
+.phone .chsign .t { font-size: 23px; }
+.phone .chsign .plank { padding-right: 14px; gap: 10px; }
+.pod.primary .sub { white-space: normal; }
+.pod.primary.has { padding-right: 16px; }
+.phone .pod.primary .sub { font-size: 16px; }

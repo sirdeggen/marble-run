@@ -143,13 +143,14 @@ export function createPlay(G, args) {
   resultPods.forEach((p) => p.classList.add('hidden'));
   ui.append(board, speech.el, podHome, podHint, podVisit, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, podNot, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
 
+  const TILE_WORD = { leaf: 'Leaf', longleaf: 'Long', moss: 'Moss', cap: 'Spring', bowl: 'Cup', seesaw: 'Log', wheel: 'Wheel', dew: 'Dew', seedling: 'Plant' };
   function buildTiles() {
     tilesEl.forEach((t) => t.el.remove());
     tilesEl.length = 0;
     for (const { kind } of trayList()) {
       const b = h('button', { type: 'button', class: 'pod tile', 'aria-label': PIECE_NAMES[kind], 'data-kind': kind });
       const cv = tileCanvas(kind, 84, 2);
-      b.append(cv, h('span', { class: 'count' }));
+      b.append(cv, h('span', { class: 'tw' }, TILE_WORD[kind] || ''), h('span', { class: 'count' }));
       b.addEventListener('pointerdown', (e) => tileDown(e, kind));
       b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectTile(kind); } });
       ui.append(b);
@@ -201,7 +202,8 @@ export function createPlay(G, args) {
     const sx0 = L.portrait || L.phone ? bd.x : Math.max(bd.x, L.pip.x + 78 * L.pip.s + 12);
     stonesW = bd.x + bd.w - sx0;
     place(stones, { x: sx0, y: L.portrait ? bd.y + bd.h + 10 : bd.y + bd.h + 8, w: stonesW, h: 64 });
-    place(signEl, { x: bd.x + bd.w * 0.5 - Math.min(bd.w * 0.34, 250), y: bd.y + bd.h * 0.075, w: Math.min(bd.w * 0.68, 500), h: Math.min(bd.h * 0.2, 112) });
+    const signW = L.phone ? bd.w - 8 : Math.min(bd.w * 0.68, 500);
+    place(signEl, { x: bd.x + bd.w * 0.5 - signW / 2, y: bd.y + bd.h * 0.075, w: signW, h: Math.min(bd.h * (L.phone ? 0.27 : 0.2), 112) });
     board.setAttribute('aria-label', describe());
     layoutStones();
     updateVisibility();
@@ -1082,8 +1084,10 @@ export function createPlay(G, args) {
         const vis = SPECIES[pl.sp]?.visitor;
         if (vis && pl.sp !== 'great-kapok') {
           const k = Math.min(1, (pl.open - 0.9) * 10);
-          let vx = c.x + Math.sin(t * 0.8 + pl.t.x) * w * 1.3;
-          let vy = c.y - w * (3.2 + 0.4 * Math.cos(t * 1.1));
+          // a beetle, snail or ladybird lands on the rim of the cup; only the flyers hover above it
+          const lands = ['ladybird', 'snail', 'beetle', 'ant', 'gecko', 'dartfrog', 'sloth'].includes(vis);
+          let vx = lands ? c.x + w * (pl.t.x < 5 ? 1.05 : -1.05) : c.x + Math.sin(t * 0.8 + pl.t.x) * w * 1.3;
+          let vy = lands ? c.y - w * 0.18 : c.y - w * (3.2 + 0.4 * Math.cos(t * 1.1));
           let beat = t;
           // it flies in along a curve from the edge of the board, its wings a blur until it settles
           if (pl.arrive !== undefined && pl.arrive >= 0 && !G.reduced) {
@@ -1450,6 +1454,8 @@ export function createPlay(G, args) {
     // a quiet hop after about 25 seconds with no touch, never during a run, at most twice
     if ((S.phase === 'build' || S.phase === 'after') && !S.guessing && !free) {
       S.idle += dt;
+      // the very first puzzle: a child who cannot read yet sees a ghost leaf glide from the basket to the bead, once
+      if (puzzle.id === 'first-drop' && !S.ghostShown && earlyEmpty() && S.idle > 4 && !S.signUp && !G.reduced) { S.ghostShown = true; S.showWay = { t: 0 }; }
       if (S.idle > 25 && S.wiggles < 2) {
         S.wiggles += 1; S.idle = 0; pip.set('hop'); G.say('g-wiggle', { speak: false });
         if (earlyEmpty()) S.showWay = { t: 0 };
