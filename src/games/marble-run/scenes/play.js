@@ -7,8 +7,9 @@ import { DRAW_SCALE, TRAIL_SECONDS, drawBead, drawDrop, drawSpray } from '../ren
 import { drawLog, drawWheel, paintDewLeaf, paintGround, paintPerch, paintScenery, sprite, tileCanvas } from '../render/board.js';
 import { HOURS, hourOf } from '../render/palette.js';
 import { plantSprite } from '../render/plants.js';
+import { drawLimb } from './forest.js';
 import { drawVisitor } from '../render/visitors.js';
-import { TAU, clamp, lerp } from '../render/recipes.js';
+import { TAU, clamp, lerp, rng } from '../render/recipes.js';
 import { finish, paintLight, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
 import { solutionOf, FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField, usesIdea } from '../rules.js';
@@ -24,7 +25,7 @@ export function createPlay(G, args) {
   const free = !!args.free;
   const puzzle = free ? null : G.PUZZLE_BY_ID[args.puzzleId];
   const save = G.save;
-  const hourKey = free ? 'noon' : hourOf(puzzle);
+  const hourKey = free ? 'morning' : hourOf(puzzle);
   const hr = HOURS[hourKey];
   const chapterDef = puzzle ? CHAPTERS[puzzle.chapter - 1] : null;
   const firstOfChapter = !!puzzle && PUZZLE_FIRST(puzzle);
@@ -616,7 +617,15 @@ export function createPlay(G, args) {
       const k = 168 / 10 * 0.82;
       const ox = 168 * 0.09; const oy = 168 * 0.16;
       g.lineCap = 'round';
-      if (!sl) { g.fillStyle = 'rgba(245,255,230,.5)'; g.font = "800 22px Grandstander"; g.textAlign = 'center'; g.fillText(String(i + 1), 84, 96); return; }
+      if (!sl || (!sl.pieces.length && !sl.dews.length && !sl.seedlings.length)) {
+        // an empty canopy: a sprout and its number
+        g.strokeStyle = 'rgba(245,255,230,.75)'; g.lineWidth = 7; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(84, 118); g.lineTo(84, 74); g.stroke();
+        g.fillStyle = 'rgba(245,255,230,.75)';
+        for (const sd of [-1, 1]) { g.save(); g.translate(84, 78); g.rotate(sd * 0.9 - 1.57 + 1.57); g.beginPath(); g.ellipse(sd * 20, -8, 24, 11, sd * -0.5, 0, TAU); g.fill(); g.restore(); }
+        g.font = "800 40px Grandstander"; g.textAlign = 'center'; g.fillStyle = '#F5FFE6'; g.fillText(String(i + 1), 84, 150);
+        return;
+      }
       for (const p of sl.pieces) {
         const col = p.kind === 'moss' ? '#C7F06A' : p.kind === 'cap' ? '#BFF7E8' : p.kind === 'seesaw' ? '#E6B27A' : p.kind === 'wheel' ? '#F5D08A' : '#F5FFE6';
         g.strokeStyle = col; g.lineWidth = 7;
@@ -914,9 +923,41 @@ export function createPlay(G, args) {
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
     if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.97, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
     else { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); }
+    if (free) paintCanopy(ctx, W, H, L);
     if (!free) paintScenery(ctx, L, puzzle, hr);
     for (const s of sources()) paintDewLeaf(ctx, L, s);
     finish(ctx, W, H, hr);
+  }
+  /** Free play has its own picture: the trunk of a tall canopy tree at the left, a limb reaching over the board, orchids and bromeliads on it. */
+  function paintCanopy(ctx, W, H, L) {
+    const S = Math.sqrt(W * H) / 886;
+    const b = L.board;
+    const tx = b.x - (L.portrait ? 4 : 34 * S);
+    const tw = Math.max(40, (L.portrait ? 54 : 96) * S);
+    ctx.save();
+    // the trunk: bark with creases and a lit edge
+    const g = ctx.createLinearGradient(tx - tw, 0, tx + tw * 0.3, 0);
+    g.addColorStop(0, '#2A180C'); g.addColorStop(0.55, '#5E3E26'); g.addColorStop(1, '#8A5E38');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(tx - tw * 1.2, -10);
+    ctx.bezierCurveTo(tx - tw * 0.2, H * 0.25, tx + tw * 0.1, H * 0.6, tx - tw * 0.4, H + 10);
+    ctx.lineTo(tx - tw * 2, H + 10); ctx.lineTo(tx - tw * 2, -10); ctx.closePath(); ctx.fill();
+    ctx.clip();
+    const r = rng(44);
+    ctx.strokeStyle = 'rgba(25,12,5,.45)'; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i += 1) { ctx.lineWidth = 2 + r() * 3; ctx.beginPath(); const x0 = tx - tw * (0.1 + r() * 1.3); ctx.moveTo(x0, 0); ctx.bezierCurveTo(x0 + 8, H * 0.3, x0 - 12, H * 0.7, x0 + 4, H); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,225,160,.35)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(tx - tw * 0.1, 0); ctx.bezierCurveTo(tx + tw * 0.1, H * 0.3, tx + tw * 0.2, H * 0.6, tx - tw * 0.3, H); ctx.stroke();
+    for (let i = 0; i < 40; i += 1) { ctx.fillStyle = `rgba(${90 + r() * 60 | 0},${150 + r() * 60 | 0},${40 + r() * 40 | 0},.85)`; ctx.beginPath(); ctx.arc(tx - tw * (0.1 + r() * 1.2), r() * H, (3 + r() * 6) * S, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    // a limb reaches over the top of the board
+    drawLimb(ctx, W, H, 0, S, hr, 77, [tx - tw * 0.2, b.y + b.h * 0.09, tx + b.w * 0.25, b.y + b.h * 0.05, b.x + b.w * 0.62, b.y + b.h * 0.12]);
+    // an orchid, a bromeliad and a staghorn live on it and in the corners
+    const put = (id, x, y, w, stem) => { const sp = plantSprite(id, w, 1, { stem, tender: false, dpr: G.dpr }); ctx.drawImage(sp.canvas, x - sp.ox, y - stem - sp.oy, sp.w, sp.h); };
+    put('orchid', b.x + b.w * 0.2, b.y + b.h * 0.085, 17 * S, 30 * S);
+    put('bromeliad', tx + 8 * S, b.y + b.h * 0.1, 19 * S, 16 * S);
+    put('staghorn', b.x + b.w + (W - b.x - b.w) * 0.5, b.y + b.h * 0.18, 17 * S, 18 * S);
+    put('air-plant', b.x + b.w * 0.5, b.y + b.h * 0.095, 13 * S, 14 * S);
   }
   function paintPieces(ctx) {
     const L = G.L;
@@ -1377,6 +1418,26 @@ export function createPlay(G, args) {
   }
   const earlyEmpty = () => !free && indexOfPuzzle(puzzle.id) < 3 && S.placed.length === 0 && (S.phase === 'build' || S.phase === 'after');
   const firstKind = () => solutionOf(puzzle.id)[0]?.kind;
+  /** An empty canopy shows where a dew leaf and a seedling want to go: two dashed rings, with a word each. */
+  function drawFreeHints(ctx, t) {
+    const L = G.L; const u = L.board.u;
+    const spots = [[1.8, 1.4, 'Put a dew leaf here'], [7.6, 6.7, 'and a seedling here']];
+    ctx.save();
+    ctx.setLineDash([9, 8]); ctx.lineDashOffset = -t * 12; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const [bx, by, word] of spots) {
+      const c = px(L, bx, by);
+      const k = 1 + 0.05 * Math.sin(t * 2.2);
+      ctx.strokeStyle = 'rgba(255,242,168,.85)';
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, u * 0.95 * k, u * 0.42 * k, -0.25, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `800 ${Math.round(Math.max(18, u * 0.3))}px Grandstander, sans-serif`; ctx.textAlign = 'center';
+      ctx.shadowColor = '#06362B'; ctx.shadowBlur = 5; ctx.fillStyle = '#FFF7C8';
+      ctx.fillText(word, c.x, c.y + u * 0.95);
+      ctx.shadowBlur = 0;
+      ctx.setLineDash([9, 8]);
+    }
+    ctx.restore();
+  }
   function drawShowWay(ctx, dt) {
     const w = S.showWay;
     if (!w) return;
@@ -1408,6 +1469,7 @@ export function createPlay(G, args) {
     drawDrops(ctx, dt);
     drawFx(ctx, dt);
     drawOverlays(ctx, dt, t);
+    if (free && !S.placed.length && S.phase === 'build') drawFreeHints(ctx, t);
     drawShowWay(ctx, dt);
     drawMotes(ctx, dt, t);
     drawActors(ctx, dt);

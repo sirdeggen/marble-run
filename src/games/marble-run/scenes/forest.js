@@ -90,7 +90,7 @@ function kapokTree(ctx, W, H, hr, awake) {
   }
 }
 
-function limbCurve(W, H, i) {
+export function limbCurve(W, H, i) {
   const f = frameOf(W, H);
   const [x0, y0, cx, cy, x1, y1] = LIMBS[f.key][i];
   const sx = W / f.fw; const sy = H / f.fh;
@@ -98,8 +98,8 @@ function limbCurve(W, H, i) {
 }
 
 /** A real branch: tapering bark with creases, a lit upper edge, a pad of moss, young ferns, hanging vines. */
-function drawLimb(ctx, W, H, i, S, hr, seed) {
-  const [x0, y0, cx, cy, x1, y1] = limbCurve(W, H, i);
+export function drawLimb(ctx, W, H, i, S, hr, seed, curve) {
+  const [x0, y0, cx, cy, x1, y1] = curve || limbCurve(W, H, i);
   const r = rng(seed);
   const N = 56;
   const pts = [];
