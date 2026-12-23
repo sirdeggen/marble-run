@@ -142,7 +142,7 @@ At most 12 words a line, one idea a line, no exclamation marks. `who` is the spe
 | `softly` | `fiddlehead`, Fiddlehead | Too fast frightens a fiddlehead. Slow the drop. | The fiddlehead drinks. It stays calm. | Try moss near the end of the path. | A fiddlehead is a young fern, still curled up. |
 | `the-bank` | `nest-fern`, Bird’s-nest fern | The nest fern sits up on the ledge. | The nest fern opens like a green bird’s nest. | Soft water reaches the ledge from above. | A bird’s-nest fern grows high on a tree, not in soil. |
 | `long-way-down` | `cecropia`, Cecropia | A long way down, and a mound in between. | The cecropia spreads its green hands. | Go over the mound, then slow down. | Cecropia leaves look like big green hands. |
-| `the-jump` | `passionflower`, Passionflower | Tap a stone to guess where the drop will land. | A passionflower opens, like a small blue star. | Aim the leaf at the far side of the gap. | Passionflower vines climb with curly tendrils. |
+| `the-jump` | `passionflower`, Passionflower | A drop can fly. Send it across the gap. | A passionflower opens, like a small blue star. | Aim the leaf at the far side of the gap. | Passionflower vines climb with curly tendrils. |
 | `springy` | `bromeliad`, Bromeliad | This leaf is tight like a drum. Drops bounce. | The bromeliad holds a bright little pool. | Tilt the springy leaf to aim the bounce. | A bromeliad keeps a little pool in its leaves. |
 | `double-bounce` | `orchid`, Orchid | The orchid is high up. Bounce, then bounce again. | The orchid opens, white as a moth. | Each bounce is lower. Start the drop high. | Many orchids grow on branches and drink the rain. |
 | `tip-the-log` | `staghorn`, Staghorn fern | This big drop is heavy. Land it on the log’s high end. | The log tips. The bead flies up to the staghorn. | The high end of the log is on the left. | Staghorn ferns grow on trunks and look like antlers. |
@@ -150,7 +150,7 @@ At most 12 words a line, one idea a line, no exclamation marks. `who` is the spe
 | `throw-far` | `slipper-orchid`, Slipper orchid | Place the log so its throw reaches the high orchid. | The bead lands in the slipper. Soft as a feather. | The bead flies about two steps to the right. | A slipper orchid has a pouch shaped like a slipper. |
 | `one-scoop` | `moth-orchid`, Moth orchid | Let the wheel carry the drop down softly. | The moth orchid drinks, one scoop at a time. | Land the drop in a scoop, not on a tip. | Moth orchids have flowers like pale moths. |
 | `up-and-down` | `maidenhair`, Maidenhair fern | A wheel can carry the heavy drop to the log. | The maidenhair shivers and drinks. | Hang the wheel under the dew leaf. | Maidenhair ferns have thin, shiny black stems. |
-| `great-kapok` | `great-kapok`, The Great Kapok | The oldest seed needs one big gulp. | The great kapok drinks. A vanilla orchid opens above it. | Two small drops must join before they reach it. | A kapok can grow taller than ten stories. |
+| `great-kapok` | `great-kapok`, The Great Kapok | The oldest seed needs one big gulp. | The kapok drinks. A vanilla orchid opens above. | Two small drops must join before they reach it. | A kapok can grow taller than ten stories. |
 
 #### Generic lines (used by every puzzle as the section 3 tables say)
 
@@ -165,6 +165,7 @@ At most 12 words a line, one idea a line, no exclamation marks. `who` is the spe
 | `g-soil` | narrator | The soil drank it. Nothing is wasted. |
 | `g-mend` | narrator | The tip uncurls. It is mended. |
 | `g-merge` | narrator | Two drops touch and become one bigger drop. |
+| `g-guess-ask` | narrator | Tap a stone to guess where the drop will land. |
 | `g-guess-hit` | narrator | You guessed it. The firefly glows. |
 | `g-guess-miss` | narrator | It landed here. The firefly flies to see. |
 | `g-guess-skip` | narrator | Just watch, then. Here it comes. |
@@ -273,7 +274,7 @@ No red, no cross, no buzzer, no word "wrong", no failure count.
 
 ### 3.7 Prediction: "Where will it land?" (chapter 3 puzzles marked `guess`)
 
-When she presses **Let it fall** (or taps the bead) for the first time in a `guess` puzzle, the release waits and a row of **ten round stones** appears on the soil, numbered 1 to 10 (stone `i` covers `x` from `i-1` to `i`), each 64 px wide or more (the row is scaled; on phones, five double stones numbered 1 to 5). The narrator asks "Tap a stone to guess where the drop will land." (This is the puzzle's invite line; the build part before it is never interrupted.) She taps a stone (a firefly alights on it) or taps **Just watch** (84 px, skips; line "Just watch, then. Here it comes."). Then the usual release. When the first drop reaches the soil, or a sleeper's mouth, the actual `x` is read from the event. If its stone is the guessed stone, the firefly glows and spins once ("You guessed it. The firefly glows."); if not, the firefly flies to the real stone ("It landed here. The firefly flies to see."). There is no score and no count. The guess is not saved. In puzzles without `guess`, the stones are not shown. In free play the stones are available from a **Guess** button.
+When she presses **Let it fall** (or taps the bead) for the first time in a `guess` puzzle, the release waits and a row of **five round stones** appears under the board, to the right of Audrey and Pip, numbered 1 to 5 (each stone covers two columns of the board), each 64 px wide or more. The narrator asks "Tap a stone to guess where the drop will land." (the generic line `g-guess-ask`; the puzzle's own invite is about building and is never replaced.) She taps a stone (a firefly alights on it) or taps **Just watch** (84 px, skips; line "Just watch, then. Here it comes."). Then the usual release. When the first drop reaches the soil, or a sleeper's mouth, the actual `x` is read from the event. If its stone is the guessed stone, the firefly glows and spins once ("You guessed it. The firefly glows."); if not, the firefly flies to the real stone ("It landed here. The firefly flies to see."). There is no score and no count. The guess is not saved. In puzzles without `guess`, the stones are not shown. In free play the stones are available from a **Guess** button.
 
 ### 3.8 The hint ladder (always available, never costs anything)
 
@@ -382,12 +383,12 @@ Chapter 2, difficulty 4. **The one new idea:** Moss slows a drop. A fast drop sp
 ![plan of softly](design/img/softly.png)
 
 * Sources: (2, 0.8) 1 drop
-* Sleepers: `fiddlehead` mouth (7, 7.3) half width 0.9, gentle limit 3.6
-* Fixed scenery: wood `trunk` (4.5, 4.6) to (4.5, 7.7)
+* Sleepers: `fiddlehead` mouth (6, 7.3) half width 0.9, gentle limit 3.6
+* Fixed scenery: wood `trunk` (4.5, 5.6) to (4.5, 7.7)
 * Tray: 1 leaf, 2 moss
 * Stored solution 1 (3 pieces): leaf (2, 1.5) turn 15 ; moss (4.5, 4) turn 30 ; moss (7.5, 6) turn -60. Result: drinks at 3.0 u/s, blooms at 3.7 s.
-* Stored solution 2 (3 pieces): leaf (2.5, 2) turn 15 ; moss (5.5, 5) turn 30 ; moss (8, 6.5) turn -45. Result: drinks at 2.2 u/s, blooms at 4.4 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":15},{"kind":"moss","x":4.5,"y":4,"a":30},{"kind":"moss","x":7.5,"y":6,"a":-60}],[{"kind":"leaf","x":2.5,"y":2,"a":15},{"kind":"moss","x":5.5,"y":5,"a":30},{"kind":"moss","x":8,"y":6.5,"a":-45}]]`
+* Stored solution 2 (3 pieces): moss (2, 2) turn 60 ; moss (8, 6) turn -30 ; leaf (3.5, 3.5) turn 15. Result: drinks at 3.3 u/s, blooms at 3.6 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":15},{"kind":"moss","x":4.5,"y":4,"a":30},{"kind":"moss","x":7.5,"y":6,"a":-60}],[{"kind":"moss","x":2,"y":2,"a":60},{"kind":"moss","x":8,"y":6,"a":-30},{"kind":"leaf","x":3.5,"y":3.5,"a":15}]]`
 * Lines: invite "Too fast frightens a fiddlehead. Slow the drop."; success "The fiddlehead drinks. It stays calm."; hint 1 "Try moss near the end of the path."; field note "A fiddlehead is a young fern, still curled up."
 
 #### 5. The Bank (`the-bank`)
@@ -396,13 +397,13 @@ Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, no
 
 ![plan of the-bank](design/img/the-bank.png)
 
-* Sources: (1.5, 0.8) 1 drop
-* Sleepers: `nest-fern` mouth (8, 4.7) half width 1.2, gentle limit 3.4
-* Fixed scenery: stone `ledge` (6.2, 5) to (9.6, 5)
+* Sources: (2.5, 0.8) 1 drop
+* Sleepers: `nest-fern` mouth (6.4, 4.7) half width 1.2, gentle limit 3.4
+* Fixed scenery: stone `ledge` (4.8, 5) to (9.6, 5)
 * Tray: 2 leaf, 2 moss
-* Stored solution 1 (3 pieces): leaf (2, 1.5) turn 30 ; leaf (4.5, 3.5) turn 30 ; moss (5.5, 4.5) turn 0. Result: drinks at 3.1 u/s, blooms at 2.5 s.
-* Stored solution 2 (3 pieces): moss (2, 2) turn 45 ; moss (4, 4) turn 30 ; leaf (6, 4.5) turn 0. Result: drinks at 2.4 u/s, blooms at 4.2 s.
-* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":30},{"kind":"leaf","x":4.5,"y":3.5,"a":30},{"kind":"moss","x":5.5,"y":4.5,"a":0}],[{"kind":"moss","x":2,"y":2,"a":45},{"kind":"moss","x":4,"y":4,"a":30},{"kind":"leaf","x":6,"y":4.5,"a":0}]]`
+* Stored solution 1 (2 pieces): leaf (3, 2) turn 15 ; moss (5, 4) turn 30. Result: drinks at 3.3 u/s, blooms at 2.8 s.
+* Stored solution 2 (2 pieces): leaf (4.5, 4.5) turn 15 ; moss (2.5, 2) turn 30. Result: drinks at 2.9 u/s, blooms at 3.8 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":3,"y":2,"a":15},{"kind":"moss","x":5,"y":4,"a":30}],[{"kind":"leaf","x":4.5,"y":4.5,"a":15},{"kind":"moss","x":2.5,"y":2,"a":30}]]`
 * Lines: invite "The nest fern sits up on the ledge."; success "The nest fern opens like a green bird’s nest."; hint 1 "Soft water reaches the ledge from above."; field note "A bird’s-nest fern grows high on a tree, not in soil."
 
 #### 6. The Long Way Down (`long-way-down`)
@@ -411,12 +412,12 @@ Chapter 2, difficulty 5. **The one new idea:** Speed up to clear the mound, slow
 
 ![plan of long-way-down](design/img/long-way-down.png)
 
-* Sources: (1, 0.6) 1 drop
-* Sleepers: `cecropia` mouth (8.5, 7.3) half width 0.9, gentle limit 3.6
+* Sources: (2, 0.6) 1 drop
+* Sleepers: `cecropia` mouth (7.5, 7.3) half width 0.9, gentle limit 3.6
 * Fixed scenery: stone `mound` (4.4, 7.7) to (5.4, 6.2); stone `mound2` (5.4, 6.2) to (6.4, 7.7)
 * Tray: 1 longleaf, 2 leaf, 2 moss
-* Stored solution 1 (3 pieces): leaf (1.5, 4) turn 30 ; longleaf (4.5, 5.5) turn 15 ; moss (8.5, 6) turn -60. Result: drinks at 2.7 u/s, blooms at 3.2 s.
-* Stored solution 2 (4 pieces): moss (1.5, 2) turn 30 ; leaf (3.5, 3.5) turn 15 ; longleaf (6, 5) turn 30 ; moss (9, 6) turn -60. Result: drinks at 3.0 u/s, blooms at 5.9 s.
+* Stored solution 1 (3 pieces): leaf (1.5, 4) turn 30 ; longleaf (4.5, 5.5) turn 15 ; moss (8.5, 6) turn -60. Result: drinks at 2.5 u/s, blooms at 3.1 s.
+* Stored solution 2 (4 pieces): moss (1.5, 2) turn 30 ; leaf (3.5, 3.5) turn 15 ; longleaf (6, 5) turn 30 ; moss (9, 6) turn -60. Result: drinks at 3.0 u/s, blooms at 5.0 s.
 * Exact data (machine form): `[[{"kind":"leaf","x":1.5,"y":4,"a":30},{"kind":"longleaf","x":4.5,"y":5.5,"a":15},{"kind":"moss","x":8.5,"y":6,"a":-60}],[{"kind":"moss","x":1.5,"y":2,"a":30},{"kind":"leaf","x":3.5,"y":3.5,"a":15},{"kind":"longleaf","x":6,"y":5,"a":30},{"kind":"moss","x":9,"y":6,"a":-60}]]`
 * Lines: invite "A long way down, and a mound in between."; success "The cecropia spreads its green hands."; hint 1 "Go over the mound, then slow down."; field note "Cecropia leaves look like big green hands."
 
@@ -433,7 +434,7 @@ Chapter 3, difficulty 5, **guess first** (section 3.7). **The one new idea:** A 
 * Stored solution 1 (1 piece): longleaf (2, 3.5) turn 15. Result: drinks at 7.0 u/s, blooms at 3.1 s.
 * Stored solution 2 (2 pieces): leaf (1.5, 3) turn 30 ; longleaf (4, 5.5) turn 30. Result: drinks at 5.6 u/s, blooms at 2.9 s.
 * Exact data (machine form): `[[{"kind":"longleaf","x":2,"y":3.5,"a":15}],[{"kind":"leaf","x":1.5,"y":3,"a":30},{"kind":"longleaf","x":4,"y":5.5,"a":30}]]`
-* Lines: invite "Tap a stone to guess where the drop will land."; success "A passionflower opens, like a small blue star."; hint 1 "Aim the leaf at the far side of the gap."; field note "Passionflower vines climb with curly tendrils."
+* Lines: invite "A drop can fly. Send it across the gap."; success "A passionflower opens, like a small blue star."; hint 1 "Aim the leaf at the far side of the gap."; field note "Passionflower vines climb with curly tendrils."
 
 #### 8. The Springy Leaf (`springy`)
 
@@ -553,7 +554,7 @@ Chapter 5, difficulty 10. **The one new idea:** Everything together: join, carry
 * Stored solution 1 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1.5, 4.5) turn 15 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
 * Stored solution 2 (3 pieces): wheel (7.5, 2.5) spin R ; leaf (1, 3) turn 45 ; moss (8, 6.5) turn 30. Result: drinks at 2.3 u/s, blooms, drinks at 2.7 u/s, blooms at 4.2 s.
 * Exact data (machine form): `[[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1.5,"y":4.5,"a":15},{"kind":"moss","x":8,"y":6.5,"a":30}],[{"kind":"wheel","x":7.5,"y":2.5,"dir":"R"},{"kind":"leaf","x":1,"y":3,"a":45},{"kind":"moss","x":8,"y":6.5,"a":30}]]`
-* Lines: invite "The oldest seed needs one big gulp."; success "The great kapok drinks. A vanilla orchid opens above it."; hint 1 "Two small drops must join before they reach it."; field note "A kapok can grow taller than ten stories."
+* Lines: invite "The oldest seed needs one big gulp."; success "The kapok drinks. A vanilla orchid opens above."; hint 1 "Two small drops must join before they reach it."; field note "A kapok can grow taller than ten stories."
 
 ## 5. What she builds, and free play
 
@@ -595,7 +596,7 @@ Available from the very start (title button **Free play**, leaf-fan icon) and fr
 * The basket holds every piece in generous numbers: leaf 8, long leaf 4, moss 4, springy leaf 4, dew cup 4, cradle log 2, wheel 2, plus **Dew leaf** (up to 3) and **Seedling** (up to 3).
 * A **Dew leaf** is placed anywhere above `y = 3.5`; its panel offers beads **1, 2 or 3** and **small or big drop** (mass 1 or 2). **Let it fall** releases all dew leaves together.
 * A **Seedling** is placed anywhere on the board: its panel offers **gentle** (limit 3.4) or **any** (no limit). It blooms with the same animation when it drinks; this counts for nothing.
-* **Guess** is available as a button: it lays the ten stones.
+* **Guess** is available as a button: it lays the five stones.
 * **Three canopies are kept** (three round leaf slots at the top, 84 px each, with a small live thumbnail of what is in them). She picks a slot; the layout is saved at every change. **Clear** (picture of an empty leaf) asks once with a picture and voice before it empties the slot.
 * Each saved canopy is also hung as a small leaf-thumbnail in the Forest (the canopy above the bloom), so her own inventions are visited like her puzzles.
 
@@ -744,7 +745,7 @@ Reactions: a bloom triggers both `glad`; a splash triggers Audrey `thinking` and
 | moth-orchid | a spray of five white moths `#FFFFFF` on an arched stem, yellow centres |
 | maidenhair | a fan of tiny fan-shaped leaflets on black wire stems `#1A1A1A` |
 | vanilla | pale yellow-green orchid flowers `#E8F2A0` on a climbing vine |
-| great-kapok | the great kapok: it is a **seedling** until it drinks and a **tree** afterwards. Sleeping: a thin pale stem with two leaves and a thorned bark band. Awake: a seedling that grows in 1.4 s into a pale buttressed trunk with thorns and a crown of 12 pink-white blossoms `#F7D6E0`, filling the back of the Forest |
+| great-kapok | the great kapok: it is a **seedling** until it drinks and a **tree** afterwards. Sleeping: a thin bud on a stem with two leaves. Awake (in a puzzle): a buttressed trunk of ridged bark with pale spines, moss at the foot, a bromeliad and a fern, lit from the right, with a ring of 12 pink-white blossoms `#F7D6E0` round its top; it is drawn behind the other plants. In the Forest it is the pale trunk drawn by `kapokTree` |
 
 Awake drawings are built with the lit-leaf recipe (6.2.3) for leaves and the same gradient-plus-vein recipe for petals (petal fill `lit` to `deep`, a lighter midline).
 
@@ -1143,3 +1144,42 @@ Two critics reviewed the finished build. Every finding was reproduced; this is w
 * **"Listeners creep by two per replay."** Not reproduced: after a forced garbage collection the count is flat over eight replays (91 listeners, 238 nodes).
 * **"Free play needs a Story pod."** Free play has the Forest pod and the Forest has Go on, two taps to the story; a sixth pod in the left column would stand on Audrey.
 * **The first-drop and over-the-root ladder.** The first is intentionally open; the second was widened.
+
+## 13. Review, round 2: what changed and what was not changed
+
+Two more critics reviewed the build. Every finding was reproduced (screenshots at 1024x768, 768x1024 and 390x844, the sim, a real Chrome with real pointer input) before it was changed.
+
+### 13.1 Play and logic
+
+* **The splash was out of reach.** In random 1 to 3 piece layouts a fast drop reached a tender sleeper in under 1 per cent of cases in Softly, The Bank and The Long Way Down, so the flinch and the mend never happened by themselves. The sleeper of Softly stands at x 6 behind a trunk that ends at y 5.6; in The Bank the source is at x 2.5, the ledge starts at x 4.8 and the nest fern stands at x 6.4; in The Long Way Down the source is at x 2 and the cecropia at x 7.5. With one plain leaf placed near the start, 9 to 13 per cent of layouts now splash (`test/puzzles.test.js` asserts 4 per cent or more for the three puzzles). New stored layouts for Softly (second) and The Bank (both); the figures of section 4 are regenerated from the data.
+* **A second tap on Let it fall during the swell** no longer takes the bead back: the pod is dimmed (`waits`) and says "Let it fall" until the drop has left; only a falling drop can be taken back, with "Let it go back". Space and a tap on the bead follow the same rule.
+* **The Jump** now says what to build ("A drop can fly. Send it across the gap.") and every guessing puzzle asks for a stone with its own line (`g-guess-ask`). Five wide stones stand to the right of Audrey and Pip (they covered Pip's face before).
+* **The first puzzle**, after four quiet seconds, shows the ghost leaf gliding from the basket to the bead once (not with reduced motion); the tile pulse after six seconds stays.
+* **Taps during a scene change.** The wipe now lets touches through as soon as the leaf is leaving, the new board accepts them (`G.uncovering`), and the test hook reports `signUp: true` for as long as a wipe is running, so the play script waits for the real moment. A prologue panel ignores taps for 1.2 s, so that a double tap cannot skip a line nobody has heard. The puzzle picker opens a puzzle on release, not on touch.
+* **Sound.** The swell tone ends with the swell and disconnects its nodes. The listener count of the page was flat (85) over twelve runs after a forced garbage collection, as in round 1; the leak the critic measured could not be reproduced, the change is hygiene.
+* **Play script** (`scripts/play.mjs`) now also climbs the hint ladder on the first puzzle and plays a guessing puzzle (The Jump) through its stones.
+
+### 13.2 Words and labels
+
+* The longest lines grow their leaf (`min-height`, never cut); the kapok success line is "The kapok drinks. A vanilla orchid opens above." The chapter sign is as wide as its words on a phone and does not wrap; the Continue line may take two lines; the free-play hints stand on a leaf-green pill; every basket tile carries its word (15 px); the grown-ups note is a deep green leaf panel with cream type, two notes to a page in landscape, with room for the fern.
+
+### 13.3 Pictures
+
+* **Sleepers are buds.** `cup()` takes the closedness from `k`: asleep, the head is a folded, drooping bud with a dry brown tip on every petal; the open water cup appears as it wakes. Tender plants are pale only while they sleep, the halo goes when they have drunk, crawling visitors land on the rim of the cup.
+* **The great kapok** is a trunk of ridged bark with pale spines, buttress fins, moss at the foot, a bromeliad and a fern, lit from the right, drawn behind the plants beside it.
+* **The board** is fuller: leaves, moss and branches are 1.7 times thicker, the drop is drawn at 3.0 times its radius (2.15 before), lianas hang down both sides and a bromeliad sits on a stub of branch (`paintMidground`). Chapter 1 is the dry season: straw, tan and olive leaves, a dusty sky, withered fronds, with the sleepers' own green the only green near the ground.
+* **Audrey**: a swept golden ponytail of three S-curved locks and a leaf band, thicker arms and legs, bigger hands, a thicker strap, smaller shoes. **Pip** has half-open eyes at rest, wide open when glad or pointing, and a yawn on the natural pause; he is larger and stands clear of Audrey in landscape, portrait and free play.
+* **Title:** Begin and Continue glow amber, a heliconia and a pink orchid stand on the log, Pip is larger. **Prologue:** painted, fissured soil in place of tiles; Audrey kneels at the sprouts and Pip sleeps in the first picture. **New game** shows the forest she has woken, faded. The resting scene speaks on the same teal leaf as the puzzles.
+
+### 13.4 Not changed, and why
+
+* **"Portrait is a landscape board in a tall screen."** The board keeps its 10 x 8 shape because the physics does; the tall screen now holds a mid-ground, a larger Audrey and Pip beside her and the basket row, and nothing is cut. A taller board would need new puzzles.
+* **"Draw a real mossy branch under every target."** Targets that stand on a ledge, perch or trunk already have one; the ground sleepers stand on the soil band. The thicker ledges and the bud shape make the foot clearer.
+* **"Brown planks only in the chapter sign."** Kept as it is: a hanging plank with a painted medallion is the one carved thing in the world.
+* **Fern blooms.** Staghorn, nest fern, maidenhair, fiddlehead and cecropia are ferns or foliage plants and have no flowers (the notes say so): they open in full green and get a visitor, not a flower.
+* **Gate note.** `qa/gate.mjs` was correct; the small-target warning for the screen-reader proxies of placed pieces (`.sr`) is intended.
+
+### 13.5 The weakest screen and the weakest puzzle, again
+
+* Weakest screen: free play, where the nine-tile basket stood half on Pip. Pip now stands at 0.85 scale left of the row (layout) and the tiles name themselves.
+* Weakest puzzle: The Long Way Down, in which a fast drop almost never reached the cecropia; it now begins nearer, and splashes in about 9 per cent of one-leaf layouts.
