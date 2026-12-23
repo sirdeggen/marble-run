@@ -110,6 +110,7 @@ export function createPlay(G, args) {
   const speech = speechLeaf(() => G.repeatLine());
   const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const podHint = pod({ icon: free ? 'guess' : 'hint', label: free ? 'Guess' : 'Hint', name: free ? 'guess' : 'hint', onPress: () => { G.sounds.press(); if (free) startGuess(); else doHint(); } });
+  const podVisit = pod({ icon: 'forest', label: 'Forest', aria: 'Visit the forest', name: 'visit', onPress: () => { G.sounds.press(); G.go('forest'); } });
   const podUndo = pod({ icon: 'undo', label: 'Undo', name: 'undo', repeat: true, onPress: () => doUndo() });
   const podFall = pod({ icon: 'drop', label: 'Let it fall', aria: 'Let the dewdrop fall', name: 'letFall', big: true, cls: 'fall', iconSize: 40, onPress: () => letFall() });
   const pTurnL = pod({ icon: 'turnLeft', label: 'Turn', aria: 'Turn left', name: 'turnLeft', repeat: true, cls: 'panelpod', onPress: () => panelA(-1) });
@@ -138,7 +139,7 @@ export function createPlay(G, args) {
     pod({ icon: 'forest', label: 'Forest', name: 'forest', big: true, onPress: () => G.go('forest') }),
   ];
   resultPods.forEach((p) => p.classList.add('hidden'));
-  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, podNot, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
+  ui.append(board, speech.el, podHome, podHint, podVisit, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, podNot, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
 
   function buildTiles() {
     tilesEl.forEach((t) => t.el.remove());
@@ -176,12 +177,12 @@ export function createPlay(G, args) {
 
   function layoutAll() {
     const L = G.L;
-    place(speech.el, S.guessing && !L.portrait ? { ...L.speech, y: Math.min(L.speech.y + 72, G.H - G.ins.bottom - L.speech.h - 4) } : L.speech);
+    place(speech.el, L.speech);
     speech.el.classList.toggle('phone', L.phone);
     place(podHome, L.home); place(podHint, L.hint);
     place(podWatch, L.portrait ? { x: L.undo.x + L.undo.w - 132, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.hint.x - 10, y: L.hint.y, w: 124, h: L.hint.h });
     place(podNot, L.portrait ? { x: L.undo.x + L.undo.w - 272, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.undo.x - 10, y: L.undo.y, w: 124, h: L.undo.h });
-    place(podUndo, L.undo); place(podFall, L.fall);
+    place(podUndo, L.undo); place(podVisit, L.visit); place(podFall, L.fall);
     place(pTurnL, L.panel.turnLeft); place(pTurnR, L.panel.turnRight); place(pSwap, L.panel.swap); place(pPick, L.panel.pickUp);
     tilesEl.forEach((t, i) => place(t.el, L.tiles[i]));
     if (free) { slotPods.forEach((q, i) => place(q.b, L.slots[i])); place(podClear, L.clear); drawThumbs(); }
@@ -221,13 +222,14 @@ export function createPlay(G, args) {
     podFall.classList.toggle('hidden', !play);
     podUndo.classList.toggle('hidden', result || S.guessing);
     podHint.classList.toggle('hidden', result || S.guessing);
+    podVisit.classList.toggle('hidden', result || S.guessing);
     for (const q of slotPods) q.b.classList.toggle('hidden', result || S.guessing);
     podClear?.classList.toggle('hidden', result || S.guessing);
     resultPods.forEach((p) => p.classList.toggle('hidden', !result));
     stones.classList.toggle('hidden', !S.guessing);
     podWatch.classList.toggle('hidden', !S.guessing);
     podNot.classList.toggle('hidden', !S.guessing);
-    place(speech.el, S.guessing && !G.L.portrait ? { ...G.L.speech, y: Math.min(G.L.speech.y + 72, G.H - G.ins.bottom - G.L.speech.h - 4) } : G.L.speech);
+    place(speech.el, G.L.speech);
     card.classList.toggle('hidden', !result);
     const running = S.phase === 'swell' || S.phase === 'falling';
     podFall.querySelector('.w').textContent = running ? 'Let it go back' : 'Let it fall';
@@ -886,7 +888,7 @@ export function createPlay(G, args) {
     paintWorld(ctx, W, H, { hour: hourKey, flavor, seed, sunX: W * (flavor === 4 ? 0.9 : 0.82), moonX: W * 0.8, moonY: H * 0.1, board: L.board });
     paintPlate(ctx, W, H, L.board, hr, L.board.u * 1.0);
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
-    if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.95, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
+    if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.97, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
     else { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); }
     if (!free) paintScenery(ctx, L, puzzle, hr);
     for (const s of sources()) paintDewLeaf(ctx, L, s);
@@ -1289,6 +1291,7 @@ export function createPlay(G, args) {
   const firstKind = () => solutionOf(puzzle.id)[0]?.kind;
   function drawShowWay(ctx, dt) {
     const w = S.showWay;
+    if (!w) return;
     const stp = solutionOf(puzzle.id)[0];
     const tile = tilesEl.find((q) => q.kind === stp?.kind);
     if (!w || !stp || !tile || !earlyEmpty()) { S.showWay = null; return; }
@@ -1356,7 +1359,7 @@ export function createPlay(G, args) {
       placed: S.placed.map((p) => ({ ...p, centre: px(L, p.x, p.y) })),
       selected: S.selected,
       panel: sel ? { turnLeft: rectOf(pTurnL), turnRight: rectOf(pTurnR), swap: rectOf(pSwap), pickUp: rectOf(pPick) } : null,
-      buttons: { hint: rectOf(podHint), undo: rectOf(podUndo), letFall: rectOf(podFall), again: rectOf(resultPods[1]), next: rectOf(resultPods[0]), forest: rectOf(resultPods[2]), home: rectOf(podHome) },
+      buttons: { visit: rectOf(podVisit), hint: rectOf(podHint), undo: rectOf(podUndo), letFall: rectOf(podFall), again: rectOf(resultPods[1]), next: rectOf(resultPods[0]), forest: rectOf(resultPods[2]), home: rectOf(podHome) },
       solution: sol.map((p) => {
         const tile = tilesRects.find((t) => t.kind === p.kind)?.rect;
         const from = tile ? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 } : null;

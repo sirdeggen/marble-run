@@ -42,8 +42,9 @@ test('Home is in the same corner in every orientation, and the speech leaf stays
 
 test('1024x768 matches the spec numbers and px/unpx are inverses', () => {
   const L = layoutFor(1024, 768);
-  assert.equal(Math.round(L.board.w), 656);
-  assert.equal(Math.round(L.board.h), 525);
+  assert.equal(Math.round(L.board.w), 728); // 11 per cent wider than the first build's 656
+  assert.equal(Math.round(L.board.h), 582);
+  assert.ok(L.board.y + L.board.h < 768 * 0.88, 'the soil band under the board is at least 12 per cent of the height');
   const p = px(L, 3.5, 2);
   const q = unpx(L, p.x, p.y);
   assert.ok(Math.abs(q.x - 3.5) < 1e-9 && Math.abs(q.y - 2) < 1e-9);

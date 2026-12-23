@@ -16,48 +16,53 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
   const portrait = h >= w;
   const B = phone ? 64 : 84; // main button side
   const POD = phone ? 84 : 96;
-  const T = free ? (phone ? 64 : portrait ? 72 : 84) : B; // basket tile
+  const T = free ? (phone ? 64 : portrait ? 72 : 68) : B; // basket tile
   const PW = phone ? 84 : B; // a text pod is a little wider than tall on a phone, so that its word keeps 15 px type
   const out = { w, h, phone, portrait, orientation: portrait ? 'portrait' : 'landscape', btn: B, tile: T, pw: PW };
   if (!portrait) {
-    const L = phone ? 120 : 156;
-    const R = phone ? 156 : 188;
-    const availW = w - L - R - 24 - ins.left - ins.right;
-    let Wb = availW;
-    let Hb = 0.8 * Wb;
-    const maxH = h - (phone ? 40 : 64) - (phone ? 70 : 96) - ins.top - ins.bottom;
-    if (Hb > maxH) { Hb = maxH; Wb = 1.25 * Hb; }
-    const top = ins.top + (phone ? 8 : 64);
-    const bx = ins.left + L + 12 + (availW - Wb) / 2;
+    // two narrow columns of pods, a band for the speech on top and one for the basket below, so the board gets the rest
+    const L = phone ? 100 : 112;
+    const R = phone ? 100 : 112;
+    const topH = phone ? 56 : 66; // the speech row
+    const bandH = phone ? 84 : 108; // the basket row (and the soil it sits in)
+    const availW = w - L - R - 16 - ins.left - ins.right;
+    const top = ins.top + (phone ? 6 : 8) + topH + 4;
+    let Hb = h - ins.bottom - bandH - top;
+    let Wb = 1.25 * Hb;
+    if (Wb > availW) { Wb = availW; Hb = 0.8 * Wb; }
+    const bx = ins.left + L + 8 + (availW - Wb) / 2;
     out.board = { x: bx, y: top, w: Wb, h: Hb, u: Wb / 10 };
     const lx = ins.left + (L - B) / 2;
+    const rx = w - ins.right - R + (R - B) / 2;
     out.home = rect(lx, ins.top + 10, B, B);
-    out.hint = rect(lx, ins.top + 10 + B + 10, B, B);
+    out.hint = rect(lx, ins.top + 10 + (B + 10), B, B);
     out.undo = rect(lx, ins.top + 10 + 2 * (B + 10), B, B);
-    const cx = w - ins.right - R + (R - (2 * T + 8)) / 2;
-    const cols = 2;
+    out.visit = rect(lx, ins.top + 10 + 3 * (B + 10), B, B);
+    const gap = free ? 4 : 12;
+    const fallX = w - ins.right - R + (R - POD) / 2;
+    const startMin = ins.left + (free ? 212 : 0);
+    const Tu = Math.max(64, Math.min(T, Math.floor((fallX - 8 - startMin - (tiles - 1) * gap) / tiles)));
+    const rowY = h - ins.bottom - 8 - Tu;
+    const rowW = tiles * Tu + (tiles - 1) * gap;
+    const fx = Math.max(startMin, bx + (Wb - rowW) / 2);
     out.tiles = [];
-    for (let i = 0; i < tiles; i += 1) out.tiles.push(rect(cx + (i % cols) * (T + 8), ins.top + 10 + Math.floor(i / cols) * (T + 8), T, T));
-    const rowsUsed = Math.ceil(tiles / cols);
-    const py = ins.top + 10 + rowsUsed * (T + 8) + 6;
+    for (let i = 0; i < tiles; i += 1) out.tiles.push(rect(fx + i * (Tu + gap), rowY, Tu, Tu));
+    const py = top;
+    out.panel = { turnLeft: rect(rx, py, B, B), turnRight: rect(rx, py + B + 8, B, B), swap: rect(rx, py + 2 * (B + 8), B, B), pickUp: rect(rx, py + 3 * (B + 8), B, B) };
+    out.fall = rect(w - ins.right - R + (R - POD) / 2, h - ins.bottom - 8 - POD, POD, POD);
+    const SL = 64;
+    let sright = w - ins.right - R - 4;
     if (free) {
-      const rowY = out.board.y + Hb + 8;
-      const total = 3 * B + 16 + 18 + 4 * B + 24;
-      const sx = out.board.x + (Wb - total) / 2;
-      out.slots = [0, 1, 2].map((i) => rect(sx + i * (B + 8), rowY, B, B));
-      const gx = sx + 3 * B + 16 + 18;
-      out.panel = { turnLeft: rect(gx, rowY, B, B), turnRight: rect(gx + B + 8, rowY, B, B), swap: rect(gx + 2 * (B + 8), rowY, B, B), pickUp: rect(gx + 3 * (B + 8), rowY, B, B) };
-      out.clear = rect(lx, ins.top + 10 + 3 * (B + 10), B, B);
-    } else {
-      out.panel = { turnLeft: rect(cx, py, B, B), turnRight: rect(cx + B + 8, py, B, B), swap: rect(cx, py + B + 8, B, B), pickUp: rect(cx + B + 8, py + B + 8, B, B) };
+      out.clear = rect(sright - SL, ins.top + 8, SL, SL);
+      out.slots = [0, 1, 2].map((i) => rect(out.clear.x - 8 - (3 - i) * SL - (2 - i) * 8, ins.top + 8, SL, SL));
+      sright = out.slots[0].x - 8;
     }
-    out.fall = rect(w - ins.right - R / 2 - POD / 2, h - ins.bottom - POD - 12, POD, POD);
-    const sy = free ? out.board.y + Hb + 8 + B + 8 : out.board.y + Hb + 10;
-    out.speech = rect(bx, Math.min(sy, h - ins.bottom - 70), Wb, 66);
+    const sx = ins.left + L + 4;
+    out.speech = rect(sx, ins.top + (phone ? 6 : 8), Math.max(200, sright - sx), topH);
     out.sign = rect(bx + Wb / 2 - 160, ins.top + 6, 320, 52);
-    out.audrey = { x: ins.left + L * 0.4, y: h - ins.bottom - 20, s: phone ? 1.5 : Math.min(2.5, (h * 0.29) / 100) };
-    out.pip = { x: ins.left + L * 0.76, y: h - ins.bottom - 20, s: phone ? 0.8 : 1.0 };
-    out.hang = rect(ins.left, ins.top, L, h);
+    out.audrey = { x: ins.left + (phone ? 50 : 64), y: h - ins.bottom - 14, s: phone ? 1.5 : Math.min(2.8, (h * 0.28) / 100) };
+    out.pip = { x: ins.left + (phone ? 120 : 150), y: h - ins.bottom - 14, s: phone ? 0.8 : 1.0 };
+    out.hang = rect(ins.left, ins.top, phone ? 150 : 250, h);
     out.centre = { x: out.board.x + Wb / 2, y: out.board.y + Hb / 2 };
   } else {
     const bandY = ins.top + 8;
@@ -80,8 +85,10 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     out.home = rect(ins.left + 14, bandY, PW, B);
     out.undo = rect(w - ins.right - 14 - PW, bandY, PW, B);
     out.hint = rect(w - ins.right - 14 - 2 * PW - 10, bandY, PW, B);
+    out.visit = rect(ins.left + 14 + PW + (phone ? 6 : 10), bandY, PW, B);
     out.speech = rect(ins.left + 14, bandY + B + 6, Wmax, speechH);
-    out.sign = rect(ins.left + 14 + PW + 10, bandY + 4, Wmax - 2 * (PW + 10) - 2 * PW - 10 - 10, B - 8);
+    const signX = out.visit.x + PW + 10;
+    out.sign = rect(signX, bandY + 4, Math.max(0, out.hint.x - 10 - signX), B - 8);
     const by = bandBottom + Hb + (phone ? 8 : 10);
     out.tiles = [];
     for (let i = 0; i < tiles; i += 1) {
@@ -97,12 +104,15 @@ export function layoutFor(w, h, ins = NO_INSETS, { tiles = 3, free = false } = {
     if (free) {
       const mid = out.sign;
       const total = 3 * B + 16;
+      const SS = 72;
       if (phone) {
         out.slots = [0, 1, 2].map((i) => rect(w / 2 - total / 2 + i * (B + 8) + 40, py + B + 8, B, B));
         out.clear = rect(w / 2 - total / 2 - B / 2 - 8, py + B + 8, B, B);
       } else {
-        out.slots = [0, 1, 2].map((i) => rect(mid.x + (mid.w - total) / 2 + i * (B + 8), bandY, B, B));
-        out.clear = rect(ins.left + 14, py, PW, B);
+        const span = 3 * SS + 16 + 8 + SS;
+        const x1 = mid.x + (mid.w - span) / 2;
+        out.slots = [0, 1, 2].map((i) => rect(x1 + i * (SS + 8), bandY + (B - SS) / 2, SS, SS));
+        out.clear = rect(x1 + 3 * (SS + 8) + 8, bandY + (B - SS) / 2, SS, SS);
       }
     }
     out.fall = rect(w - ins.right - 12 - POD, by, POD, POD);
@@ -131,7 +141,7 @@ export function unpx(L, x, y) {
 
 /** Every control rectangle of a layout, named. */
 export function controls(L) {
-  const list = [['home', L.home], ['hint', L.hint], ['undo', L.undo], ['fall', L.fall]];
+  const list = [['home', L.home], ['hint', L.hint], ['undo', L.undo], ['visit', L.visit], ['fall', L.fall]];
   L.tiles.forEach((t, i) => list.push([`tile${i}`, t]));
   for (const [k, v] of Object.entries(L.panel)) list.push([k, v]);
   return list;

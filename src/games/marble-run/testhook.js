@@ -5,7 +5,7 @@ import { hasProgress, KEY } from './save.js';
 
 export function installTestHook(G) {
   const rectOf = (el) => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; };
-  const NAMES = ['begin', 'continue', 'newGame', 'freePlay', 'forest', 'hint', 'undo', 'letFall', 'again', 'next', 'skip', 'startOver', 'keepForest', 'puzzles', 'close', 'grownups', 'sound', 'more', 'back', 'stay', 'calm', 'clear', 'watch', 'notYet', 'gentle', 'prologue'];
+  const NAMES = ['begin', 'continue', 'newGame', 'freePlay', 'forest', 'hint', 'visit', 'undo', 'letFall', 'again', 'next', 'skip', 'startOver', 'keepForest', 'puzzles', 'close', 'grownups', 'sound', 'more', 'back', 'stay', 'calm', 'clear', 'watch', 'notYet', 'gentle', 'prologue'];
   const hook = {
     version: 2,
     state() {
