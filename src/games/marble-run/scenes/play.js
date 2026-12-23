@@ -107,7 +107,7 @@ export function createPlay(G, args) {
 
   // ---- UI --------------------------------------------------------------------------------------------------------
   const ui = G.stage.ui;
-  const speech = speechLeaf(() => G.repeatLine());
+  const speech = speechLeaf(() => G.repeatLine(), 'dew');
   const podHome = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const podHint = pod({ icon: free ? 'guess' : 'hint', label: free ? 'Guess' : 'Hint', name: free ? 'guess' : 'hint', onPress: () => { G.sounds.press(); if (free) startGuess(); else doHint(); } });
   const podVisit = pod({ icon: 'forest', label: 'Forest', aria: 'Visit the forest', name: 'visit', onPress: () => { G.sounds.press(); G.go('forest'); } });

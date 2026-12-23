@@ -1,7 +1,7 @@
 // New game (the confirmation) and the note for grown-ups.
 import { VOICE_CREDIT } from '../../../sound.js';
 import { Audrey, Pip } from '../render/characters.js';
-import { blurred, drawSoft } from '../render/recipes.js';
+import { TAU, blurred, drawSoft, frond, litLeaf, rng, rr } from '../render/recipes.js';
 import { scaleOf } from '../render/scenes.js';
 import { paintForest } from './forest.js';
 import { h, place, pod, speechLeaf } from '../ui/pods.js';
@@ -94,14 +94,60 @@ function grownups(G) {
   return {
     busy: false, layout, resize: layout,
     paintBg: (ctx, W, H) => {
-      paintForest(ctx, W, H, G, { hour: 'morning' });
-      const small = blurred((g) => g.drawImage(ctx.canvas, 0, 0, W, H), W, H, 5);
-      drawSoft(ctx, small, 0, 0, W, H);
-      ctx.fillStyle = 'rgba(6,36,34,.82)'; ctx.fillRect(0, 0, W, H);
+      paintPage(ctx, W, H, G);
     },
     start() { layout(); render(); },
     destroy() {},
     hookState: () => ({ buttons: {} }),
     setLine() {},
   };
+}
+
+/** The grown-ups page is paper: a warm sheet on deep green, a vine border, a fern and a dewdrop in the corner. */
+function paintPage(ctx, W, H, G) {
+  const L = G.layout();
+  const S = scaleOf(W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0F4A3A'); g.addColorStop(1, '#082A22');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const r = rng(61);
+  for (let i = 0; i < 14; i += 1) { ctx.save(); ctx.translate(r() * W, r() * H); ctx.rotate(r() * 6); litLeaf(ctx, { len: (180 + r() * 220) * S, wid: (70 + r() * 70) * S, seed: i + 3, shadow: false, deep: '#062E26', mid: '#0C4636', lit: '#14604A', veins: 6, vein: 0.3, wet: false }); ctx.restore(); }
+  const pw = Math.min(W - 40, L.portrait ? 640 : 820) + 64;
+  const px0 = (W - pw) / 2; const py0 = G.ins.top + L.btn + 12;
+  const ph = H - py0 - 108 - G.ins.bottom;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,10,6,.6)'; ctx.shadowBlur = 30 * S; ctx.shadowOffsetY = 12 * S;
+  const pg = ctx.createLinearGradient(0, py0, 0, py0 + ph);
+  pg.addColorStop(0, '#FBF4DC'); pg.addColorStop(1, '#EBE0BE');
+  ctx.fillStyle = pg;
+  rr(ctx, px0, py0, pw, ph, 26 * S); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.save(); rr(ctx, px0, py0, pw, ph, 26 * S); ctx.clip();
+  for (let i = 0; i < 260; i += 1) { ctx.strokeStyle = `rgba(150,120,60,${0.04 + r() * 0.06})`; ctx.lineWidth = 1; const x = px0 + r() * pw; const y = py0 + r() * ph; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 14); ctx.stroke(); }
+  const vg = ctx.createRadialGradient(px0 + pw / 2, py0 + ph / 2, ph * 0.3, px0 + pw / 2, py0 + ph / 2, ph * 0.8);
+  vg.addColorStop(0, 'rgba(120,90,30,0)'); vg.addColorStop(1, 'rgba(120,90,30,.22)');
+  ctx.fillStyle = vg; ctx.fillRect(px0, py0, pw, ph);
+  ctx.restore();
+  // a vine border inside the sheet, with a leaf now and then
+  const m = 16 * S;
+  ctx.strokeStyle = '#3F8A4A'; ctx.lineWidth = 3 * S; ctx.lineCap = 'round';
+  rr(ctx, px0 + m, py0 + m, pw - 2 * m, ph - 2 * m, 18 * S); ctx.stroke();
+  ctx.strokeStyle = 'rgba(63,138,74,.45)'; ctx.lineWidth = 1.4;
+  rr(ctx, px0 + m + 7 * S, py0 + m + 7 * S, pw - 2 * m - 14 * S, ph - 2 * m - 14 * S, 14 * S); ctx.stroke();
+  for (let k = 0; k < 14; k += 1) {
+    const t = k / 14; const side = k % 4;
+    const x = side === 0 ? px0 + m + t * (pw - 2 * m) : side === 1 ? px0 + pw - m : side === 2 ? px0 + pw - m - t * (pw - 2 * m) : px0 + m;
+    const y = side === 0 ? py0 + m : side === 1 ? py0 + m + t * (ph - 2 * m) : side === 2 ? py0 + ph - m : py0 + ph - m - t * (ph - 2 * m);
+    ctx.save(); ctx.translate(x, y); ctx.rotate([-0.7, 0.7, 2.4, -2.4][side] + (k % 2 ? 0.5 : -0.5)); ctx.translate(11 * S, 0);
+    litLeaf(ctx, { len: 24 * S, wid: 11 * S, seed: k + 40, shadow: false, deep: '#2A6A38', mid: '#4FA356', lit: '#A8DB58', veins: 3, vein: 0.4, wet: false, tip: 0.2 });
+    ctx.restore();
+  }
+  // a fern and a dewdrop in the lower right corner, drawn in ink and wash
+  ctx.save(); ctx.translate(px0 + pw - 70 * S, py0 + ph - 54 * S);
+  for (const a of [-2.35, -2.0, -1.65]) { ctx.save(); ctx.rotate(a); frond(ctx, 110 * S, 'rgba(60,130,70,.75)', r); ctx.restore(); }
+  const dg = ctx.createRadialGradient(-4 * S, -4 * S, 1, 0, 0, 14 * S);
+  dg.addColorStop(0, 'rgba(255,255,255,.9)'); dg.addColorStop(0.6, 'rgba(150,225,225,.65)'); dg.addColorStop(1, 'rgba(40,130,140,.8)');
+  ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(-6 * S, 6 * S, 12 * S, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
 }

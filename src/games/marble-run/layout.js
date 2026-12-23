@@ -163,7 +163,7 @@ export function titleLayout(w, h, ins = NO_INSETS, { hasSave = false } = {}) {
   const colW = Math.max(bigW, 3 * SW + 20);
   let x;
   let y;
-  if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.5; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
+  if (portrait) { x = ins.left + w * 0.28 + (w * 0.68 - ins.left - colW) / 2; y = h * 0.585; } else { x = ins.left + w * 0.58 + (w * 0.4 - ins.right - colW) / 2; y = h * 0.34; }
   out.primary = rect(x + (colW - bigW) / 2, y, bigW, bigH);
   const yy = y + bigH + 14;
   const small = hasSave ? 3 : 1;

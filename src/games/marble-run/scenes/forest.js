@@ -287,7 +287,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
   const audrey = new Audrey();
   const pip = new Pip();
   audrey.set('listening');
-  const speech = speechLeaf(() => G.repeatLine());
+  const speech = speechLeaf(() => G.repeatLine(), 'bark');
   const pause = mode === 'rest' ? G.pause.rest() : false;
   const hourKey = mode === 'rest' && chapter ? (ending ? 'morning' : HOUR_OF_CHAPTER[Math.min(4, chapter - 1)]) : 'morning';
   const hourForest = hourKey === 'dusk1' ? 'afternoon' : hourKey;

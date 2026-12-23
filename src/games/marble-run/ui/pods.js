@@ -37,8 +37,8 @@ export function pod({ icon: ic, label, aria, cls = '', big = false, repeat = fal
 }
 
 /** The speech leaf: speaker pod at the left, the line, aria-live. Tap the leaf to hear the line again. */
-export function speechLeaf(onRepeat) {
-  const el = h('div', { class: 'speech', role: 'status', 'aria-live': 'polite' });
+export function speechLeaf(onRepeat, variant = 'dew') {
+  const el = h('div', { class: `speech ${variant}`, role: 'status', 'aria-live': 'polite' });
   el.innerHTML = `<button type="button" class="spk" aria-label="Hear it again">${icon('speaker', 36)}</button><p class="line"></p><svg class="tendril" viewBox="0 0 60 40" aria-hidden="true"><path d="M2 30C14 30 20 20 24 12C28 4 40 4 44 12C48 20 40 26 36 22" fill="none" stroke="#7DCB52" stroke-width="3" stroke-linecap="round"/></svg>`;
   const text = el.querySelector('.line');
   const spk = el.querySelector('.spk');

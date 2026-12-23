@@ -7,7 +7,7 @@ export function createStory(G, { kind }) {
   const panels = kind === 'prologue' ? PROLOGUE : ENDING;
   let i = 0;
   const ui = G.stage.ui;
-  const speech = speechLeaf(() => G.repeatLine());
+  const speech = speechLeaf(() => G.repeatLine(), 'glass');
   const skip = pod({ icon: 'skip', label: 'Skip', name: 'skip', onPress: () => finish() });
   const home = pod({ icon: 'home', label: 'Home', name: 'home', onPress: () => { G.sounds.press(); G.exit(); } });
   const more = pod({ icon: 'next', label: 'More', name: 'more', cls: 'hidden', onPress: () => advance() });

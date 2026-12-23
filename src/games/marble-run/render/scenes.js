@@ -349,6 +349,25 @@ export function paintForeground(W, H, o) {
   return c;
 }
 
+
+/** Soft shafts of light fanned from a point (ox, oy), one per angle in radians; drawn additively. */
+export function paintShafts(ctx, ox, oy, angles, len, wid, color, alpha) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const a of angles) {
+    const dx = Math.cos(a); const dy = Math.sin(a);
+    const g = ctx.createLinearGradient(ox, oy, ox + dx * len, oy + dy * len);
+    g.addColorStop(0, rgba(color, alpha)); g.addColorStop(0.7, rgba(color, alpha * 0.35)); g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g;
+    const nx = -dy; const ny = dx;
+    ctx.beginPath();
+    ctx.moveTo(ox + nx * wid * 0.08, oy + ny * wid * 0.08); ctx.lineTo(ox - nx * wid * 0.08, oy - ny * wid * 0.08);
+    ctx.lineTo(ox + dx * len - nx * wid, oy + dy * len - ny * wid); ctx.lineTo(ox + dx * len + nx * wid, oy + dy * len + ny * wid);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** One strong light for each hour, over the plate and under the ground: this is what tells the chapters apart. */
 export function paintLight(ctx, W, H, hourKey, board) {
   const hr = HOURS[hourKey];

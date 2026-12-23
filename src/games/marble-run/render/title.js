@@ -2,9 +2,10 @@
 // a dewdrop that gathers at its tip and falls into a broad leaf, Pip asleep, Audrey under a leaf umbrella.
 import { Audrey, Pip } from './characters.js';
 import { drawBead, drawDrop } from './drop.js';
-import { branch, litLeaf, TAU, clamp, lerp, tracePts, vine, rng } from './recipes.js';
+import { branch, litLeaf, mossBranch, TAU, clamp, lerp, tracePts, vine, rng } from './recipes.js';
+import { titleLayout } from '../layout.js';
 import { paintPerch } from './board.js';
-import { finish, paintWorld, scaleOf } from './scenes.js';
+import { finish, paintShafts, paintWorld, scaleOf } from './scenes.js';
 import { HOURS } from './palette.js';
 
 const FONT = "800 100px Grandstander, 'Andika', sans-serif";
@@ -179,6 +180,8 @@ export function paintTitle(ctx, W, H) {
   sg.addColorStop(1, 'rgba(255,214,140,0)');
   ctx.fillStyle = sg;
   ctx.fillRect(0, 0, W, H);
+  // shafts of the low sun, falling across the sign and the little leaf Pip sleeps on
+  paintShafts(ctx, g.sun.x, g.sun.y, g.portrait ? [1.75, 1.95, 2.15, 2.35] : [1.95, 2.15, 2.35, 2.55, 2.75], H * 1.25, H * 0.11, '#FFE2A8', 0.2);
   // ground mist and ground
   const m = ctx.createLinearGradient(0, H * 0.55, 0, H * 0.8);
   m.addColorStop(0, 'rgba(251,227,216,0)');
@@ -233,6 +236,14 @@ export function paintTitle(ctx, W, H) {
       for (const [dx, dy] of [[-0.4, -1.1], [0.2, -1.25], [0.55, -0.95]]) { ctx.beginPath(); ctx.arc(dx * r, dy * r, r * 0.12, 0, TAU); ctx.fill(); }
       ctx.restore();
     }
+  }
+  // a mossy log under the buttons, so that they sit in the picture
+  {
+    const T = titleLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 }, { hasSave: true });
+    const ly = T.freePlay.y + T.freePlay.h + 26 * g.S;
+    const lx = T.primary.x - 56 * g.S;
+    mossBranch(ctx, g.portrait ? lx : lx, ly, W + 50, ly + 12 * g.S, 34 * g.S, 33);
+    for (const [fx, a2] of [[0.78, -0.4], [0.9, 0.3]]) { ctx.save(); ctx.translate(W * fx, ly + 4 * g.S); for (let i = 0; i < 4; i += 1) { ctx.save(); ctx.rotate(-1.57 + (i - 1.5) * 0.4 + a2 * 0.3); ctx.translate(20 * g.S, 0); litLeaf(ctx, { len: 52 * g.S, wid: 15 * g.S, seed: 70 + i, shadow: false, tip: 0.3, veins: 5, vein: 0.45, wet: false, deep: '#0C4B3E', mid: '#1B8F5E', lit: '#9BE060' }); ctx.restore(); } ctx.restore(); }
   }
   // the broad leaf the drop falls into
   const lf = g.leaf;
