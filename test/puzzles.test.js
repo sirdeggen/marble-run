@@ -74,3 +74,23 @@ test('One Scoop at a Time cannot be won without its wheel: the tray holds one le
   }
   assert.ok(tried > 5000);
 });
+
+test('the splash is reachable: with one plain leaf near the start, a fast drop frightens the sleeper in The Softly and The Bank', () => {
+  for (const id of ['softly', 'the-bank']) {
+    const pz = PUZZLES.find((p) => p.id === id);
+    const sx = pz.sources[0].x;
+    let tried = 0;
+    let splashes = 0;
+    for (let x = sx - 1; x <= sx + 3; x += 0.5) {
+      for (let y = 1.5; y <= 3.5; y += 0.5) {
+        for (const a of [15, 30, 45, 60]) {
+          const leaf = [{ id: 'p0', kind: 'leaf', x, y, a }];
+          if (!valid(pz, leaf)) continue;
+          tried += 1;
+          if (run(pz, leaf, {}).events.some((e) => e.type === 'splash')) splashes += 1;
+        }
+      }
+    }
+    assert.ok(splashes / tried >= 0.04, `${id}: ${splashes} of ${tried} single-leaf layouts splash`);
+  }
+});
