@@ -9,7 +9,7 @@
  "over-the-root": {
   "randomPct": 0.02,
   "validSampled": 4892,
-  "nearPct": 55,
+  "nearPct": 73,
   "nearN": 11,
   "ablation": {}
  },
@@ -32,10 +32,10 @@
  "the-bank": {
   "randomPct": 0,
   "validSampled": 2017,
-  "nearPct": 7,
-  "nearN": 15,
+  "nearPct": 29,
+  "nearN": 14,
   "ablation": {
-   "moss": 0
+   "moss": 2
   }
  },
  "long-way-down": {
@@ -57,7 +57,7 @@
  "springy": {
   "randomPct": 0,
   "validSampled": 5502,
-  "nearPct": 8,
+  "nearPct": 17,
   "nearN": 12,
   "ablation": {
    "cap": 0
