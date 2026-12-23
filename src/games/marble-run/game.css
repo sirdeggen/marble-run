@@ -106,8 +106,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .forestcard .spkc { position: absolute; right: 14px; top: 14px; }
 .forestcard .gentle { position: relative; width: auto; height: 72px; padding: 0 26px; flex-direction: row; gap: 10px; border-radius: 36px 12px 36px 12px; }
 
-.gnote { position: absolute; overflow: hidden; padding: 26px 34px; color: #1B3A2A; font: 400 24px/1.45 'Andika'; }
-.gnote h2 { font: 800 30px 'Grandstander'; color: #2A7A3A; margin: 0 0 6px; }
+.gnote { position: absolute; overflow: hidden; padding: 26px 34px 40px; color: #F5FFE6; font: 400 24px/1.45 'Andika'; text-shadow: 0 1px 0 rgba(0, 30, 20, .5); }
+.gnote h2 { font: 800 30px 'Grandstander'; color: #FFE9A0; margin: 0 0 6px; }
+.gnote p:last-child { padding-right: 96px; margin-bottom: 0; }
 .gnote p { margin: 0 0 18px; }
 .dots { position: absolute; display: flex; gap: 10px; justify-content: center; }
 .dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(245, 255, 230, .35); }

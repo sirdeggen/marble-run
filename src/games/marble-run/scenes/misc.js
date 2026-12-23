@@ -58,7 +58,7 @@ const PAGES = [
 function grownups(G) {
   const ui = G.stage.ui;
   const L0 = G.layout();
-  const pages = L0.portrait ? [[0], [1, 2], [3, 4]] : [[0, 1, 2], [3, 4]];
+  const pages = L0.portrait ? [[0], [1, 2], [3, 4]] : [[0, 1], [2, 3], [4]];
   let at = 0;
   const panel = h('div', { class: 'gnote' });
   const close = pod({ icon: 'close', label: 'Close', name: 'close', onPress: () => { G.sounds.press(); G.go('title'); } });
@@ -84,11 +84,11 @@ function grownups(G) {
     place(home, { x: G.ins.left + 14, y: G.ins.top + 10, w: PW, h: B });
     place(close, { x: G.W - G.ins.right - 14 - PW, y: G.ins.top + 10, w: PW, h: B });
     const w = Math.min(G.W - 40, L.portrait ? 640 : 820);
-    place(panel, { x: (G.W - w) / 2, y: G.ins.top + B + 30, w, h: G.H - B - 190 - G.ins.top - G.ins.bottom });
+    place(panel, { x: (G.W - w) / 2, y: G.ins.top + B + 30, w, h: G.H - B - 200 - G.ins.top - G.ins.bottom });
     place(back, { x: G.W / 2 - 2 * PW - 20, y: G.H - G.ins.bottom - 24 - B, w: PW, h: B });
     place(more, { x: G.W / 2 - PW / 2, y: G.H - G.ins.bottom - 24 - B, w: PW, h: B });
     place(replay, { x: G.W / 2 + PW / 2 + 20, y: G.H - G.ins.bottom - 24 - B, w: Math.max(PW * 1.3, 116), h: B });
-    place(dots, { x: G.W / 2 - 60, y: G.H - G.ins.bottom - 24 - B - 24, w: 120, h: 16 });
+    place(dots, { x: G.W / 2 - 60, y: G.H - G.ins.bottom - 24 - B - 34, w: 120, h: 16 });
     return L;
   }
   return {
@@ -118,21 +118,21 @@ function paintPage(ctx, W, H, G) {
   ctx.save();
   ctx.shadowColor = 'rgba(0,10,6,.6)'; ctx.shadowBlur = 30 * S; ctx.shadowOffsetY = 12 * S;
   const pg = ctx.createLinearGradient(0, py0, 0, py0 + ph);
-  pg.addColorStop(0, '#FBF4DC'); pg.addColorStop(1, '#EBE0BE');
+  pg.addColorStop(0, '#17664C'); pg.addColorStop(1, '#0B3D31');
   ctx.fillStyle = pg;
   rr(ctx, px0, py0, pw, ph, 26 * S); ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.save(); rr(ctx, px0, py0, pw, ph, 26 * S); ctx.clip();
-  for (let i = 0; i < 260; i += 1) { ctx.strokeStyle = `rgba(150,120,60,${0.04 + r() * 0.06})`; ctx.lineWidth = 1; const x = px0 + r() * pw; const y = py0 + r() * ph; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 14); ctx.stroke(); }
+  for (let i = 0; i < 260; i += 1) { ctx.strokeStyle = `rgba(190,245,150,${0.03 + r() * 0.05})`; ctx.lineWidth = 1; const x = px0 + r() * pw; const y = py0 + r() * ph; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 14); ctx.stroke(); }
   const vg = ctx.createRadialGradient(px0 + pw / 2, py0 + ph / 2, ph * 0.3, px0 + pw / 2, py0 + ph / 2, ph * 0.8);
-  vg.addColorStop(0, 'rgba(120,90,30,0)'); vg.addColorStop(1, 'rgba(120,90,30,.22)');
+  vg.addColorStop(0, 'rgba(0,30,20,0)'); vg.addColorStop(1, 'rgba(0,20,14,.4)');
   ctx.fillStyle = vg; ctx.fillRect(px0, py0, pw, ph);
   ctx.restore();
   // a vine border inside the sheet, with a leaf now and then
   const m = 16 * S;
-  ctx.strokeStyle = '#3F8A4A'; ctx.lineWidth = 3 * S; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#A8DB58'; ctx.lineWidth = 3 * S; ctx.lineCap = 'round';
   rr(ctx, px0 + m, py0 + m, pw - 2 * m, ph - 2 * m, 18 * S); ctx.stroke();
-  ctx.strokeStyle = 'rgba(63,138,74,.45)'; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(168,219,88,.4)'; ctx.lineWidth = 1.4;
   rr(ctx, px0 + m + 7 * S, py0 + m + 7 * S, pw - 2 * m - 14 * S, ph - 2 * m - 14 * S, 14 * S); ctx.stroke();
   for (let k = 0; k < 14; k += 1) {
     const t = k / 14; const side = k % 4;
@@ -144,7 +144,7 @@ function paintPage(ctx, W, H, G) {
   }
   // a fern and a dewdrop in the lower right corner, drawn in ink and wash
   ctx.save(); ctx.translate(px0 + pw - 70 * S, py0 + ph - 54 * S);
-  for (const a of [-2.35, -2.0, -1.65]) { ctx.save(); ctx.rotate(a); frond(ctx, 110 * S, 'rgba(60,130,70,.75)', r); ctx.restore(); }
+  for (const a of [-2.35, -2.0, -1.65]) { ctx.save(); ctx.rotate(a); frond(ctx, 110 * S, 'rgba(150,220,120,.55)', r); ctx.restore(); }
   const dg = ctx.createRadialGradient(-4 * S, -4 * S, 1, 0, 0, 14 * S);
   dg.addColorStop(0, 'rgba(255,255,255,.9)'); dg.addColorStop(0.6, 'rgba(150,225,225,.65)'); dg.addColorStop(1, 'rgba(40,130,140,.8)');
   ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(-6 * S, 6 * S, 12 * S, 0, TAU); ctx.fill();
