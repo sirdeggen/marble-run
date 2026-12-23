@@ -30,7 +30,8 @@ function confirm(G) {
   }
   return {
     busy: true, layout, resize: layout,
-    paintBg: (ctx, W, H) => { paintForest(ctx, W, H, G, { hour: 'morning', dry: true }); ctx.fillStyle = 'rgba(110,118,108,.38)'; ctx.fillRect(0, 0, W, H); },
+    paintBg: (ctx, W, H) => { paintForest(ctx, W, H, G, { hour: 'morning', dry: false }); // the forest she woke, faded: this is what Start over would let go
+    ctx.fillStyle = 'rgba(110,118,108,.34)'; ctx.fillRect(0, 0, W, H); },
     foreground: () => ({ hour: 'morning', seed: 4 }),
     live(ctx, dt) {
       const S = scaleOf(G.W, G.H);

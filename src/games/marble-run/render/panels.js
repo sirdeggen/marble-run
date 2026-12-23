@@ -64,41 +64,53 @@ function clouds(ctx, W, H, hour, alpha) {
 }
 
 
-/** Plates of dry earth in perspective: each plate has a lit edge on its upper left and a dark crack along the rest. */
+/**
+ * Dry earth in perspective, painted: soft mottled soil, irregular fissures that fork and thin out (a dark core with a lit lip),
+ * grit, tiny stones and a few curled flakes. No tiles: nothing here is a polygon.
+ */
 function crackedEarth(ctx, W, H, gy, seed, S) {
   const r = rng(seed);
   const g = ctx.createLinearGradient(0, gy, 0, H);
-  g.addColorStop(0, '#B09068'); g.addColorStop(0.35, '#8A6A46'); g.addColorStop(1, '#3A2616');
+  g.addColorStop(0, '#BC9C72'); g.addColorStop(0.35, '#926F49'); g.addColorStop(1, '#35210F');
   ctx.fillStyle = g; ctx.fillRect(0, gy, W, H - gy);
-  const rows = 9;
-  const yAt = (k) => gy + (H - gy) * Math.pow(k / rows, 1.7);
-  const pts = [];
-  for (let k = 0; k <= rows; k += 1) {
-    const y = yAt(k); const cw = (24 + (k / rows) * 150) * S; const n = Math.ceil(W / cw) + 2;
-    const row = [];
-    for (let c = 0; c < n; c += 1) row.push([(c - 1 + (k % 2) * 0.5) * cw + (r() - 0.5) * cw * 0.5, y + (r() - 0.5) * (yAt(Math.min(rows, k + 1)) - yAt(Math.max(0, k - 1))) * 0.25]);
-    pts.push(row);
+  const depthAt = (y) => Math.pow(Math.max(0, (y - gy) / (H - gy)), 0.9);
+  // mottling: broad, soft patches of lighter and darker earth, bigger toward the viewer
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, gy, W, H - gy); ctx.clip();
+  for (let i = 0; i < 90; i += 1) {
+    const y = gy + Math.pow(r(), 1.3) * (H - gy); const d = depthAt(y); const rad = (30 + d * 190) * S;
+    const x = r() * W; const light = r() > 0.5;
+    const mg = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    mg.addColorStop(0, light ? 'rgba(226,196,150,.30)' : 'rgba(54,32,14,.30)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(x, y, rad, rad * 0.4, 0, 0, TAU); ctx.fill();
   }
-  for (let k = 0; k < rows; k += 1) {
-    const a = pts[k]; const b = pts[k + 1];
-    const n = Math.min(a.length, b.length) - 1;
-    const depth = k / rows;
-    for (let c = 0; c < n; c += 1) {
-      const q = [a[c], a[c + 1], b[Math.min(b.length - 1, Math.round(c * b.length / a.length) + 1)], b[Math.round(c * b.length / a.length)]];
-      const lg = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
-      const tone = r();
-      lg.addColorStop(0, `rgb(${Math.round(170 - depth * 70 + tone * 22)},${Math.round(136 - depth * 60 + tone * 16)},${Math.round(98 - depth * 44 + tone * 10)})`);
-      lg.addColorStop(1, `rgb(${Math.round(132 - depth * 66)},${Math.round(100 - depth * 56)},${Math.round(70 - depth * 40)})`);
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i += 1) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill();
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = `rgba(24,12,5,${0.55 + depth * 0.3})`; ctx.lineWidth = (1.2 + depth * 4.2) * S;
-      ctx.stroke();
-      // the lit rim: the upper left edges of the plate catch the low light
-      ctx.strokeStyle = 'rgba(255,232,185,.38)'; ctx.lineWidth = (0.8 + depth * 1.8) * S;
-      ctx.beginPath(); ctx.moveTo(q[3][0] + 1, q[3][1] + 1.5); ctx.lineTo(q[0][0] + 1, q[0][1] + 1.5); ctx.lineTo(q[1][0], q[1][1] + 1.5); ctx.stroke();
+  // fissures: random walks that fork, thicker and longer near the viewer
+  const fissure = (x, y, ang, len, w, depthK) => {
+    const pts = [[x, y]]; let px = x; let py = y; let a = ang;
+    const steps = Math.max(4, Math.round(len / (14 * S)));
+    for (let i = 0; i < steps; i += 1) { a += (r() - 0.5) * 1.1; const st = len / steps; px += Math.cos(a) * st; py += Math.sin(a) * st * 0.55; pts.push([px, py]); if (r() < 0.09 && w > 0.9) fissure(px, py, a + (r() > 0.5 ? 0.9 : -0.9), len * 0.5, w * 0.6, depthK); }
+    for (const [col, lw, dy] of [['rgba(236,206,160,.45)', w * 1.9, -1.6 * depthK], ['rgba(18,9,3,.88)', w, 0]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.6, lw); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy + dy) : ctx.moveTo(qx, qy + dy))); ctx.stroke();
     }
+  };
+  for (let i = 0; i < 30; i += 1) {
+    const y = gy + Math.pow(r(), 1.5) * (H - gy); const d = depthAt(y);
+    fissure(r() * W, y, (r() - 0.5) * 2.6 + (r() > 0.5 ? 0 : Math.PI), (50 + d * 330) * S * (0.5 + r()), (0.8 + d * 5.2) * S, 0.4 + d * 2.2);
   }
+  // grit, small stones and a few curled flakes
+  for (let i = 0; i < 1500; i += 1) {
+    const y = gy + r() * (H - gy); const d = depthAt(y);
+    ctx.fillStyle = r() > 0.5 ? `rgba(240,214,170,${0.18 + r() * 0.2})` : `rgba(30,16,6,${0.2 + r() * 0.2})`;
+    ctx.beginPath(); ctx.arc(r() * W, y, (0.6 + r() * 1.6 + d * 2.2) * S, 0, TAU); ctx.fill();
+  }
+  for (let i = 0; i < 22; i += 1) {
+    const y = gy + 20 * S + Math.pow(r(), 1.2) * (H - gy - 20 * S); const d = depthAt(y); const x = r() * W; const sz = (4 + d * 20) * S;
+    ctx.fillStyle = 'rgba(20,10,4,.4)'; ctx.beginPath(); ctx.ellipse(x + sz * 0.15, y + sz * 0.3, sz * 1.1, sz * 0.4, 0, 0, TAU); ctx.fill();
+    const sg = ctx.createLinearGradient(x - sz, y - sz * 0.5, x + sz, y + sz * 0.5); sg.addColorStop(0, '#CDB48E'); sg.addColorStop(1, '#7C6445');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(x, y, sz, sz * 0.55, r() - 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
   // a haze at the horizon where the earth meets the pale air
   const hz = ctx.createLinearGradient(0, gy - 8, 0, gy + (H - gy) * 0.22);
   hz.addColorStop(0, 'rgba(236,222,196,.6)'); hz.addColorStop(1, 'rgba(236,222,196,0)');
@@ -201,7 +213,7 @@ export function createPanelLive(G, kind) {
   let t = 0;
   let fall = 0;
   return {
-    set(i) { idx = i; t = 0; fall = 0; if (kind === 'prologue') { audrey.set(i === 1 ? 'idle' : 'idle'); pip.set(i === 2 ? 'idle' : 'idle'); } else { audrey.set(idx === 2 ? 'carrying' : idx === 3 ? 'glad' : 'idle'); audrey.set(idx === 2 ? 'carrying' : 'listening'); pip.set(idx === 3 ? 'glad' : 'idle'); } },
+    set(i) { idx = i; t = 0; fall = 0; if (kind === 'prologue') { audrey.set(i === 0 ? 'crouching' : 'idle'); pip.set(i === 0 ? 'asleep' : 'idle'); } else { audrey.set(idx === 2 ? 'carrying' : idx === 3 ? 'glad' : 'idle'); audrey.set(idx === 2 ? 'carrying' : 'listening'); pip.set(idx === 3 ? 'glad' : 'idle'); } },
     foreground(i) { return { hour: kind === 'prologue' ? (i === 3 ? 'noon' : 'morning') : 'dusk2', seed: 5 + i, heavy: kind === 'ending' && i === 1 }; },
     draw(ctx, dt, time) {
       t += dt;
@@ -209,7 +221,11 @@ export function createPanelLive(G, kind) {
       const portrait = H >= W;
       audrey.update(dt, G.reduced); pip.update(dt, G.reduced);
       if (kind === 'prologue') {
-        if (idx === 1) {
+        if (idx === 0) {
+          // Audrey kneels by a sprout and Pip sleeps in the shade of a leaf: the story is about the two of them from the first picture
+          audrey.draw(ctx, W * (portrait ? 0.3 : 0.2), H * (portrait ? 0.74 : 0.76), (H * 0.27) / 100);
+          pip.draw(ctx, W * (portrait ? 0.74 : 0.8), H * (portrait ? 0.78 : 0.8), 2.1 * S);
+        } else if (idx === 1) {
           const ax = W * (portrait ? 0.5 : 0.62); const ay = H * (portrait ? 0.7 : 0.62);
           audrey.draw(ctx, ax, ay, 2.6 * S);
           ladybird(ctx, ax - 120 * S, ay - 6 * S, 1.5 * S);
