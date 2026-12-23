@@ -1,28 +1,50 @@
 // The seventeen sleepers: names, true notes, visitors, and where they bloom in the Forest (docs/DESIGN.md 5.1).
 import { PUZZLE_LINES } from './story.js';
 
+// Where each sleeper stands in the Forest, in a 100 x 75 frame (landscape) and a 75 x 100 frame (portrait): [x, foot y, size as a share of the height].
+// The ground plants stand in three rows (far, middle, near: smaller, hazier, higher up the picture, to bigger and lower). The seven
+// epiphytes grow on the two limbs: their foot y is read from the limb at their x (LIMBS), so the number given here is only a copy.
+// Audrey and Pip keep the lower left, the choice buttons the strip at the bottom, the speech leaf the top: nothing stands there (test/forest.test.js).
 const rows = [
-  ['heliconia', 'Heliconia', 'ladybird', [14, 60, 0.2], [16, 80, 0.14]],
-  ['fern', 'Fern', 'snail', [30, 64, 0.17], [38, 84, 0.12]],
-  ['calathea', 'Calathea', 'bee', [46, 62, 0.18], [60, 78, 0.13]],
-  ['ginger', 'Ginger', 'hummingbird', [61, 60, 0.2], [22, 66, 0.15]],
-  ['fiddlehead', 'Fiddlehead', 'beetle', [76, 66, 0.14], [46, 70, 0.1]],
-  ['nest-fern', 'Bird\u2019s-nest fern', 'ant', [90, 56, 0.2], [64, 62, 0.14]],
-  ['cecropia', 'Cecropia', 'sloth', [78, 30, 0.3], [60, 44, 0.2]],
-  ['passionflower', 'Passionflower', 'morpho', [22, 30, 0.28], [14, 48, 0.2]],
-  ['bromeliad', 'Bromeliad', 'dartfrog', [30, 47, 0.16], [34, 58, 0.11]],
-  ['orchid', 'Orchid', 'moth', [44, 41, 0.14], [48, 52, 0.1]],
-  ['staghorn', 'Staghorn fern', 'gecko', [88, 40, 0.2], [68, 50, 0.14]],
-  ['air-plant', 'Air plant', 'firefly', [12, 41, 0.12], [10, 60, 0.09]],
-  ['slipper-orchid', 'Slipper orchid', 'bee', [66, 46, 0.14], [50, 60, 0.1]],
-  ['moth-orchid', 'Moth orchid', 'moth', [54, 50, 0.13], [28, 50, 0.09]],
-  ['maidenhair', 'Maidenhair fern', 'snail', [6, 54, 0.12], [8, 72, 0.09]],
-  ['vanilla', 'Vanilla orchid', 'hummingbird', [60, 24, 0.22], [50, 34, 0.15]],
+  ['heliconia', 'Heliconia', 'ladybird', [31, 61, 0.235], [42, 86, 0.145]],
+  ['fern', 'Fern', 'snail', [43, 57, 0.15], [34, 78, 0.11]],
+  ['calathea', 'Calathea', 'bee', [56, 61, 0.21], [50, 77, 0.115]],
+  ['ginger', 'Ginger', 'hummingbird', [75, 61, 0.235], [58, 86, 0.145]],
+  ['fiddlehead', 'Fiddlehead', 'beetle', [65, 56, 0.14], [40, 69, 0.09]],
+  ['nest-fern', 'Bird\u2019s-nest fern', 'ant', [69, 0, 0.13], [43, 0, 0.1], 1],
+  ['cecropia', 'Cecropia', 'sloth', [96, 58, 0.22], [69, 76, 0.15]],
+  ['passionflower', 'Passionflower', 'morpho', [21, 53, 0.165], [15, 62, 0.12]],
+  ['bromeliad', 'Bromeliad', 'dartfrog', [46, 0, 0.115], [21, 0, 0.09], 1],
+  ['orchid', 'Orchid', 'moth', [28, 0, 0.14], [26, 0, 0.1], 0],
+  ['staghorn', 'Staghorn fern', 'gecko', [81, 0, 0.17], [62, 0, 0.11], 1],
+  ['air-plant', 'Air plant', 'firefly', [11, 0, 0.11], [9, 0, 0.085], 0],
+  ['slipper-orchid', 'Slipper orchid', 'bee', [57, 0, 0.12], [28, 0, 0.095], 1],
+  ['moth-orchid', 'Moth orchid', 'moth', [43, 0, 0.13], [41, 0, 0.1], 0],
+  ['maidenhair', 'Maidenhair fern', 'snail', [86, 58, 0.13], [56, 68, 0.085]],
+  ['vanilla', 'Vanilla orchid', 'hummingbird', [60, 0, 0.17], [56, 0, 0.1], 0],
   ['great-kapok', 'The Great Kapok', 'toucan', [50, 14, 0.5], [38, 22, 0.3]],
 ];
 
+/** The two limbs that carry the epiphytes, as quadratic curves [x0, y0, cx, cy, x1, y1] in each frame. */
+export const LIMBS = {
+  land: [[-4, 29, 30, 27, 66, 34], [104, 41, 76, 45, 40, 47]],
+  port: [[-4, 37, 30, 35, 70, 42], [79, 55, 46, 58, 12, 61]],
+};
+/** y of a limb at x (frame units). */
+export function limbY(frame, i, x) {
+  const [x0, y0, cx, cy, x1, y1] = LIMBS[frame][i];
+  let lo = 0; let hi = 1;
+  for (let k = 0; k < 24; k += 1) { const m = (lo + hi) / 2; const px = (1 - m) * (1 - m) * x0 + 2 * (1 - m) * m * cx + m * m * x1; if ((px < x) === (x0 < x1)) lo = m; else hi = m; }
+  const t = (lo + hi) / 2;
+  return (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+}
+
 export const SPECIES = {};
-for (const [id, name, visitor, land, port] of rows) SPECIES[id] = { id, name, visitor, land, port };
+for (const [id, name, visitor, land, port, limb] of rows) {
+  const L = [...land]; const P = [...port];
+  if (limb !== undefined) { L[1] = +limbY('land', limb, L[0]).toFixed(1); P[1] = +limbY('port', limb, P[0]).toFixed(1); }
+  SPECIES[id] = { id, name, visitor, land: L, port: P, limb };
+}
 export const SPECIES_IDS = rows.map((r) => r[0]);
 
 /** The puzzle that wakes a sleeper. */
