@@ -2,9 +2,11 @@
 // again when the finger lifts, and resumed again after the iPad locks or the app sleeps.
 // Sounds asked for while it is asleep wait a moment (the rest of that tap) and then
 // drop. Nothing here throws into a game, and nothing returns a promise that can hang
-// past HOLD_MS. See docs/QUALITY.md.
+// past HOLD_MS. See docs/QUALITY.md. Every sound passes the output stage of safety.js: one master
+// bus, a hard ceiling, a watchdog and a cap on sources. Nothing here connects to the speakers directly.
 
 import { fingerIsDown, installGestureListeners } from './gesture.js';
+import { CEILING, MASTER_GAIN, MAX_SOURCES, MAX_TRIPS, WATCH_MS, buildOutput, inspect, judge } from './safety.js';
 
 /** How long a sound will wait for the mixer to wake before it is dropped. */
 export const HOLD_MS = 800;
@@ -76,6 +78,18 @@ export function createAudio({
   let keeper = null;
   let htmlAudio = null;
   let voices = 0;
+  let output = null;
+  let sources = 0;
+  let dropped = 0;
+  let sourcePeak = 0;
+  let trips = 0;
+  let lastTrip = '';
+  let muted = false;
+  let watching = false;
+  let watchTimer = 0;
+  let readyNow = Promise.resolve();
+  const memory = {};
+  const meter = { peakPre: 0, peakOut: 0, rms: 0, bad: 0 };
   const queue = [];
   const waiters = [];
   let listening = false;
@@ -94,6 +108,7 @@ export function createAudio({
   }
 
   function holdOpen(audio) {
+    watch();
     if (keeper || audio.state !== 'running') return;
     try {
       const length = Math.max(1, Math.floor((audio.sampleRate || 44100) * 0.5));
@@ -105,7 +120,8 @@ export function createAudio({
       const amp = audio.createGain();
       amp.gain.value = 0.0001;
       source.connect(amp);
-      amp.connect(audio.destination);
+      if (!master) return;
+      amp.connect(master);
       source.onended = dropKeeper;
       source.start();
       keeper = source;
@@ -118,18 +134,144 @@ export function createAudio({
     if (!ctx) return;
     if (ctx.state === 'running') {
       holdOpen(ctx);
+      watch();
       flush();
     } else {
       keeper = null;
     }
   }
 
+  // Sources are counted from the moment a game makes them. Past MAX_SOURCES a new source never starts.
+  function limitSources(audio) {
+    for (const name of ['createOscillator', 'createBufferSource', 'createConstantSource']) {
+      const make = typeof audio[name] === 'function' ? audio[name].bind(audio) : null;
+      if (!make) continue;
+      audio[name] = (...args) => {
+        const node = make(...args);
+        if (sources >= MAX_SOURCES) {
+          dropped += 1;
+          node.start = () => {};
+          node.stop = () => {};
+          return node;
+        }
+        sources += 1;
+        if (sources > sourcePeak) sourcePeak = sources;
+        let freed = false;
+        const free = () => {
+          if (freed) return;
+          freed = true;
+          sources = Math.max(0, sources - 1);
+        };
+        try {
+          node.addEventListener('ended', free);
+        } catch {
+          // A fake node. The count then only grows, which is the safe direction.
+        }
+        const stop = node.stop;
+        if (typeof stop === 'function') {
+          node.stop = (...a) => {
+            // A source that is stopped before it starts never fires "ended".
+            if (!node.__started) free();
+            return stop.apply(node, a);
+          };
+        }
+        const start = node.start;
+        if (typeof start === 'function') {
+          node.start = (...a) => {
+            node.__started = true;
+            return start.apply(node, a);
+          };
+        }
+        return node;
+      };
+    }
+  }
+
+  function stopWatch() {
+    watching = false;
+    if (watchTimer) clearTimer(watchTimer);
+    watchTimer = 0;
+  }
+
+  // The watchdog. The ceiling already bounds the level; this finds a signal that is stuck at the
+  // ceiling (a runaway loop), or not a number at all, and closes the context so that it stops now.
+  function watch() {
+    if (watching || !output?.pre || !output?.post) return;
+    watching = true;
+    const preData = new Float32Array(output.pre.fftSize);
+    const postData = new Float32Array(output.post.fftSize);
+    const tick = () => {
+      watchTimer = 0;
+      if (!watching || !ctx || ctx.state !== 'running') {
+        watching = false;
+        return;
+      }
+      try {
+        output.pre.getFloatTimeDomainData(preData);
+        output.post.getFloatTimeDomainData(postData);
+        const a = inspect(preData);
+        const b = inspect(postData);
+        meter.peakPre = Math.max(meter.peakPre, a.peak);
+        meter.peakOut = Math.max(meter.peakOut, b.peak);
+        meter.rms = Math.max(meter.rms, b.rms);
+        meter.bad += a.bad + b.bad;
+        const reason = judge(memory, a, b);
+        if (reason) {
+          panic(reason);
+          return;
+        }
+      } catch {
+        // A meter that cannot be read must not stop the game.
+      }
+      watchTimer = setTimer(tick, WATCH_MS);
+    };
+    watchTimer = setTimer(tick, WATCH_MS);
+  }
+
+  // Silence at once, close the context and let the next tap make a clean one. Three trips: no more sound.
+  function panic(reason) {
+    trips += 1;
+    lastTrip = reason;
+    stopWatch();
+    const dead = ctx;
+    try {
+      master?.gain.cancelScheduledValues?.(0);
+      if (master) master.gain.value = 0;
+    } catch {
+      // The context closes below anyway.
+    }
+    ctx = null;
+    master = null;
+    output = null;
+    keeper = null;
+    noiseBuffer = null;
+    sources = 0;
+    voices = 0;
+    memory.runaway = 0;
+    memory.loud = 0;
+    if (trips >= MAX_TRIPS) muted = true;
+    for (const item of queue.splice(0)) {
+      if (item.timer) clearTimer(item.timer);
+      item.fail?.();
+    }
+    setTimer(() => {
+      try {
+        dead?.close?.();
+      } catch {
+        // Already closed.
+      }
+    }, 20);
+  }
+
   function ensureContext() {
+    if (muted) return null;
     if (ctx && ctx.state === 'closed') {
       ctx = null;
       master = null;
+      output = null;
       keeper = null;
       noiseBuffer = null;
+      stopWatch();
     }
     if (ctx) return ctx;
     if (typeof AudioCtx !== 'function') return null;
@@ -141,22 +283,13 @@ export function createAudio({
       return null;
     }
     master = ctx.createGain();
-    master.gain.value = 0.75;
+    master.gain.value = MASTER_GAIN;
     try {
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 3.5;
-      compressor.attack.value = 0.003;
-      compressor.release.value = 0.18;
-      master.connect(compressor);
-      compressor.connect(ctx.destination);
+      limitSources(ctx);
+      output = buildOutput(ctx, master);
+      readyNow = output.ready;
     } catch {
-      try {
-        master.connect(ctx.destination);
-      } catch {
-        // The context exists; a later tap can still resume it.
-      }
+      output = null;
     }
     if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', onState);
     return ctx;
@@ -166,7 +299,7 @@ export function createAudio({
     const buffer = audio.createBuffer(1, 1, audio.sampleRate || 44100);
     const source = audio.createBufferSource();
     source.buffer = buffer;
-    source.connect(audio.destination);
+    if (master) source.connect(master);
     source.start(0);
   }
 
@@ -316,7 +449,7 @@ export function createAudio({
     if (!(freq > 0) || !(dur > 0)) return;
     if (voices >= MAX_VOICES) return;
     const type = options.type || 'sine';
-    const gain = Number.isFinite(options.gain) ? options.gain : 0.08;
+    const gain = Number.isFinite(options.gain) ? Math.min(0.5, options.gain) : 0.08;
     const slideTo = Number(options.slideTo) || 0;
     const delay = Number.isFinite(options.delay) ? Math.max(0, options.delay) : 0;
     enqueue((audio, dest) => {
@@ -352,7 +485,7 @@ export function createAudio({
       filter.type = 'highpass';
       filter.frequency.value = 900;
       const amp = audio.createGain();
-      amp.gain.value = Math.max(0.0001, gain);
+      amp.gain.value = Number.isFinite(gain) ? Math.min(0.5, Math.max(0.0001, gain)) : 0.1;
       source.connect(filter);
       filter.connect(amp);
       amp.connect(dest);
@@ -398,6 +531,43 @@ export function createAudio({
   }
 
   listen();
+
+  const safety = {
+    /** Peaks and counts since the last reset. `peakOut` is measured after the last stage. */
+    stats() {
+      return {
+        ceiling: CEILING,
+        ceilingActive: Boolean(output?.ceilingActive),
+        worklet: output?.worklet || 'none',
+        peakPre: meter.peakPre,
+        peakOut: meter.peakOut,
+        rms: meter.rms,
+        nonFinite: meter.bad,
+        sources,
+        sourcePeak,
+        dropped,
+        trips,
+        lastTrip,
+        muted,
+        running: Boolean(ctx && ctx.state === 'running'),
+      };
+    },
+    reset() {
+      meter.peakPre = 0;
+      meter.peakOut = 0;
+      meter.rms = 0;
+      meter.bad = 0;
+      sourcePeak = sources;
+      dropped = 0;
+    },
+    get ready() {
+      return readyNow;
+    },
+  };
+  if (target && typeof globalThis.window !== 'undefined' && target === globalThis.window) {
+    globalThis.__sparkleAudioStats = () => safety.stats();
+    globalThis.__sparkleAudioCheck = (options) => import('./safety-check.js').then((m) => m.runCheck(options));
+  }
 
   function play(fn) {
     return new Promise((resolve) => {
@@ -453,6 +623,7 @@ export function createAudio({
   }
 
   return {
+    safety,
     /**
      * Call from a tap. Creates the one context if needed, asks iOS to ignore the
      * silent switch, and resumes. Returns the context, which may still say
