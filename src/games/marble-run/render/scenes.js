@@ -8,6 +8,8 @@ export const scaleOf = (W, H) => Math.sqrt(W * H) / REF;
 const FAR = ['#9BE0A8', '#7FD39B', '#B4EDB2'];
 const MID = ['#1E8F68', '#147A5A', '#2DA878'];
 const NEAR = ['#17855A', '#0F7050', '#27A068'];
+// the dry season of the first chapter: straw, tan and dusty olive, a few leaves still green close to the seedlings
+const DRY = { FAR: ['#E2CE98', '#D6BE86', '#EBDCAE'], MID: ['#A39253', '#8F7F46', '#B8A262'], NEAR: ['#7E6C34', '#6E5D2C', '#9A8541', '#4F8A45'] };
 
 function tinted(list, hr, amount = 0.14) {
   return list.map((c) => mix(mix(c, hr.sky[2], amount), hr.sky[2], hr.dim));
@@ -15,7 +17,9 @@ function tinted(list, hr, amount = 0.14) {
 
 /** Sky and the three depth layers with the mist band. `o`: hour, flavor, seed. */
 export function paintWorld(ctx, W, H, o) {
-  const hr = HOURS[o.hour];
+  const dryWorld = o.flavor === 1;
+  const hr = dryWorld ? { ...HOURS[o.hour], sky: ['#F6D5B0', '#D3AE74', '#4C3A22'], mist: ['#F0DDBB', 0.34], dim: 0 } : HOURS[o.hour];
+  const FARc = dryWorld ? DRY.FAR : FAR; const MIDc = dryWorld ? DRY.MID : MID; const NEARc = dryWorld ? DRY.NEAR : NEAR;
   const S = scaleOf(W, H);
   const area = (W * H) / (1024 * 768);
   const seed = o.seed || 1;
@@ -54,12 +58,12 @@ export function paintWorld(ctx, W, H, o) {
   }, W, H, 6);
   drawSoft(ctx, trunks, 0, 0, W, H);
   ctx.restore();
-  const far = o.flavor === 1 ? { kind: 'frond', colors: tinted(FAR, hr), n: 12, len0: 260 * S, len1: 420 * S } : { kind: 'leaf', colors: tinted(FAR, hr), n: 26, len0: 160 * S, len1: 320 * S };
+  const far = o.flavor === 1 ? { kind: 'frond', colors: tinted(FARc, hr), n: 12, len0: 260 * S, len1: 420 * S } : { kind: 'leaf', colors: tinted(FARc, hr), n: 26, len0: 160 * S, len1: 320 * S };
   ctx.globalAlpha = 0.9;
   drawSoft(ctx, silhouetteLayer(W, H, { ...far, n: Math.round(far.n * area), y0: H * 0.04, y1: H * 0.55, k: 6, seed: seed + 1, angle: 0.2, spread: 3 }), 0, 0, W, H);
-  if (o.flavor === 1) drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(FAR, hr), n: Math.round(14 * area), len0: 160 * S, len1: 300 * S, y0: H * 0.05, y1: H * 0.5, k: 6, seed: seed + 17, spread: 3 }), 0, 0, W, H);
+  if (o.flavor === 1) drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(FARc, hr), n: Math.round(14 * area), len0: 160 * S, len1: 300 * S, y0: H * 0.05, y1: H * 0.5, k: 6, seed: seed + 17, spread: 3 }), 0, 0, W, H);
   ctx.globalAlpha = 0.85;
-  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 1.5, seed: seed + 2, spread: 3, glow: 0.12, rim: '#F2FFC0' }), 0, 0, W, H);
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MIDc, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 1.5, seed: seed + 2, spread: 3, glow: 0.12, rim: '#F2FFC0' }), 0, 0, W, H);
   ctx.globalAlpha = 1;
   if (!hr.night) {
     ctx.save();
@@ -79,7 +83,7 @@ export function paintWorld(ctx, W, H, o) {
   ctx.fillStyle = m;
   ctx.fillRect(0, H * 0.42, W, H * 0.3);
   ctx.globalAlpha = 0.9;
-  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEAR, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 2, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(NEARc, hr), n: Math.round(16 * area), len0: 200 * S, len1: 380 * S, y0: H * 0.2, y1: H * 0.85, k: 2, seed: seed + 3, spread: 3, glow: 0.18 }), 0, 0, W, H);
   ctx.globalAlpha = 1;
   if (!hr.night) { shafts(ctx, W, H, { color: hr.shaft[0], alpha: Math.min(0.5, hr.shaft[1] * 1.7), skew: hr.shaft[2], seed: seed + 4, count: 5 }); shafts(ctx, W, H, { color: '#FFFFFF', alpha: hr.shaft[1] * 0.5, skew: hr.shaft[2], seed: seed + 14, count: 3 }); }
   else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
@@ -97,7 +101,7 @@ function setPieces(ctx, W, H, S, hr, o) {
   if (o.flavor === 1) {
     // tree-fern fronds arching in from the top corners, lit from behind by the dawn
     for (const [x, y, a, f] of [[-20, -10, 0.55, 1], [W + 20, -10, 2.55, 1], [left * 0.5, -30, 0.95, 0.7], [W - (W - right) * 0.5, -30, 2.2, 0.7]]) {
-      for (const [col, off] of [['rgba(10,70,52,.9)', 0], ['rgba(70,170,110,.55)', -3]]) {
+      for (const [col, off] of [[o.flavor === 1 ? 'rgba(78,56,26,.9)' : 'rgba(10,70,52,.9)', 0], [o.flavor === 1 ? 'rgba(206,176,104,.55)' : 'rgba(70,170,110,.55)', -3]]) {
         ctx.save(); ctx.translate(x + off, y + off); ctx.rotate(a); frond(ctx, 330 * S * f, col, r); ctx.restore();
       }
     }

@@ -1,7 +1,7 @@
 // The dewdrop (docs/DESIGN.md 6.3): a refractive glass bead with squash and stretch by speed.
 import { TAU, clamp } from './recipes.js';
 
-export const DRAW_SCALE = 2.15; // drawn larger than the physical radius so it can be loved and seen (about 48 px across on an iPad)
+export const DRAW_SCALE = 3.0; // drawn larger than the physical radius so it can be loved and seen (about 48 px across on an iPad)
 export const TRAIL_SECONDS = 0.42;
 
 /**

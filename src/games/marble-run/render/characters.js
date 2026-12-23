@@ -4,16 +4,17 @@ import { CAST, SKIN } from '../../../cast.js';
 import { P } from './palette.js';
 import { TAU, clamp, litLeaf, mix, rr } from './recipes.js';
 
-export const PIP_STATES = ['idle', 'glad', 'thinking', 'asleep', 'pointing', 'hop'];
+export const PIP_STATES = ['idle', 'glad', 'thinking', 'asleep', 'pointing', 'hop', 'yawn'];
 export const AUDREY_STATES = ['idle', 'glad', 'thinking', 'placing', 'carrying', 'listening', 'pointing', 'crouching', 'basket', 'walking'];
 
 const PIP_POSE = {
-  idle: { eye: 1, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
+  idle: { eye: 0.68, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
   glad: { eye: 1.18, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0.7, sac: 1, crouch: 0, brow: 0 },
   thinking: { eye: 1, lift: 0, squash: 1, tilt: 0.2, point: 0, thought: 1, mouth: 0, sac: 0, crouch: 0, brow: 1 },
   asleep: { eye: 0, lift: 0, squash: 0.93, tilt: 0.05, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 1, brow: 0 },
   pointing: { eye: 1.1, lift: 0, squash: 1, tilt: -0.08, point: 1, thought: 0, mouth: 0.3, sac: 0, crouch: 0, brow: 0 },
   hop: { eye: 1, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
+  yawn: { eye: 0.18, lift: 0, squash: 1.04, tilt: -0.07, point: 0, thought: 0, mouth: 1.25, sac: 0.6, crouch: 0, brow: 0 },
 };
 
 // lx, ly, rx, ry: where each hand goes relative to its shoulder (x is outward, y is down); the rest are numbers for the face, head and legs
@@ -422,6 +423,7 @@ function hand(ctx, x, y, ang, open, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
+  ctx.scale(1.3, 1.3);
   ctx.lineCap = 'round';
   const fingers = (col, w, extra) => {
     ctx.strokeStyle = col;
@@ -445,8 +447,8 @@ function hand(ctx, x, y, ang, open, s) {
 
 export function drawAudrey(ctx, x, y, sc, flip, q) {
   const hair = CAST.audrey.hair;
-  const hairDark = mix(hair, '#7A4A12', 0.4);
-  const hairLight = mix(hair, '#FFFFFF', 0.4);
+  const hairDark = mix(hair, '#A8641A', 0.42);
+  const hairLight = mix(hair, '#FFF3B8', 0.55);
   const crouch = q.crouch || 0;
   const walk = q.walk || 0;
   ctx.save();
@@ -473,9 +475,9 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
     const fy = -Math.max(0, -ph) * 6;
     const lg = ik(s * 6, hipY, fx, fy - 5, 14.2, 14.2, -s);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = SKIN_SHADE; ctx.lineWidth = 9.4;
+    ctx.strokeStyle = SKIN_SHADE; ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(s * 6, hipY); ctx.lineTo(lg.ex, lg.ey); ctx.lineTo(lg.hx, lg.hy); ctx.stroke();
-    ctx.strokeStyle = SKIN; ctx.lineWidth = 7.6;
+    ctx.strokeStyle = SKIN; ctx.lineWidth = 9;
     ctx.beginPath(); ctx.moveTo(s * 6, hipY); ctx.lineTo(lg.ex, lg.ey); ctx.lineTo(lg.hx, lg.hy); ctx.stroke();
     // a cream sock with a green band
     ctx.fillStyle = '#F4EAD0';
@@ -488,11 +490,11 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
     bgd.addColorStop(1, '#3A2414');
     ctx.fillStyle = bgd;
     ctx.beginPath();
-    ctx.ellipse(fx + s * 1.5, fy - 3.5, 9.6, 6.2, 0, 0, TAU);
+    ctx.ellipse(fx + s * 1.5, fy - 3.2, 8.2, 5.2, 0, 0, TAU);
     ctx.fill();
     ctx.strokeStyle = 'rgba(40,20,8,.6)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = 'rgba(255,225,170,.5)';
-    ctx.beginPath(); ctx.ellipse(fx + s * 1.5 - 2, fy - 6, 4, 1.6, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx + s * 1.5 - 2, fy - 5.4, 3.4, 1.4, 0, 0, TAU); ctx.fill();
     // a lit edge on the outside of the leg
     ctx.strokeStyle = 'rgba(210,255,170,.35)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(s * 6 + s * 3.4, hipY + 2); ctx.lineTo(lg.ex + s * 3.4, lg.ey); ctx.stroke();
@@ -544,8 +546,10 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
   ctx.strokeStyle = 'rgba(90,60,10,.35)';
   for (let i = -16; i < 16; i += 4) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 15, 15); ctx.moveTo(i + 15, 0); ctx.lineTo(i, 15); ctx.stroke(); }
   ctx.restore();
-  ctx.strokeStyle = '#7A5A2A'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-5, -62 + drop); ctx.quadraticCurveTo(-19, -54 + drop, -14, waistY + 6); ctx.stroke();
+  ctx.strokeStyle = '#7A5A2A'; ctx.lineWidth = 3.2; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(-6, -63 + drop); ctx.quadraticCurveTo(-18, -54 + drop, -13, waistY + 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,140,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-6.6, -63 + drop); ctx.quadraticCurveTo(-18.6, -54 + drop, -13.6, waistY + 7); ctx.stroke(); ctx.lineCap = 'round';
   // leaf cap sleeves
   for (const s of [-1, 1]) {
     ctx.save();
@@ -565,7 +569,7 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
   };
   for (const k of ['l', 'r']) {
     const { s, j, ox, oy } = armOf(k);
-    for (const [col, w1, w2] of [[SKIN_SHADE, 9.2, 8], [SKIN, 7.4, 6.4]]) {
+    for (const [col, w1, w2] of [[SKIN_SHADE, 10.6, 8.8], [SKIN, 8.8, 7.2]]) {
       ctx.strokeStyle = col; ctx.lineCap = 'round';
       ctx.lineWidth = w1; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(j.ex, j.ey); ctx.stroke();
       ctx.lineWidth = w2; ctx.beginPath(); ctx.moveTo(j.ex, j.ey); ctx.lineTo(j.hx, j.hy); ctx.stroke();
@@ -606,21 +610,37 @@ export function drawAudrey(ctx, x, y, sc, flip, q) {
   ctx.save();
   ctx.translate(15, -13);
   ctx.rotate(-(0.22 + q.tail * 0.9));
-  for (const [dx, wv, len, col0, col1] of [[2, 0.62, 38, hairDark, hairDark], [0, 0.62, 40, hair, hairDark]]) {
-    const tg = ctx.createLinearGradient(0, 0, 0, len);
-    tg.addColorStop(0, col0); tg.addColorStop(1, col1);
-    ctx.fillStyle = tg;
+  // three swept locks, each a tapering ribbon along an S-curve: a deep one behind, the body of the tail, a bright one in front
+  const lock = (p, w0, w1, fill, edgeCol) => {
+    const pts = [];
+    for (let i = 0; i <= 16; i += 1) {
+      const t = i / 16; const m = 1 - t;
+      const x = m * m * m * p[0] + 3 * m * m * t * p[2] + 3 * m * t * t * p[4] + t * t * t * p[6];
+      const y = m * m * m * p[1] + 3 * m * m * t * p[3] + 3 * m * t * t * p[5] + t * t * t * p[7];
+      const dx = 3 * m * m * (p[2] - p[0]) + 6 * m * t * (p[4] - p[2]) + 3 * t * t * (p[6] - p[4]);
+      const dy = 3 * m * m * (p[3] - p[1]) + 6 * m * t * (p[5] - p[3]) + 3 * t * t * (p[7] - p[5]);
+      const n = Math.hypot(dx, dy) || 1;
+      const wd = (w0 * (1 - t) + w1 * t) * (0.55 + 0.75 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.85 + 0.35)) * (t > 0.85 ? (1 - t) / 0.15 * 0.7 + 0.3 : 1);
+      pts.push([x, y, -dy / n * wd, dx / n * wd]);
+    }
     ctx.beginPath();
-    ctx.moveTo(-4 + dx, -1);
-    ctx.bezierCurveTo(-16 * wv + dx, 10, -12 * wv + dx, len - 10, 1 + dx, len);
-    ctx.bezierCurveTo(16 * wv + dx, len - 12, 17 * wv + dx, 10, 5 + dx, -1);
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(90,50,10,.45)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.strokeStyle = hairLight; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-3, 6); ctx.quadraticCurveTo(-8, 22, -1, 38); ctx.stroke();
-  ctx.strokeStyle = 'rgba(122,74,18,.4)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(3, 4); ctx.quadraticCurveTo(6, 20, 3, 36); ctx.moveTo(0, 6); ctx.quadraticCurveTo(1, 22, 1, 40); ctx.stroke();
+    pts.forEach(([x, y, nx, ny], i) => (i ? ctx.lineTo(x + nx, y + ny) : ctx.moveTo(x + nx, y + ny)));
+    for (let i = pts.length - 1; i >= 0; i -= 1) ctx.lineTo(pts[i][0] - pts[i][2], pts[i][1] - pts[i][3]);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.9; ctx.stroke();
+  };
+  const grad = (c0, c1) => { const tg = ctx.createLinearGradient(0, 0, 0, 46); tg.addColorStop(0, c0); tg.addColorStop(1, c1); return tg; };
+  lock([4, 0, 16, 12, -6, 30, 6, 47], 7, 1, grad(hairDark, mix(hairDark, '#6B3A0C', 0.4)), 'rgba(90,50,10,.4)');
+  lock([0, 0, -13, 12, 11, 30, 0, 44], 8.5, 1, grad(hair, hairDark), 'rgba(90,50,10,.4)');
+  lock([-3, 0, -17, 9, 4, 26, -8, 38], 6, 1, grad(hairLight, hair), 'rgba(110,70,15,.35)');
+  ctx.strokeStyle = 'rgba(255,250,210,.7)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6, 6); ctx.bezierCurveTo(-12, 12, 0, 22, -4, 32); ctx.stroke();
+  ctx.strokeStyle = 'rgba(140,85,20,.45)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(1, 4); ctx.bezierCurveTo(-8, 14, 8, 26, 1, 40); ctx.moveTo(5, 5); ctx.bezierCurveTo(12, 14, 0, 28, 7, 42); ctx.stroke();
+  // the band that holds it
+  ctx.fillStyle = '#2FA86A'; ctx.strokeStyle = 'rgba(0,60,40,.6)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(0, 1, 8.5, 3.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
   litLeaf(ctx, { len: 11, wid: 6, seed: 3, shadow: false, deep: '#0F5A40', mid: '#2FA86A', lit: '#9BE060', veins: 0, wet: false, tip: 0.2 });
   ctx.restore();
   ctx.restore();

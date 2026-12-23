@@ -4,7 +4,7 @@ import { SPECIES } from '../data/species.js';
 import { px, unpx } from '../layout.js';
 import { Audrey, Pip } from '../render/characters.js';
 import { DRAW_SCALE, TRAIL_SECONDS, drawBead, drawDrop, drawSpray } from '../render/drop.js';
-import { drawLog, drawWheel, paintDewLeaf, paintGround, paintPerch, paintScenery, sprite, tileCanvas } from '../render/board.js';
+import { drawLog, drawWheel, paintDewLeaf, paintGround, paintMidground, paintPerch, paintScenery, sprite, tileCanvas } from '../render/board.js';
 import { HOURS, hourOf } from '../render/palette.js';
 import { plantSprite } from '../render/plants.js';
 import { drawLimb } from './forest.js';
@@ -931,6 +931,7 @@ export function createPlay(G, args) {
     paintWorld(ctx, W, H, { hour: hourKey, flavor, seed, sunX: W * (flavor === 4 ? 0.9 : 0.82), moonX: W * 0.8, moonY: H * 0.1, board: L.board });
     paintPlate(ctx, W, H, L.board, hr, L.board.u * 1.0);
     paintLight(ctx, W, H, hourKey, L.board);
+    paintMidground(ctx, L, { dry: !free && puzzle.chapter === 1, night: !!hr.night, seed });
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
     if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.97, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
     else { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); }
@@ -1039,17 +1040,18 @@ export function createPlay(G, args) {
       ctx.translate(c.x, c.y + stem);
       ctx.rotate(lean + trem + sway);
       ctx.translate(0, -stem);
-      const a = plantSprite(pl.sp, w, levels[i], { stem, tender: pl.tender, dpr: G.dpr });
+      const dull = pl.tender && pl.open < 0.5; // a tender plant is pale only until it has drunk; then it is as green as the rest
+      const a = plantSprite(pl.sp, w, levels[i], { stem, tender: dull, dpr: G.dpr });
       ctx.drawImage(a.canvas, -a.ox, -a.oy, a.w, a.h);
       if (f > 0.01) {
-        const b = plantSprite(pl.sp, w, levels[i + 1], { stem, tender: pl.tender, dpr: G.dpr });
+        const b = plantSprite(pl.sp, w, levels[i + 1], { stem, tender: pl.tender && pl.open < 0.5 && levels[i + 1] < 1, dpr: G.dpr });
         ctx.globalAlpha = f;
         ctx.drawImage(b.canvas, -b.ox, -b.oy, b.w, b.h);
         ctx.globalAlpha = 1;
       }
       // the tender halo, a pale ring around the mouth
-      if (pl.tender) {
-        ctx.strokeStyle = `rgba(255,255,230,${0.32 + 0.14 * Math.sin(t * 2)})`;
+      if (pl.tender && pl.open < 0.6) {
+        ctx.strokeStyle = `rgba(255,255,230,${(0.32 + 0.14 * Math.sin(t * 2)) * (1 - pl.open / 0.6)})`;
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 5]);
         ctx.beginPath();

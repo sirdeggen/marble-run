@@ -581,7 +581,7 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       G.sounds.setBedHour(rainOn() ? 'rain' : hourForest);
       if (G.save.settings.voice !== 'off') G.sounds.startBed();
       if (mode === 'rest') {
-        if (pause) { pip.set('thinking'); G.say('g-pause'); }
+        if (pause) { pip.set('yawn'); G.say('g-pause'); }
         else if (ending) G.say('g-rest');
         else G.say(CHAPTERS[chapter - 1].close[0].id);
         if (pause) buttons.push(home);

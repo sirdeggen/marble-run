@@ -180,6 +180,60 @@ export function paintGround(ctx, L, o = {}) {
 }
 
 /** A mossy foreground branch for Audrey and Pip to stand on. */
+/**
+ * The middle of the picture: two lianas hanging down the sides of the board with big leaves, and a bromeliad on a stub of branch,
+ * so that the board is not only blur. Drawn after the plate, crisp, behind the pieces. `dry` (chapter 1): straw leaves, a thin vine.
+ */
+export function paintMidground(ctx, L, { dry = false, night = false, seed = 3 } = {}) {
+  const b = L.board;
+  const u = b.u;
+  const r = rng(seed + 40);
+  const pal = dry
+    ? { vine: '#5E4A26', deep: '#5E4D26', mid: '#A38E4C', lit: '#E0CB83' }
+    : night ? { vine: '#1D4A3A', deep: '#0A3A30', mid: '#1B7A58', lit: '#6FC77A' } : { vine: '#2E6B34', deep: '#0F5A40', mid: '#2BA062', lit: '#9BE060' };
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [fx, len, sd, side] of [[0.035, 0.52, 3, 1], [0.965, 0.42, 8, -1], [0.1, 0.24, 12, 1]]) {
+    const x0 = b.x + b.w * fx;
+    const pts = [[x0, b.y - 6]];
+    let px = x0;
+    const n = 9;
+    for (let i = 1; i <= n; i += 1) { px += side * 3 + (r() - 0.5) * 0.22 * u; pts.push([px, b.y + (b.h * len * i) / n]); }
+    ctx.strokeStyle = 'rgba(0,25,18,.35)'; ctx.lineWidth = 0.1 * u + 3;
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + 3, y + 2) : ctx.moveTo(x + 3, y + 2))); ctx.stroke();
+    ctx.strokeStyle = pal.vine; ctx.lineWidth = 0.1 * u;
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    ctx.strokeStyle = 'rgba(220,255,160,.35)'; ctx.lineWidth = 0.03 * u;
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x - 0.025 * u, y) : ctx.moveTo(x - 0.025 * u, y))); ctx.stroke();
+    for (let i = 2; i < pts.length; i += 1) {
+      const [x, y] = pts[i];
+      for (const e of [1, -1]) {
+        if (r() < 0.25) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(e > 0 ? 0.5 + r() * 0.5 : Math.PI - 0.5 - r() * 0.5);
+        ctx.translate((0.24 + r() * 0.12) * u, 0);
+        ctx.shadowColor = 'rgba(0,30,22,.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+        litLeaf(ctx, { len: (0.56 + r() * 0.3) * u, wid: (0.27 + r() * 0.08) * u, seed: i * 3 + sd, shadow: false, vein: 0.5, veins: 5, wet: !dry, deep: pal.deep, mid: pal.mid, lit: pal.lit, tip: 0.2 });
+        ctx.restore();
+      }
+    }
+  }
+  // a bromeliad on a stub of branch at the right side
+  const bx = b.x + b.w * 0.985;
+  const by = b.y + b.h * 0.47;
+  branch(ctx, bx + 0.1 * u, by + 0.06 * u, bx - 0.85 * u, by + 0.18 * u, 0.2 * u, { seed: 21 });
+  ctx.translate(bx - 0.5 * u, by + 0.02 * u);
+  for (let i = 0; i < 11; i += 1) {
+    ctx.save();
+    ctx.rotate(-Math.PI / 2 + (i - 5) * 0.27);
+    ctx.translate(0.34 * u, 0);
+    litLeaf(ctx, { len: 0.82 * u, wid: 0.2 * u, seed: i + 50, shadow: false, veins: 0, vein: 0, wet: false, tip: 0.5, deep: dry ? '#6B5A2C' : '#7A1E12', mid: dry ? '#A8944E' : i % 2 ? '#C23A22' : '#2F9A5A', lit: dry ? '#E0CB83' : '#FF8A4A' });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function paintPerch(ctx, x1, x2, y, t) {
   mossBranch(ctx, x1, y + t * 0.2, x2, y + t * 0.2, t, 9);
   ctx.save();
@@ -232,11 +286,11 @@ export function paintScenery(ctx, L, puzzle, hr) {
       }
       ctx.restore();
     } else if (f.mat === 'stone') {
-      const th = Math.max(0.25 * u, 14);
+      const th = Math.max(0.42 * u, 22);
       stoneSlab(ctx, x1, y1 + th / 2 + 0.04 * u, x2, y2 + th / 2 + 0.04 * u, th, Math.round(f.x1 * 10) + 6);
       grassLip(ctx, x1, y1, x2, y2, u, r);
     } else {
-      const th = 0.24 * u;
+      const th = 0.38 * u;
       const n = Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
       const nx = -(f.y2 - f.y1) / n;
       const ny = (f.x2 - f.x1) / n;
@@ -344,9 +398,9 @@ export function paintDewLeaf(ctx, L, src) {
 // ---- pieces -----------------------------------------------------------------------------------------------------
 
 const BLADES = {
-  leaf: { len: 2.0, thick: 0.34, deep: '#0C4B3E', mid: '#27B068', lit: '#A6E65E' },
-  longleaf: { len: 3.2, thick: 0.38, deep: '#0A4636', mid: '#1B9B63', lit: '#8FDA58' },
-  cap: { len: 1.6, thick: 0.3, deep: '#0E5C6A', mid: '#2FC0B0', lit: '#C8F7D8' },
+  leaf: { len: 2.0, thick: 0.58, deep: '#0C4B3E', mid: '#27B068', lit: '#A6E65E' },
+  longleaf: { len: 3.2, thick: 0.64, deep: '#0A4636', mid: '#1B9B63', lit: '#8FDA58' },
+  cap: { len: 1.6, thick: 0.52, deep: '#0E5C6A', mid: '#2FC0B0', lit: '#C8F7D8' },
 };
 
 function drawBlade(ctx, u, b, seed, taut) {
@@ -595,7 +649,7 @@ const spriteCache = new Map();
 export function drawPiece(ctx, kind, u, a, id = 'p') {
   ctx.save();
   ctx.rotate(deg(a || 0));
-  if (kind === 'moss') mossBranch(ctx, -u, 0.15 * u, u, 0.15 * u, 0.3 * u, 4);
+  if (kind === 'moss') mossBranch(ctx, -u, 0.22 * u, u, 0.22 * u, 0.46 * u, 4);
   else if (kind === 'bowl') drawBowl(ctx, u);
   else {
     const b = BLADES[kind];
