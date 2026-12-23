@@ -1397,7 +1397,7 @@ export function createPlay(G, args) {
     audrey.draw(ctx, L.audrey.x, L.audrey.y, L.audrey.s);
     // Pip hops toward what he points at, and back when he is done
     const want = pip.state === 'pointing' && pip.hopTo ? pip.hopTo.x - L.pip.x : 0;
-    pip.off = (pip.off || 0) + (want - (pip.off || 0)) * (1 - Math.exp(-4 * dt));
+    pip.off = G.reduced ? want : (pip.off || 0) + (want - (pip.off || 0)) * (1 - Math.exp(-4 * dt));
     pip.draw(ctx, L.pip.x + pip.off, L.pip.y - Math.abs(Math.sin((pip.off / 140) * Math.PI)) * 14, L.pip.s * 1.35);
   }
 
@@ -1440,7 +1440,8 @@ export function createPlay(G, args) {
       ctx.setLineDash([]);
       ctx.font = `800 ${Math.round(Math.max(18, u * 0.3))}px Grandstander, sans-serif`; ctx.textAlign = 'center';
       ctx.shadowColor = '#06362B'; ctx.shadowBlur = 5; ctx.fillStyle = '#FFF7C8';
-      ctx.fillText(word, c.x, c.y + u * 0.95);
+      const tw = ctx.measureText(word).width;
+      ctx.fillText(word, clamp(c.x, L.board.x + tw / 2 + 6, L.board.x + L.board.w - tw / 2 - 6), c.y + u * 0.95);
       ctx.shadowBlur = 0;
       ctx.setLineDash([9, 8]);
     }
