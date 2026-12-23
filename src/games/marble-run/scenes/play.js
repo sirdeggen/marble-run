@@ -11,7 +11,7 @@ import { drawVisitor } from '../render/visitors.js';
 import { TAU, clamp, lerp } from '../render/recipes.js';
 import { finish, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
-import { FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField } from '../rules.js';
+import { solutionOf, FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField, usesIdea } from '../rules.js';
 import { bindPress } from '../../../press.js';
 import { ease as easing } from '../../../kit/motion.js';
 import { FINGER, hits } from '../../../kit/touch.js';
@@ -125,6 +125,7 @@ export function createPlay(G, args) {
   }) : [];
   const podClear = free ? pod({ icon: 'clear', label: 'Clear', aria: 'Empty this canopy', name: 'clear', onPress: () => clearAsk() }) : null;
   const podWatch = pod({ icon: 'eye', label: 'Just watch', name: 'watch', cls: 'hidden', onPress: () => chooseStone(0) });
+  const podNot = pod({ icon: 'back', label: 'Not yet', name: 'notYet', cls: 'hidden', onPress: () => cancelGuess() });
   const ask = h('div', { class: 'clearask hidden' });
   const board = h('div', { class: 'sr', role: 'img', 'aria-label': '' });
   const tilesEl = [];
@@ -137,7 +138,7 @@ export function createPlay(G, args) {
     pod({ icon: 'forest', label: 'Forest', name: 'forest', big: true, onPress: () => G.go('forest') }),
   ];
   resultPods.forEach((p) => p.classList.add('hidden'));
-  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
+  ui.append(board, speech.el, podHome, podHint, podUndo, podFall, pTurnL, pTurnR, pSwap, pPick, signEl, card, stones, podWatch, podNot, ask, ...resultPods, ...slotPods.map((q) => q.b), ...(podClear ? [podClear] : []));
 
   function buildTiles() {
     tilesEl.forEach((t) => t.el.remove());
@@ -177,7 +178,10 @@ export function createPlay(G, args) {
     const L = G.L;
     place(speech.el, S.guessing && !L.portrait ? { ...L.speech, y: Math.min(L.speech.y + 72, G.H - G.ins.bottom - L.speech.h - 4) } : L.speech);
     speech.el.classList.toggle('phone', L.phone);
-    place(podHome, L.home); place(podHint, L.hint); place(podWatch, L.portrait ? { x: L.undo.x + L.undo.w - 132, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.hint.x - 10, y: L.hint.y, w: 124, h: L.hint.h }); place(podUndo, L.undo); place(podFall, L.fall);
+    place(podHome, L.home); place(podHint, L.hint);
+    place(podWatch, L.portrait ? { x: L.undo.x + L.undo.w - 132, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.hint.x - 10, y: L.hint.y, w: 124, h: L.hint.h });
+    place(podNot, L.portrait ? { x: L.undo.x + L.undo.w - 272, y: L.undo.y, w: 132, h: L.undo.h } : { x: L.undo.x - 10, y: L.undo.y, w: 124, h: L.undo.h });
+    place(podUndo, L.undo); place(podFall, L.fall);
     place(pTurnL, L.panel.turnLeft); place(pTurnR, L.panel.turnRight); place(pSwap, L.panel.swap); place(pPick, L.panel.pickUp);
     tilesEl.forEach((t, i) => place(t.el, L.tiles[i]));
     if (free) { slotPods.forEach((q, i) => place(q.b, L.slots[i])); place(podClear, L.clear); drawThumbs(); }
@@ -222,6 +226,7 @@ export function createPlay(G, args) {
     resultPods.forEach((p) => p.classList.toggle('hidden', !result));
     stones.classList.toggle('hidden', !S.guessing);
     podWatch.classList.toggle('hidden', !S.guessing);
+    podNot.classList.toggle('hidden', !S.guessing);
     place(speech.el, S.guessing && !G.L.portrait ? { ...G.L.speech, y: Math.min(G.L.speech.y + 72, G.H - G.ins.bottom - G.L.speech.h - 4) } : G.L.speech);
     card.classList.toggle('hidden', !result);
     const running = S.phase === 'swell' || S.phase === 'falling';
@@ -243,7 +248,7 @@ export function createPlay(G, args) {
       pTurnL.querySelector('.w').textContent = 'Fewer'; pTurnR.querySelector('.w').textContent = 'More'; pSwap.querySelector('.w').textContent = sel.mass === 2 ? 'Small' : 'Big';
       pTurnL.setAttribute('aria-label', 'Fewer drops'); pTurnR.setAttribute('aria-label', 'More drops'); pSwap.setAttribute('aria-label', 'Change the size of the drop');
     } else if (show && sel.kind === 'seedling') {
-      pSwap.querySelector('.w').textContent = sel.vmax === 99 ? 'Gentle' : 'Any'; pSwap.setAttribute('aria-label', sel.vmax === 99 ? 'Only gentle drops' : 'Any drop');
+      pSwap.querySelector('.w').textContent = sel.vmax === 99 ? 'Any drop' : 'Gentle'; pSwap.setAttribute('aria-label', sel.vmax === 99 ? 'Drinks any drop. Tap for gentle drops only' : 'Drinks gentle drops only. Tap for any drop');
     } else {
       pTurnL.querySelector('.w').textContent = 'Turn'; pTurnR.querySelector('.w').textContent = 'Turn'; pSwap.querySelector('.w').textContent = 'Swap';
       pTurnL.setAttribute('aria-label', 'Turn left'); pTurnR.setAttribute('aria-label', 'Turn right'); pSwap.setAttribute('aria-label', 'Swap');
@@ -549,7 +554,7 @@ export function createPlay(G, args) {
     S.idle = 0;
     G.sounds.hint();
     if (hnt.level === 1) { G.say(`${puzzle.id}-hint1`); pointPip(hnt.at); }
-    else if (hnt.level === 2) { G.say('g-hint-2'); pointPip(hnt.at); }
+    else if (hnt.level === 2) { G.say(`Pip shows one ${PIECE_NAMES[hnt.piece.kind].toLowerCase()}. Put it right here.`); pointPip(hnt.at); }
     else {
       G.say('g-hint-3');
       S.hintBusy = true;
@@ -570,6 +575,7 @@ export function createPlay(G, args) {
     const c = px(L, at.x, at.y);
     pip.dir = { x: c.x - L.pip.x, y: c.y - (L.pip.y - 40) };
     pip.set('pointing');
+    pip.hopTo = { x: clamp(c.x, G.L.pip.x, G.L.pip.x + 140), t: 0 };
     G.later(3500, () => { if (pip.state === 'pointing') pip.set('idle'); });
   }
   function startGuess() {
@@ -577,6 +583,14 @@ export function createPlay(G, args) {
     S.guessing = true;
     G.say(free ? 'Tap a stone to guess where the drop will land.' : `${puzzle.id}-invite`);
     updateVisibility();
+  }
+  function cancelGuess() {
+    if (!S.guessing) return;
+    G.sounds.press();
+    S.guessing = false;
+    updateVisibility();
+    layoutAll();
+    G.say(free ? 'g-free' : `${puzzle.id}-invite`, { speak: false });
   }
   function chooseStone(n, el) {
     if (!S.guessing) return;
@@ -662,6 +676,7 @@ export function createPlay(G, args) {
   }
   function endRun(userAsked) {
     G.sounds.stopSwell(); G.sounds.slide(0);
+    podFall.classList.remove('beckon');
     S.phase = 'after';
     S.run = null;
     S.ready = false;
@@ -708,6 +723,7 @@ export function createPlay(G, args) {
     for (const d of S.sim.drops) if (!d.dead && d.on) fastest = Math.max(fastest, Math.hypot(d.vx, d.vy));
     G.sounds.slide(fastest);
     if (S.sim.world.wheels.some((w) => Math.abs(w.w) > 0.1)) G.sounds.wheel();
+    if (S.phase === 'falling' && !S.solved) watchStill(dt);
     if (S.phase === 'falling' && !S.solved && (over(S.sim) || S.sim.t > 22)) endRun(false);
   }
   function handleEvents() {
@@ -759,11 +775,33 @@ export function createPlay(G, args) {
         }
         if (!S.said.has('soil') && !S.solved) { S.said.add('soil'); G.say('g-soil', { speak: false }); }
       } else if (e.type === 'sink') {
-        const c = at(e.x, e.y);
-        S.fx.push({ type: 'soak', x: c.x, y: c.y, t: 0, max: 0.6 });
-        G.sounds.soak();
-        if (!S.said.has('stall')) { S.said.add('stall'); G.say('g-stall', { speak: false }); }
+        onSink(e);
       }
+    }
+  }
+  /** A drop that settles and stays: it soaks in. The line names what it rests on (never moss when there is none). */
+  function onSink(e) {
+    const c = px(G.L, e.x, e.y);
+    S.fx.push({ type: 'soak', x: c.x, y: c.y, t: 0, max: 0.6 });
+    G.sounds.soak();
+    const guessed = S.guess && !S.landedDone;
+    landed(e.x);
+    if (guessed || S.said.has('stall')) return;
+    S.said.add('stall');
+    const mat = S.sim.drops.find((q) => q.id === e.id)?.on?.mat;
+    G.say(mat === 'moss' ? 'g-stall' : mat === 'stone' || mat === 'wood' ? 'g-stall-hard' : 'g-stall-flat');
+  }
+  /** Nothing has moved for a few seconds: the drops soak in, so a run never hangs on a lip. */
+  function watchStill(dt) {
+    const r = S.run;
+    const live = S.sim.drops.filter((d) => !d.dead && !d.bead);
+    if (!live.length) { r.still = 0; return; }
+    const fastest = Math.max(...live.map((d) => Math.hypot(d.vx, d.vy)));
+    r.still = fastest < 0.15 ? r.still + dt : 0;
+    podFall.classList.toggle('beckon', r.still > 2 && !G.reduced);
+    if (r.still > 4) {
+      for (const d of live) { d.dead = true; S.sim.events.push({ t: S.sim.t, type: 'sink', x: d.x, y: d.y, id: d.id }); }
+      r.still = 0;
     }
   }
   function landed(x) {
@@ -783,7 +821,7 @@ export function createPlay(G, args) {
     G.later(250, () => G.sounds.kree(true));
     audrey.set('glad'); pip.set('glad');
     for (let i = 0; i < 12; i += 1) pl.pollen.push({ x: (Math.random() - 0.5) * 1.2, y: 0, vy: -(0.6 + Math.random() * 0.8), life: 1.2 });
-    if (pl.curl) { pl.mend = 0; G.sounds.mend(); if (!free) { mendAfterDrink(save, puzzle.id, pl.t.id, true); G.say('g-mend', { speak: false }); } }
+    if (pl.curl) { pl.mend = 0; G.sounds.mend(); if (!free) { mendAfterDrink(save, puzzle.id, pl.t.id, true); S.mended = true; G.say('g-mend'); } }
   }
   function win() {
     S.solved = true;
@@ -791,6 +829,7 @@ export function createPlay(G, args) {
     S.celebrate = 0;
     G.sounds.slide(0);
     if (free) return;
+    S.ownWay = !usesIdea(puzzle, S.placed);
     save.woken[puzzle.id] = save.woken[puzzle.id] || { curl: 0 };
     const w = save.woken[puzzle.id];
     if (w.plants) for (const k of Object.keys(w.plants)) w.plants[k] = 0;
@@ -807,11 +846,14 @@ export function createPlay(G, args) {
     card.append(h('div', { class: 'name' }, PUZZLE_LINES[puzzle.id].name || sp.name), h('div', { class: 'note' }, note));
     card.onpointerdown = () => G.speakLine(note);
     card.classList.remove('hidden');
-    G.say(`${puzzle.id}-success`);
+    // the line a mend earned is spoken first, then the success line
+    const mended = S.mended;
+    const say = () => G.say(S.ownWay ? 'g-own-way' : `${puzzle.id}-success`);
+    if (mended) G.later(2600, () => { if (S.phase === 'success') say(); }); else say();
     updateVisibility();
     layoutAll();
-    if (firstOfChapter && chapterDef.idea.length) {
-      chapterDef.idea.forEach((l, i) => G.later(3600 + i * 3200, () => { if (S.phase === 'success') G.say(l.id); }));
+    if (firstOfChapter && chapterDef.idea.length && !S.ownWay) {
+      chapterDef.idea.forEach((l, i) => G.later((mended ? 6200 : 3600) + i * 3200, () => { if (S.phase === 'success') G.say(l.id); }));
     }
   }
   function goNext() {
@@ -823,7 +865,7 @@ export function createPlay(G, args) {
   }
   function again() {
     G.sounds.press();
-    S.phase = 'build'; S.solved = false; S.run = null; S.ready = true; S.landedDone = false; S.guessDone = !!puzzle?.guess ? S.guessDone : false;
+    S.phase = 'build'; S.solved = false; S.mended = false; S.ownWay = false; S.run = null; S.ready = true; S.landedDone = false; S.guessDone = !!puzzle?.guess ? S.guessDone : false;
     S.spray = []; S.fx = []; S.soaks = [];
     rebuildSim(); buildPlants();
     audrey.set('idle'); pip.set('idle');
@@ -1135,10 +1177,13 @@ export function createPlay(G, args) {
         const p = hnt.piece;
         const c = px(L, p.x, p.y);
         ctx.save();
-        ctx.globalAlpha = 0.55 + 0.1 * Math.sin(t * 3);
+        ctx.globalAlpha = 0.8 + 0.12 * Math.sin(t * 3);
         if (p.kind === 'seesaw') { ctx.translate(c.x, c.y); drawLog(ctx, u, 0.3, p.rest); }
         else if (p.kind === 'wheel') { ctx.translate(c.x, c.y); drawWheel(ctx, u, 0); }
         else { const sp = sprite(p.kind, p.a || 0, u, G.dpr); ctx.drawImage(sp.canvas, c.x - sp.ox, c.y - sp.oy, sp.w, sp.h); }
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#FFF2A8'; ctx.lineWidth = 3; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -t * 14;
+        ctx.beginPath(); ctx.ellipse(c.x, c.y + 0.1 * u, (p.kind === 'longleaf' ? 1.9 : p.kind === 'seesaw' ? 2 : 1.25) * u, 0.5 * u, 0, 0, TAU); ctx.stroke();
         ctx.restore();
       }
     }
@@ -1211,7 +1256,10 @@ export function createPlay(G, args) {
     audrey.update(dt, G.reduced);
     pip.update(dt, G.reduced);
     audrey.draw(ctx, L.audrey.x, L.audrey.y, L.audrey.s);
-    pip.draw(ctx, L.pip.x, L.pip.y, L.pip.s * 1.35);
+    // Pip hops toward what he points at, and back when he is done
+    const want = pip.state === 'pointing' && pip.hopTo ? pip.hopTo.x - L.pip.x : 0;
+    pip.off = (pip.off || 0) + (want - (pip.off || 0)) * (1 - Math.exp(-4 * dt));
+    pip.draw(ctx, L.pip.x + pip.off, L.pip.y - Math.abs(Math.sin((pip.off / 140) * Math.PI)) * 14, L.pip.s * 1.35);
   }
 
   // ---- the scene object ----------------------------------------------------------------------------------------------------
@@ -1228,8 +1276,37 @@ export function createPlay(G, args) {
     // a quiet hop after about 25 seconds with no touch, never during a run, at most twice
     if ((S.phase === 'build' || S.phase === 'after') && !S.guessing && !free) {
       S.idle += dt;
-      if (S.idle > 25 && S.wiggles < 2) { S.wiggles += 1; S.idle = 0; pip.set('hop'); G.say('g-wiggle', { speak: false }); }
+      if (S.idle > 25 && S.wiggles < 2) {
+        S.wiggles += 1; S.idle = 0; pip.set('hop'); G.say('g-wiggle', { speak: false });
+        if (earlyEmpty()) S.showWay = { t: 0 };
+      }
     }
+    // the very first leaves of the story: after a few quiet seconds the right basket tile gently pulses
+    const lead = earlyEmpty() && S.idle > 6 && !S.signUp && !G.reduced ? firstKind() : null;
+    for (const t of tilesEl) t.el.classList.toggle('beckon', t.kind === lead);
+  }
+  const earlyEmpty = () => !free && indexOfPuzzle(puzzle.id) < 3 && S.placed.length === 0 && (S.phase === 'build' || S.phase === 'after');
+  const firstKind = () => solutionOf(puzzle.id)[0]?.kind;
+  function drawShowWay(ctx, dt) {
+    const w = S.showWay;
+    const stp = solutionOf(puzzle.id)[0];
+    const tile = tilesEl.find((q) => q.kind === stp?.kind);
+    if (!w || !stp || !tile || !earlyEmpty()) { S.showWay = null; return; }
+    w.t += dt;
+    const total = 2.4;
+    if (w.t > total) { S.showWay = null; return; }
+    const r = tile.el.getBoundingClientRect();
+    const to = px(G.L, stp.x, stp.y);
+    const k = ease(clamp(w.t / 1.6, 0, 1));
+    const x = lerp(r.left + r.width / 2, to.x, k);
+    const y = lerp(r.top + r.height / 2, to.y, k) - Math.sin(k * Math.PI) * G.L.board.u * 0.6;
+    const sp = sprite(stp.kind, stp.a || 0, G.L.board.u, G.dpr);
+    ctx.save();
+    ctx.globalAlpha = 0.75 * (w.t > 1.9 ? 1 - (w.t - 1.9) / 0.5 : 1);
+    ctx.drawImage(sp.canvas, x - sp.ox, y - sp.oy, sp.w, sp.h);
+    ctx.restore();
+    pip.hopTo = { x: clamp(r.left, G.L.pip.x, G.L.pip.x + 140) };
+    pip.state !== 'pointing' && pip.set('pointing');
   }
   function live(ctx, dt, t) {
     if (!S.sim) rebuildSim();
@@ -1239,6 +1316,7 @@ export function createPlay(G, args) {
     drawDrops(ctx, dt);
     drawFx(ctx, dt);
     drawOverlays(ctx, dt, t);
+    drawShowWay(ctx, dt);
     drawMotes(ctx, dt, t);
     drawActors(ctx, dt);
   }

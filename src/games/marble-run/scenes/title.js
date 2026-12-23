@@ -18,6 +18,8 @@ export function createTitle(G) {
   const begin = () => {
     G.sounds.press();
     if (!save.story.prologue) G.go('prologue');
+    else if (save.story.ending) G.go('rest', { chapter: 5, ending: true });
+    else if (PUZZLES.every((p) => save.woken[p.id])) { save.story.ending = true; G.touchSave(); G.go('ending'); }
     else G.go('play', { puzzleId: save.story.puzzle });
   };
   const primary = pod({ icon: has ? 'next' : 'drop', label: has ? 'Continue' : 'Begin', name: has ? 'continue' : 'begin', big: true, iconSize: has ? 34 : 52, cls: has ? 'primary has' : 'primary', onPress: begin });
