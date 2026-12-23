@@ -60,7 +60,7 @@ test('the pieces, the drop and the visitors draw', () => {
 
 test('Pip and Audrey have every named state; each of the 17 sleepers draws asleep and awake', () => {
   assert.deepEqual(chars.PIP_STATES, ['idle', 'glad', 'thinking', 'asleep', 'pointing', 'hop']);
-  assert.deepEqual(chars.AUDREY_STATES, ['idle', 'glad', 'thinking', 'placing', 'carrying', 'listening']);
+  assert.deepEqual(chars.AUDREY_STATES, ['idle', 'glad', 'thinking', 'placing', 'carrying', 'listening', 'pointing', 'crouching', 'basket', 'walking']);
   const c = fakeCtx();
   for (const s of chars.PIP_STATES) { const p = new chars.Pip(); p.set(s); p.update(0.5, false); p.draw(c, 10, 10, 1); }
   for (const s of chars.AUDREY_STATES) { const a = new chars.Audrey(); a.set(s); a.update(0.5, false); a.draw(c, 10, 10, 1); }

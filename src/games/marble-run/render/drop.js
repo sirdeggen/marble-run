@@ -1,7 +1,8 @@
 // The dewdrop (docs/DESIGN.md 6.3): a refractive glass bead with squash and stretch by speed.
 import { TAU, clamp } from './recipes.js';
 
-export const DRAW_SCALE = 1.45; // drawn larger than the physical radius so it can be loved and seen
+export const DRAW_SCALE = 2.15; // drawn larger than the physical radius so it can be loved and seen (about 48 px across on an iPad)
+export const TRAIL_SECONDS = 0.42;
 
 /**
  * o: x, y (screen px), R (drawn radius px), vx, vy (u/s), bg (canvas of the scene, device px), dpr, trail [[x,y]...],
@@ -17,17 +18,34 @@ export function drawDrop(ctx, o) {
   let sx = stretch * wob;
   let sy = (1 / Math.sqrt(stretch)) / wob;
   if (o.squash && o.squash.k > 0) { sx *= 1 - 0.2 * o.squash.k; sy *= 1 + 0.2 * o.squash.k; }
-  if (o.trail && speed > 2.4) {
+  // a long tapering water streak that fades over TRAIL_SECONDS: o.trail is [[x, y, age]...] oldest first
+  if (o.trail && o.trail.length > 2 && speed > 1.2) {
     ctx.save();
-    for (let i = 0; i < o.trail.length; i += 1) {
-      const [tx, ty] = o.trail[i];
-      ctx.fillStyle = `rgba(191,243,238,${0.25 * ((i + 1) / (o.trail.length + 1))})`;
-      ctx.beginPath();
-      ctx.arc(tx, ty, R * (0.45 + 0.4 * ((i + 1) / o.trail.length)), 0, TAU);
-      ctx.fill();
+    ctx.lineCap = 'round';
+    const n = o.trail.length;
+    for (let i = 1; i < n; i += 1) {
+      const [x0, y0, a0] = o.trail[i - 1];
+      const [x1, y1] = o.trail[i];
+      const k = 1 - a0 / TRAIL_SECONDS;
+      if (k <= 0) continue;
+      ctx.strokeStyle = `rgba(200,248,244,${0.38 * k})`;
+      ctx.lineWidth = Math.max(1, R * 1.25 * k * k);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * k * k})`;
+      ctx.lineWidth = Math.max(0.8, R * 0.35 * k);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     }
     ctx.restore();
   }
+  // a soft halo, so it reads against a busy backdrop
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(x, y, R * 0.8, x, y, R * 2.3);
+  halo.addColorStop(0, 'rgba(225,255,252,.30)');
+  halo.addColorStop(1, 'rgba(225,255,252,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
+  ctx.restore();
   const base = ctx.getTransform();
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
@@ -68,8 +86,14 @@ export function drawDrop(ctx, o) {
   g.addColorStop(1, 'rgba(10,60,70,.55)');
   ctx.fillStyle = g;
   ctx.fillRect(-R, -R, 2 * R, 2 * R);
-  // caustic
+  // a bright caustic crescent low in the drop, where the light leaves
   ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,255,225,.6)';
+  ctx.lineWidth = Math.max(1.5, R * 0.13);
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.74, 0.35, Math.PI - 0.35);
+  ctx.stroke();
+  // caustic
   const cores = o.cores || 1;
   for (let i = 0; i < cores; i += 1) {
     const cx = (0.15 + (cores > 1 ? (i ? 0.35 : -0.3) : 0)) * R;
@@ -80,8 +104,13 @@ export function drawDrop(ctx, o) {
     ctx.fillRect(-R, -R, 2 * R, 2 * R);
   }
   ctx.restore();
-  // rim
-  ctx.strokeStyle = 'rgba(205,250,245,.9)';
+  // a dark outer edge, then the bright rim
+  ctx.strokeStyle = 'rgba(6,58,66,.75)';
+  ctx.lineWidth = Math.max(2, 0.1 * R);
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 1.02, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(205,250,245,.95)';
   ctx.lineWidth = Math.max(1.5, 0.07 * R);
   ctx.beginPath();
   ctx.arc(0, 0, R * 0.97, 0, TAU);
@@ -109,12 +138,13 @@ export function drawBead(ctx, o) {
     ctx.fillStyle = 'rgba(160,235,235,.6)';
     ctx.strokeStyle = 'rgba(205,250,245,.8)';
     ctx.lineWidth = 1;
-    const topY = y - R * (1.0 + 0.9 * neck);
+    const topY = y - R * (1.0 + 1.1 * neck);
+    const w0 = R * 0.14 * (1 - 0.3 * neck);
     ctx.beginPath();
-    ctx.moveTo(x - R * 0.2 * (1 - 0.3 * neck), topY);
-    ctx.quadraticCurveTo(x - R * 0.12, y - R * 0.6, x - R * 0.5, y - R * 0.5);
-    ctx.lineTo(x + R * 0.5, y - R * 0.5);
-    ctx.quadraticCurveTo(x + R * 0.12, y - R * 0.6, x + R * 0.2 * (1 - 0.3 * neck), topY);
+    ctx.moveTo(x - w0, topY);
+    ctx.bezierCurveTo(x - w0, y - R * 1.5, x - R * 0.7, y - R * 1.15, x - R * 0.62, y - R * 0.1);
+    ctx.lineTo(x + R * 0.62, y - R * 0.1);
+    ctx.bezierCurveTo(x + R * 0.7, y - R * 1.15, x + w0, y - R * 1.5, x + w0, topY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

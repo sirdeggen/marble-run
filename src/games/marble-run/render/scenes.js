@@ -6,7 +6,7 @@ const REF = 886; // sqrt(1024 * 768)
 export const scaleOf = (W, H) => Math.sqrt(W * H) / REF;
 
 const FAR = ['#9BE0A8', '#7FD39B', '#B4EDB2'];
-const MID = ['#37AD7C', '#27996A', '#58CB86'];
+const MID = ['#1E8F68', '#147A5A', '#2DA878'];
 const NEAR = ['#17855A', '#0F7050', '#27A068'];
 
 function tinted(list, hr, amount = 0.14) {
@@ -59,7 +59,7 @@ export function paintWorld(ctx, W, H, o) {
   drawSoft(ctx, silhouetteLayer(W, H, { ...far, n: Math.round(far.n * area), y0: H * 0.04, y1: H * 0.55, k: 6, seed: seed + 1, angle: 0.2, spread: 3 }), 0, 0, W, H);
   if (o.flavor === 1) drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(FAR, hr), n: Math.round(14 * area), len0: 160 * S, len1: 300 * S, y0: H * 0.05, y1: H * 0.5, k: 6, seed: seed + 17, spread: 3 }), 0, 0, W, H);
   ctx.globalAlpha = 0.85;
-  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 3, seed: seed + 2, spread: 3, glow: 0.2 }), 0, 0, W, H);
+  drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: tinted(MID, hr), n: Math.round(22 * area), len0: 150 * S, len1: 300 * S, y0: H * 0.12, y1: H * 0.7, k: 1.5, seed: seed + 2, spread: 3, glow: 0.12, rim: '#F2FFC0' }), 0, 0, W, H);
   ctx.globalAlpha = 1;
   if (!hr.night) {
     ctx.save();
@@ -260,15 +260,15 @@ function kapokTrunk(ctx, W, H, S, hr, seed) {
 export function paintPlate(ctx, W, H, r, hr, feather) {
   const f = feather;
   const reg = { x: r.x - f, y: r.y - f, w: r.w + 2 * f, h: r.h + 2 * f };
-  const copy = blurred((g) => g.drawImage(ctx.canvas, 0, 0, W, H), W, H, 8);
+  const copy = blurred((g) => g.drawImage(ctx.canvas, 0, 0, W, H), W, H, 4);
   const tmp = makeCanvas(reg.w, reg.h);
   const tg = tmp.getContext('2d');
   tg.imageSmoothingQuality = 'high';
   tg.drawImage(copy, -reg.x, -reg.y, W, H);
-  tg.fillStyle = rgba(hr.sky[2], hr.night ? 0.3 : 0.34);
+  tg.fillStyle = rgba(hr.sky[2], hr.night ? 0.2 : 0.12);
   tg.fillRect(0, 0, reg.w, reg.h);
   const lift = tg.createLinearGradient(0, 0, 0, reg.h);
-  lift.addColorStop(0, rgba(hr.sky[0], hr.night ? 0.05 : 0.26));
+  lift.addColorStop(0, rgba(hr.sky[0], hr.night ? 0.04 : 0.1));
   lift.addColorStop(1, rgba(hr.sky[0], 0));
   tg.fillStyle = lift;
   tg.fillRect(0, 0, reg.w, reg.h);
@@ -292,7 +292,7 @@ export function paintPlate(ctx, W, H, r, hr, feather) {
   tg.imageSmoothingQuality = 'high';
   tg.drawImage(mask, 0, 0, reg.w, reg.h);
   ctx.save();
-  ctx.globalAlpha = 0.78;
+  ctx.globalAlpha = 0.6;
   ctx.drawImage(tmp, reg.x, reg.y);
   ctx.restore();
 }
@@ -347,4 +347,61 @@ export function paintForeground(W, H, o) {
   g.globalAlpha = 0.96;
   drawSoft(g, leaves, 0, 0, W, H);
   return c;
+}
+
+/** One strong light for each hour, over the plate and under the ground: this is what tells the chapters apart. */
+export function paintLight(ctx, W, H, hourKey, board) {
+  const hr = HOURS[hourKey];
+  if (!hr || hr.night) return;
+  const S = scaleOf(W, H);
+  const beams = (ox, oy, angles, len, wid, color, alpha) => {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const a of angles) {
+      const dx = Math.cos(a); const dy = Math.sin(a);
+      const g = ctx.createLinearGradient(ox, oy, ox + dx * len, oy + dy * len);
+      g.addColorStop(0, rgba(color, alpha)); g.addColorStop(0.7, rgba(color, alpha * 0.35)); g.addColorStop(1, rgba(color, 0));
+      ctx.fillStyle = g;
+      const nx = -dy; const ny = dx;
+      ctx.beginPath();
+      ctx.moveTo(ox + nx * wid * 0.08, oy + ny * wid * 0.08); ctx.lineTo(ox - nx * wid * 0.08, oy - ny * wid * 0.08);
+      ctx.lineTo(ox + dx * len - nx * wid, oy + dy * len - ny * wid); ctx.lineTo(ox + dx * len + nx * wid, oy + dy * len + ny * wid);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  };
+  const glow = (x, y, R, color, alpha, mode = 'lighter') => {
+    ctx.save(); ctx.globalCompositeOperation = mode;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, rgba(color, alpha)); g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R); ctx.restore();
+  };
+  const shade = (color, alpha, inner) => {
+    ctx.save(); ctx.globalCompositeOperation = 'multiply';
+    const g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * inner, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    g.addColorStop(0, rgba('#FFFFFF', 0)); g.addColorStop(1, rgba(color, alpha));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
+  if (hourKey === 'dawn') {
+    // a low gold sun just off the left edge: long, flat shafts and a pink haze
+    glow(-0.04 * W, 0.62 * H, H * 0.9, '#FFC98A', 0.36);
+    beams(-0.05 * W, 0.62 * H, [-0.5, -0.32, -0.16, -0.02, 0.12], W * 1.25, 0.09 * H, '#FFD9A0', 0.15);
+    shade('#0C3D3A', 0.5, 0.3);
+  } else if (hourKey === 'morning') {
+    // a bright morning sun shaft falling from the top left
+    glow(0.2 * W, -0.08 * H, H * 0.75, '#FFF6B8', 0.34);
+    beams(0.2 * W, -0.1 * H, [0.62, 0.8, 0.98, 1.16, 1.34], H * 1.3, 0.12 * H, '#FFF2A8', 0.17);
+    shade('#0A4238', 0.46, 0.34);
+  } else if (hourKey === 'noon') {
+    // hard light from straight above: a hot spot, dark undersides, deep shadow at the edges
+    glow(0.52 * W, -0.06 * H, H * 0.7, '#FFFFFF', 0.36);
+    beams(0.52 * W, -0.1 * H, [1.34, 1.46, 1.57, 1.68, 1.8], H * 1.25, 0.06 * H, '#FFFFFF', 0.12);
+    shade('#06322E', 0.66, 0.28);
+  } else if (hourKey === 'afternoon') {
+    // thick amber light from the right
+    glow(1.06 * W, 0.28 * H, H * 0.95, '#FFB84A', 0.42);
+    beams(1.08 * W, 0.28 * H, [Math.PI - 0.55, Math.PI - 0.34, Math.PI - 0.14, Math.PI + 0.06, Math.PI + 0.26], W * 1.2, 0.1 * H, '#FFC468', 0.16);
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba('#FFB866', 0.18); ctx.fillRect(0, 0, W, H); ctx.restore();
+    shade('#3A2A0E', 0.5, 0.32);
+  }
 }

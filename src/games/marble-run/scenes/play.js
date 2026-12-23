@@ -3,13 +3,13 @@ import { CHAPTERS, PUZZLE_LINES } from '../data/story.js';
 import { SPECIES } from '../data/species.js';
 import { px, unpx } from '../layout.js';
 import { Audrey, Pip } from '../render/characters.js';
-import { drawBead, drawDrop, drawSpray } from '../render/drop.js';
+import { DRAW_SCALE, TRAIL_SECONDS, drawBead, drawDrop, drawSpray } from '../render/drop.js';
 import { drawLog, drawWheel, paintDewLeaf, paintGround, paintPerch, paintScenery, sprite, tileCanvas } from '../render/board.js';
 import { HOURS, hourOf } from '../render/palette.js';
 import { plantSprite } from '../render/plants.js';
 import { drawVisitor } from '../render/visitors.js';
 import { TAU, clamp, lerp } from '../render/recipes.js';
-import { finish, paintPlate, paintWorld } from '../render/scenes.js';
+import { finish, paintLight, paintPlate, paintWorld } from '../render/scenes.js';
 import { BOARD, DT, create, over, pieceSegs, step, won } from '../sim.js';
 import { solutionOf, FREE_ALL_LIMITS, FREE_ORDER, PIECE_NAMES, STRAIGHT, SWAPPABLE, TURNABLE, afterSuccess, createUndo, curlAfterSplash, distanceTo, frontier, guessStone, hintFor, indexOfPuzzle, isCurled, leftInTray, makePiece, mendAfterDrink, nudge, snap, swapped, trayOf, turned, freeField, usesIdea } from '../rules.js';
 import { bindPress } from '../../../press.js';
@@ -34,7 +34,7 @@ export function createPlay(G, args) {
     placed: [], selected: null, tile: null, drag: null, rot: null,
     undo: createUndo(), hintLevel: 0, hint: null, hintBusy: false,
     want: {}, sim: null, run: null, phase: 'build', solved: false, signUp: false, guess: null, guessing: false, guessDone: false,
-    plants: [], fx: [], spray: [], soaks: [], trails: new Map(), squash: new Map(), wob: new Map(), said: new Set(),
+    plants: [], bend: new Map(), fx: [], spray: [], soaks: [], trails: new Map(), squash: new Map(), wob: new Map(), said: new Set(),
     idle: 0, wiggles: 0, afterRun: 0, ready: true, firefly: null,
   };
   let dead = false;
@@ -577,8 +577,9 @@ export function createPlay(G, args) {
     const c = px(L, at.x, at.y);
     pip.dir = { x: c.x - L.pip.x, y: c.y - (L.pip.y - 40) };
     pip.set('pointing');
+    audrey.set('pointing');
     pip.hopTo = { x: clamp(c.x, G.L.pip.x, G.L.pip.x + 140), t: 0 };
-    G.later(3500, () => { if (pip.state === 'pointing') pip.set('idle'); });
+    G.later(3500, () => { if (pip.state === 'pointing') pip.set('idle'); if (audrey.state === 'pointing') audrey.set('basket'); });
   }
   function startGuess() {
     if (S.phase === 'swell' || S.phase === 'falling' || S.phase === 'success') return;
@@ -686,7 +687,7 @@ export function createPlay(G, args) {
     rebuildSim();
     S.afterRun = 0;
     if (!S.solved) { buildPlantsKeepBloom(); }
-    audrey.set('idle'); if (pip.state !== 'glad') pip.set('idle');
+    audrey.set('basket'); if (pip.state !== 'glad') pip.set('idle');
     updateVisibility();
     G.later(userAsked ? 300 : 800, () => { S.ready = true; });
   }
@@ -737,7 +738,7 @@ export function createPlay(G, args) {
       const e = sim.events[r.ev++];
       const at = (x, y) => px(L, x, y);
       if (e.type === 'fall') { if (!r.first) { r.first = true; G.sounds.fall(); } }
-      else if (e.type === 'hit') { G.sounds.hit(e.mat, e.speed, e.owner); S.squash.set(e.id, { t: 0.09, k: 1 }); }
+      else if (e.type === 'hit') { G.sounds.hit(e.mat, e.speed, e.owner); S.squash.set(e.id, { t: 0.09, k: 1 }); onHit(e); }
       else if (e.type === 'tip') { G.sounds.tip(); G.later(120, () => G.sounds.throw()); }
       else if (e.type === 'merge') { G.sounds.merge(); S.wob.set(e.id, 0.5); if (!S.said.has('merge') && !free) { S.said.add('merge'); G.say('g-merge', { speak: false }); } }
       else if (e.type === 'drink') {
@@ -764,8 +765,8 @@ export function createPlay(G, args) {
           if (!free) curlAfterSplash(save, puzzle.id, pl.t.id);
           G.touchSave();
         }
-        audrey.set('thinking'); pip.set('thinking');
-        G.later(2500, () => { if (!S.solved) { audrey.set('idle'); pip.set('idle'); } });
+        audrey.set('crouching'); pip.set('thinking');
+        G.later(2500, () => { if (!S.solved) { audrey.set('basket'); pip.set('idle'); } });
         if (!S.said.has('splash')) { S.said.add('splash'); G.say('g-splash'); }
       } else if (e.type === 'soil' || e.type === 'away') {
         landed(e.x, BOARD.soil);
@@ -781,6 +782,26 @@ export function createPlay(G, args) {
       }
     }
   }
+  /** A landing: a ripple, a few droplets and a glint, and the leaf under it bends a few degrees and springs back. */
+  function onHit(e) {
+    if (G.reduced || e.speed < 1.2) return;
+    const L = G.L;
+    const u = L.board.u;
+    const c = px(L, e.x, e.y + 0.12);
+    const n = Math.min(12, 4 + Math.round(e.speed * 1.2));
+    for (let i = 0; i < n; i += 1) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.3;
+      const sp = u * (0.5 + Math.random() * 0.9) * (0.6 + Math.min(e.speed, 6) * 0.12);
+      S.spray.push({ x: c.x + (Math.random() - 0.5) * u * 0.2, y: c.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.55, max: 0.55, r: 1.4 + Math.random() * 2.2 });
+    }
+    S.fx.push({ type: 'ripple', x: c.x, y: c.y + 0.04 * u, t: 0, max: 0.6 });
+    S.fx.push({ type: 'glint', x: c.x, y: c.y - 0.05 * u, t: 0, max: 0.3 });
+    const piece = S.placed.find((q) => q.id === e.owner);
+    if (piece && STRAIGHT.includes(piece.kind) && !S.bend.has(piece.id)) {
+      S.bend.set(piece.id, { t: 0, amp: deg(Math.min(5, 1.5 + e.speed * 0.7)), dir: Math.sign(e.x - piece.x) || 1 });
+      G.markPieces();
+    }
+  }
   /** A drop that settles and stays: it soaks in. The line names what it rests on (never moss when there is none). */
   function onSink(e) {
     const c = px(G.L, e.x, e.y);
@@ -788,7 +809,7 @@ export function createPlay(G, args) {
     G.sounds.soak();
     const guessed = S.guess && !S.landedDone;
     landed(e.x);
-    if (guessed || S.said.has('stall')) return;
+    if (guessed || S.solved || S.said.has('stall')) return;
     S.said.add('stall');
     const mat = S.sim.drops.find((q) => q.id === e.id)?.on?.mat;
     G.say(mat === 'moss' ? 'g-stall' : mat === 'stone' || mat === 'wood' ? 'g-stall-hard' : 'g-stall-flat');
@@ -870,7 +891,7 @@ export function createPlay(G, args) {
     S.phase = 'build'; S.solved = false; S.mended = false; S.ownWay = false; S.run = null; S.ready = true; S.landedDone = false; S.guessDone = !!puzzle?.guess ? S.guessDone : false;
     S.spray = []; S.fx = []; S.soaks = [];
     rebuildSim(); buildPlants();
-    audrey.set('idle'); pip.set('idle');
+    audrey.set('basket'); pip.set('idle');
     S.plants.forEach((p) => { p.open = 1; p.openT = 1; });
     card.classList.add('hidden');
     updateVisibility();
@@ -879,6 +900,8 @@ export function createPlay(G, args) {
 
   // ---- characters --------------------------------------------------------------------------------------------------------
   const audrey = new Audrey();
+  audrey.set('basket');
+  audrey.pose = { ...audrey.pose, ...{ basket: 1, lx: 4, ly: 24 } };
   const pip = new Pip();
 
   // ---- painting -------------------------------------------------------------------------------------------------------
@@ -887,6 +910,7 @@ export function createPlay(G, args) {
     const seed = 11 + (free ? 99 : puzzle.chapter * 13);
     paintWorld(ctx, W, H, { hour: hourKey, flavor, seed, sunX: W * (flavor === 4 ? 0.9 : 0.82), moonX: W * 0.8, moonY: H * 0.1, board: L.board });
     paintPlate(ctx, W, H, L.board, hr, L.board.u * 1.0);
+    paintLight(ctx, W, H, hourKey, L.board);
     paintGround(ctx, L, { dry: !free && puzzle.chapter === 1 });
     if (!L.portrait) paintPerch(ctx, 0, L.hang.w * 0.97, L.audrey.y + 2, Math.max(14, L.board.u * 0.3));
     else { paintPerch(ctx, 0, L.audrey.x + 80, L.audrey.y + 2, 18); paintPerch(ctx, L.pip.x - 70, W, L.pip.y + 2, 18); }
@@ -898,12 +922,15 @@ export function createPlay(G, args) {
     const L = G.L;
     const u = L.board.u;
     for (const p of S.placed) {
-      if (p.kind === 'seesaw' || p.kind === 'wheel' || p.kind === 'dew' || p.kind === 'seedling') continue;
+      if (p.kind === 'seesaw' || p.kind === 'wheel' || p.kind === 'dew' || p.kind === 'seedling' || S.bend.has(p.id)) continue;
       const sp = sprite(p.kind, p.a || 0, u, G.dpr);
       const c = px(L, p.x, p.y);
       let off = 0;
       if (S.tweenA && S.tweenA.id === p.id) off = 0;
+      ctx.save();
+      ctx.shadowColor = 'rgba(4,36,28,.55)'; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4;
       ctx.drawImage(sp.canvas, c.x - sp.ox, c.y - sp.oy + off, sp.w, sp.h);
+      ctx.restore();
     }
   }
 
@@ -912,12 +939,32 @@ export function createPlay(G, args) {
       const L = G.L;
       const u = L.board.u;
       const c = px(L, pl.t.x, pl.t.y);
-      const w = (pl.t.w ?? 0.6) * u;
+      const w = Math.max(0.72, Math.min(pl.t.w ?? 0.6, 0.95)) * u; // a sleeper is drawn about 140 to 170 px across, whatever its mouth is for the physics
       const stem = pl.stem * u;
       pl.open += (pl.openT - pl.open) * (1 - Math.exp(-(pl.openT > pl.open ? 3.2 : 8) * dt));
       if (Math.abs(pl.openT - pl.open) < 0.002) pl.open = pl.openT;
       pl.flinch = Math.max(0, pl.flinch - dt);
-      const lean = pl.flinch > 0 ? deg(12) * Math.sin((pl.flinch / 0.4) * Math.PI) * (pl.leanDir || 1) : 0;
+      // a sleeper stands on a ring of dry, cracked earth and droops a little; it lifts as it drinks
+      if (pl.open < 0.98) {
+        const fx = c.x; const fy = c.y + stem;
+        ctx.save();
+        ctx.globalAlpha = 1 - pl.open;
+        const dg = ctx.createRadialGradient(fx, fy, 0, fx, fy, w * 2.1);
+        dg.addColorStop(0, 'rgba(196,160,108,.85)'); dg.addColorStop(0.65, 'rgba(160,122,78,.7)'); dg.addColorStop(1, 'rgba(120,90,60,0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.ellipse(fx, fy + w * 0.06, w * 2.1, w * 0.5, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(70,42,20,.6)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+        for (let i = 0; i < 9; i += 1) {
+          const a = i * 0.7 + pl.t.x;
+          let x = fx + Math.cos(a) * w * 0.45; let y = fy + Math.sin(a) * w * 0.1;
+          ctx.beginPath(); ctx.moveTo(x, y);
+          for (let j = 0; j < 3; j += 1) { x += Math.cos(a + j * 0.9) * w * 0.4; y += Math.sin(a + j * 0.9) * w * 0.09; ctx.lineTo(x, y); }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      const droop = deg(11) * (1 - clamp(pl.open * 1.4, 0, 1)) * (pl.t.x < 5 ? 1 : -1);
+      const lean = droop + (pl.flinch > 0 ? deg(12) * Math.sin((pl.flinch / 0.4) * Math.PI) * (pl.leanDir || 1) : 0);
       const trem = pl.tender && !G.reduced ? deg(0.8) * Math.sin(t * TAU * 2) : 0;
       const sway = G.reduced ? 0 : deg(1.5) * Math.sin(t * TAU * 0.3 + pl.t.x) * pl.open;
       if (pl.open < 0.6) {
@@ -1025,7 +1072,7 @@ export function createPlay(G, args) {
   function drawBeads(ctx, dt, t) {
     const L = G.L;
     const u = L.board.u;
-    const R = 0.15 * 1.45 * u;
+    const R = 0.15 * DRAW_SCALE * u;
     const sim = S.sim;
     sources().forEach((s, i) => {
       const src = sim.sources[i];
@@ -1066,16 +1113,38 @@ export function createPlay(G, args) {
       const c = px(L, d.x, d.y);
       let tr = S.trails.get(d.id);
       if (!tr) { tr = []; S.trails.set(d.id, tr); }
-      if (S.phase === 'falling') { tr.push([c.x, c.y]); if (tr.length > 6) tr.shift(); }
+      for (const q of tr) q[2] += dt;
+      while (tr.length && tr[0][2] > TRAIL_SECONDS) tr.shift();
+      if (S.phase === 'falling') tr.push([c.x, c.y, 0]);
+      // drawn bigger than it is: lift it so that it still sits on the surface it touches
+      const lift = d.on && !d.bead ? (d.r * DRAW_SCALE - d.r) * u * 0.8 : 0;
       const sq = S.squash.get(d.id);
       let squash = null;
       if (sq) { sq.t -= dt; if (sq.t > 0) squash = { k: sq.t / 0.09 }; }
       let wob = S.wob.get(d.id) || 0;
       if (wob > 0) { wob = Math.max(0, wob - dt); S.wob.set(d.id, wob); }
-      drawDrop(ctx, { x: c.x, y: c.y, R: d.r * 1.45 * u, vx: d.bead && !(S.phase === 'falling') ? 0 : d.vx, vy: d.bead && !(S.phase === 'falling') ? 0 : d.vy, bg: G.stage.bitmap, dpr: G.dpr, trail: tr.slice(0, -1), squash, wob: wob > 0 ? wob / 0.5 : 0, cores: d.m > 1.5 ? 2 : 1 });
+      drawDrop(ctx, { x: c.x, y: c.y - lift, R: d.r * DRAW_SCALE * u, vx: d.bead && !(S.phase === 'falling') ? 0 : d.vx, vy: d.bead && !(S.phase === 'falling') ? 0 : d.vy, bg: G.stage.bitmap, dpr: G.dpr, trail: tr, squash, wob: wob > 0 ? wob / 0.5 : 0, cores: d.m > 1.5 ? 2 : 1 });
     }
   }
 
+  function drawBends(ctx, dt) {
+    if (!S.bend.size) return;
+    const L = G.L;
+    for (const [id, b] of S.bend) {
+      b.t += dt;
+      const p = S.placed.find((q) => q.id === id);
+      if (!p || b.t > 0.7) { S.bend.delete(id); G.markPieces(); continue; }
+      const th = b.amp * b.dir * Math.exp(-6 * b.t) * Math.cos(22 * b.t);
+      const sp = sprite(p.kind, p.a || 0, L.board.u, G.dpr);
+      const c = px(L, p.x, p.y);
+      ctx.save();
+      ctx.shadowColor = 'rgba(4,36,28,.55)'; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4;
+      ctx.translate(c.x, c.y);
+      ctx.rotate(th);
+      ctx.drawImage(sp.canvas, -sp.ox, -sp.oy, sp.w, sp.h);
+      ctx.restore();
+    }
+  }
   function drawFx(ctx, dt) {
     for (const f of S.fx) {
       f.t += dt;
@@ -1089,6 +1158,25 @@ export function createPlay(G, args) {
         ctx.fillStyle = 'rgba(160,235,235,.5)';
         ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
         ctx.strokeStyle = 'rgba(205,250,245,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    for (const f of S.fx) {
+      const k = clamp(f.t / f.max, 0, 1);
+      const u = G.L.board.u;
+      if (f.type === 'ripple') {
+        ctx.save();
+        ctx.strokeStyle = `rgba(225,255,250,${0.7 * (1 - k)})`; ctx.lineWidth = 2 * (1 - k) + 0.6;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, u * (0.12 + 0.55 * k), u * (0.04 + 0.14 * k), 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+      } else if (f.type === 'glint') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(f.x, f.y); ctx.rotate(0.6);
+        ctx.fillStyle = `rgba(255,255,235,${0.95 * (1 - k)})`;
+        const r = u * 0.28 * (1 - 0.3 * k);
+        ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.16, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.16, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(0, r * 0.16); ctx.lineTo(r, 0); ctx.lineTo(0, -r * 0.16); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
     }
@@ -1315,6 +1403,7 @@ export function createPlay(G, args) {
     if (!S.sim) rebuildSim();
     for (const pl of S.plants) draws.plant(ctx, pl, dt, t);
     drawLogsAndWheels(ctx);
+    drawBends(ctx, dt);
     drawBeads(ctx, dt, t);
     drawDrops(ctx, dt);
     drawFx(ctx, dt);

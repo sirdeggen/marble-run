@@ -5,7 +5,7 @@ import { P } from './palette.js';
 import { TAU, clamp, litLeaf, mix, rr } from './recipes.js';
 
 export const PIP_STATES = ['idle', 'glad', 'thinking', 'asleep', 'pointing', 'hop'];
-export const AUDREY_STATES = ['idle', 'glad', 'thinking', 'placing', 'carrying', 'listening'];
+export const AUDREY_STATES = ['idle', 'glad', 'thinking', 'placing', 'carrying', 'listening', 'pointing', 'crouching', 'basket', 'walking'];
 
 const PIP_POSE = {
   idle: { eye: 1, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
@@ -16,14 +16,19 @@ const PIP_POSE = {
   hop: { eye: 1, lift: 0, squash: 1, tilt: 0, point: 0, thought: 0, mouth: 0, sac: 0, crouch: 0, brow: 0 },
 };
 
-// lx, ly, rx, ry: where each hand goes relative to its shoulder (x is outward, y is down); the rest are numbers for the face and head
+// lx, ly, rx, ry: where each hand goes relative to its shoulder (x is outward, y is down); the rest are numbers for the face, head and legs
+const A0 = { tilt: 0, smile: 0.5, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 0, crouch: 0, walk: 0, basket: 0, open: 0 };
 const AUDREY_POSE = {
-  idle: { lx: 5, ly: 26, rx: 5, ry: 26, tilt: 0, smile: 0.5, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 0 },
-  glad: { lx: 20, ly: -24, rx: 20, ry: -24, tilt: 0.05, smile: 1, brow: 0.5, up: 0.2, chin: 0, ear: 0, umbrella: 0, look: 0 },
-  thinking: { lx: 5, ly: 26, rx: -9, ry: -8, tilt: -0.14, smile: 0.2, brow: 1, up: 1, chin: 1, ear: 0, umbrella: 0, look: 0 },
-  placing: { lx: 5, ly: 26, rx: 30, ry: 6, tilt: 0.06, smile: 0.6, brow: 0, up: 0, chin: 0, ear: 0, umbrella: 0, look: 1 },
-  carrying: { lx: 5, ly: 26, rx: 1, ry: -34, tilt: 0.03, smile: 0.8, brow: 0, up: 0.3, chin: 0, ear: 0, umbrella: 1, look: 0 },
-  listening: { lx: 7, ly: -23, rx: 5, ry: 26, tilt: -0.12, smile: 0.35, brow: 0.4, up: 0, chin: 0, ear: 1, umbrella: 0, look: 0 },
+  idle: { ...A0, lx: 5, ly: 26, rx: 5, ry: 26 },
+  glad: { ...A0, lx: 20, ly: -24, rx: 20, ry: -24, tilt: 0.05, smile: 1, brow: 0.5, up: 0.2, open: 1 },
+  thinking: { ...A0, lx: 5, ly: 26, rx: -9, ry: -8, tilt: -0.14, smile: 0.2, brow: 1, up: 1, chin: 1 },
+  placing: { ...A0, lx: 5, ly: 26, rx: 30, ry: 6, tilt: 0.06, smile: 0.6, look: 1, open: 0.4 },
+  carrying: { ...A0, lx: 5, ly: 26, rx: 1, ry: -34, tilt: 0.03, smile: 0.8, up: 0.3, umbrella: 1 },
+  listening: { ...A0, lx: 7, ly: -23, rx: 5, ry: 26, tilt: -0.12, smile: 0.35, brow: 0.4, ear: 1 },
+  pointing: { ...A0, lx: 5, ly: 26, rx: 34, ry: -6, tilt: 0.07, smile: 0.65, brow: 0.2, look: 1, open: 0.2 },
+  crouching: { ...A0, lx: 12, ly: 20, rx: 12, ry: 20, tilt: 0.1, smile: 0.4, brow: 0.7, look: 1, crouch: 1 },
+  basket: { ...A0, lx: 4, ly: 24, rx: 5, ry: 26, smile: 0.7, basket: 1 },
+  walking: { ...A0, lx: 8, ly: 22, rx: 8, ry: 22, smile: 0.7, walk: 1, basket: 1 },
 };
 
 const glide = (cur, tgt, dt, rate = 1 / 0.28) => {
@@ -236,6 +241,12 @@ export function drawPip(ctx, x, y, sc, flip, q) {
     ctx.strokeStyle = 'rgba(0,70,30,.5)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
+    // wet gloss on the skin, and a rim of light on the side the sun is on
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.beginPath(); ctx.ellipse(-8, -9.5, 9, 2.6, -0.15, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(14, -3, 2.4, 1.4, 0.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(210,255,150,.55)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 24, 15.6, 0, -1.2, 0.1); ctx.stroke();
     // throat sac
     const sac = 1 + (0.12 * q.breath) + 0.35 * q.sac * (0.5 + 0.5 * Math.sin(q.t * 9));
     ctx.fillStyle = '#E5F5A0';
@@ -404,243 +415,302 @@ function ik(ox, oy, tx, ty, a, b, bend) {
   return { ex: ox + Math.cos(ang) * a, ey: oy + Math.sin(ang) * a, hx: ox + dx, hy: oy + dy };
 }
 
-export function drawAudrey(ctx, x, y, sc, flip, q) {
-  const hair = CAST.audrey.hair;
-  const hairDark = mix(hair, '#7A4A12', 0.35);
+const SKIN_SHADE = 'rgba(150,92,58,.32)';
+
+/** A hand with a palm, a thumb and three fingers; `ang` is the direction of the forearm, `open` spreads the fingers. */
+function hand(ctx, x, y, ang, open, s) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(0,25,20,.35)';
+  ctx.rotate(ang);
+  ctx.lineCap = 'round';
+  const fingers = (col, w, extra) => {
+    ctx.strokeStyle = col;
+    for (const i of [-1, 0, 1]) {
+      const a = i * (0.26 + 0.3 * open);
+      const len = (i === 0 ? 9.8 : 8.4) + open * 1.4 + extra;
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 2.5, Math.sin(a) * 2.5); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); ctx.stroke();
+    }
+    ctx.lineWidth = w + 0.2;
+    ctx.beginPath(); ctx.moveTo(0.5, -s * 2.6); ctx.lineTo(4.6, -s * (5.2 + open * 2.2)); ctx.stroke();
+  };
+  fingers(SKIN_SHADE, 3.9, 0.6);
+  fingers(SKIN, 2.7, 0);
+  ctx.fillStyle = SKIN;
+  ctx.beginPath(); ctx.ellipse(0, 0, 5, 4.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,225,.45)';
+  ctx.beginPath(); ctx.ellipse(-1, -1.6, 2.4, 1.2, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+export function drawAudrey(ctx, x, y, sc, flip, q) {
+  const hair = CAST.audrey.hair;
+  const hairDark = mix(hair, '#7A4A12', 0.4);
+  const hairLight = mix(hair, '#FFFFFF', 0.4);
+  const crouch = q.crouch || 0;
+  const walk = q.walk || 0;
+  ctx.save();
+  ctx.translate(x, y);
+  // a soft contact shadow
+  const sh = ctx.createRadialGradient(0, 2, 2, 0, 2, 38 * sc);
+  sh.addColorStop(0, 'rgba(0,20,16,.5)');
+  sh.addColorStop(1, 'rgba(0,20,16,0)');
+  ctx.fillStyle = sh;
   ctx.beginPath();
-  ctx.ellipse(0, 1, 26 * sc, 5 * sc, 0, 0, TAU);
+  ctx.ellipse(0, 2, 38 * sc, 7 * sc, 0, 0, TAU);
   ctx.fill();
   ctx.scale(sc * flip, sc);
   ctx.translate(q.sway * 0.3, -q.lift);
-  const sh = { lx: -11, ly: -58, rx: 11, ry: -58 };
+  const drop = crouch * 21;
+  const hipY = -31 + drop;
+  const sh0 = { lx: -13, ly: -60 + drop, rx: 13, ry: -60 + drop };
   const hx = 0;
-  const hy = -80;
-  // legs and boots
+  const hy = -78 + drop + crouch * 3;
+  // legs: thighs and shins with knees found by a little inverse kinematics, socks, big round boots
   for (const s of [-1, 1]) {
-    ctx.fillStyle = SKIN;
-    rr(ctx, s * 7 - 3.5, -32, 7, 26, 3.5);
+    const ph = Math.sin(q.t * 6.2 + (s > 0 ? Math.PI : 0)) * walk;
+    const fx = s * (9 + crouch * 4) + ph * 9;
+    const fy = -Math.max(0, -ph) * 6;
+    const lg = ik(s * 6, hipY, fx, fy - 5, 14.2, 14.2, -s);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = SKIN_SHADE; ctx.lineWidth = 9.4;
+    ctx.beginPath(); ctx.moveTo(s * 6, hipY); ctx.lineTo(lg.ex, lg.ey); ctx.lineTo(lg.hx, lg.hy); ctx.stroke();
+    ctx.strokeStyle = SKIN; ctx.lineWidth = 7.6;
+    ctx.beginPath(); ctx.moveTo(s * 6, hipY); ctx.lineTo(lg.ex, lg.ey); ctx.lineTo(lg.hx, lg.hy); ctx.stroke();
+    // a cream sock with a green band
+    ctx.fillStyle = '#F4EAD0';
+    rr(ctx, lg.hx - 4.4, lg.hy - 1, 8.8, 7, 3);
     ctx.fill();
-    const bgd = ctx.createLinearGradient(0, -10, 0, 0);
-    bgd.addColorStop(0, '#7A5232');
+    ctx.fillStyle = '#4DB878';
+    ctx.fillRect(lg.hx - 4.4, lg.hy - 0.2, 8.8, 2);
+    const bgd = ctx.createLinearGradient(0, fy - 10, 0, fy);
+    bgd.addColorStop(0, '#8A5E38');
     bgd.addColorStop(1, '#3A2414');
     ctx.fillStyle = bgd;
     ctx.beginPath();
-    ctx.ellipse(s * 8 + (flip < 0 ? 0 : 0), -4, 9, 5.5, 0, 0, TAU);
+    ctx.ellipse(fx + s * 1.5, fy - 3.5, 9.6, 6.2, 0, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,230,180,.4)';
-    ctx.beginPath();
-    ctx.ellipse(s * 8 - 2, -6, 3.5, 1.4, 0, 0, TAU);
-    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,8,.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,225,170,.5)';
+    ctx.beginPath(); ctx.ellipse(fx + s * 1.5 - 2, fy - 6, 4, 1.6, 0, 0, TAU); ctx.fill();
+    // a lit edge on the outside of the leg
+    ctx.strokeStyle = 'rgba(210,255,170,.35)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(s * 6 + s * 3.4, hipY + 2); ctx.lineTo(lg.ex + s * 3.4, lg.ey); ctx.stroke();
   }
-  // tunic
-  const tn = ctx.createLinearGradient(0, -62, 0, -28);
-  tn.addColorStop(0, '#4DB878');
-  tn.addColorStop(1, '#238A56');
+  // leaf dress: a skirt of five lit leaves fanned from the waist, then the bodice
+  const waistY = -43 + drop;
+  for (const a of [-1.0, 1.0, -0.5, 0.5, 0]) {
+    ctx.save();
+    ctx.translate(a * 7, waistY);
+    ctx.rotate(Math.PI / 2 + a * 0.62 + Math.sin(q.t * 1.3 + a) * 0.02);
+    ctx.translate(13, 0);
+    litLeaf(ctx, { len: 27, wid: 15, seed: 4 + Math.round(a * 4), shadow: false, deep: '#0F5A40', mid: '#27965F', lit: '#8FDA58', veins: 5, wet: true, tip: 0.25 });
+    ctx.restore();
+  }
+  const tn = ctx.createLinearGradient(0, -64 + drop, 0, waistY + 4);
+  tn.addColorStop(0, '#5CC886');
+  tn.addColorStop(1, '#25905A');
   ctx.fillStyle = tn;
   ctx.beginPath();
-  ctx.moveTo(-12, -62);
-  ctx.quadraticCurveTo(0, -66, 12, -62);
-  ctx.lineTo(16, -28);
-  ctx.quadraticCurveTo(0, -25, -16, -28);
+  ctx.moveTo(-12.5, -62 + drop);
+  ctx.quadraticCurveTo(0, -67 + drop, 12.5, -62 + drop);
+  ctx.lineTo(10.5, waistY + 3);
+  ctx.quadraticCurveTo(0, waistY + 6, -10.5, waistY + 3);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0,60,40,.5)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(0,60,40,.55)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // veins on the bodice
+  ctx.strokeStyle = 'rgba(220,255,170,.45)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, -63 + drop); ctx.lineTo(0, waistY + 3);
+  for (const k of [-1, 1]) for (const yy of [-56, -50, -45]) { ctx.moveTo(0, yy + drop); ctx.lineTo(k * 7, yy - 4 + drop); }
   ctx.stroke();
-  // belt vine
-  ctx.strokeStyle = '#7A5A2A';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-14, -44);
-  ctx.quadraticCurveTo(0, -40, 14, -44);
-  ctx.stroke();
-  // satchel
+  ctx.fillStyle = 'rgba(210,255,160,.22)';
+  ctx.beginPath(); ctx.ellipse(-5, -56 + drop, 3.2, 8, 0.1, 0, TAU); ctx.fill();
+  // vine belt with a tiny flower
+  ctx.strokeStyle = '#7A5A2A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-11, waistY + 1); ctx.quadraticCurveTo(0, waistY + 5, 11, waistY + 1); ctx.stroke();
+  ctx.fillStyle = '#FF9EB5';
+  for (let i = 0; i < 5; i += 1) { ctx.beginPath(); ctx.arc(4 + Math.cos((i / 5) * TAU) * 2, waistY + 3.5 + Math.sin((i / 5) * TAU) * 2, 1.5, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.arc(4, waistY + 3.5, 1.2, 0, TAU); ctx.fill();
+  // woven satchel on a strap
   ctx.save();
-  ctx.translate(-13, -38);
-  ctx.rotate(0.15);
+  ctx.translate(-14, waistY + 6);
+  ctx.rotate(0.18);
   ctx.fillStyle = P.satchel;
   rr(ctx, -8, 0, 16, 15, 4);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(90,60,10,.6)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,60,10,.6)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.clip();
   ctx.strokeStyle = 'rgba(90,60,10,.35)';
   for (let i = -16; i < 16; i += 4) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 15, 15); ctx.moveTo(i + 15, 0); ctx.lineTo(i, 15); ctx.stroke(); }
   ctx.restore();
-  ctx.strokeStyle = '#7A5A2A';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-6, -60);
-  ctx.quadraticCurveTo(-18, -50, -13, -38);
-  ctx.stroke();
-  // leaf cloak: two lit leaves hanging from the shoulders
-  for (const [ang, ox, seed] of [[1.95, 3, 3], [1.45, -4, 5]]) {
+  ctx.strokeStyle = '#7A5A2A'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-5, -62 + drop); ctx.quadraticCurveTo(-19, -54 + drop, -14, waistY + 6); ctx.stroke();
+  // leaf cap sleeves
+  for (const s of [-1, 1]) {
     ctx.save();
-    ctx.translate(ox, -62);
-    ctx.rotate(ang);
-    ctx.translate(18, 0);
-    litLeaf(ctx, { len: 40, wid: 20, seed, shadow: false, deep: '#0F5A40', mid: '#1E6B4C', lit: '#6BC25A', veins: 5, wet: true, tip: 0.2 });
+    ctx.translate(s * 12, -61 + drop);
+    ctx.rotate(s > 0 ? -0.5 : Math.PI + 0.5);
+    ctx.translate(7, 0);
+    litLeaf(ctx, { len: 18, wid: 11, seed: 9 + s, shadow: false, deep: '#0F5A40', mid: '#2FA86A', lit: '#9BE060', veins: 3, wet: true, tip: 0.2 });
     ctx.restore();
   }
-  ctx.fillStyle = '#B79A52';
-  ctx.beginPath();
-  ctx.arc(0, -61, 3, 0, TAU);
-  ctx.fill();
-  // arms
-  const hand = (k) => {
+  // arms: tapered, with real hands
+  const armOf = (k) => {
     const s = k === 'l' ? -1 : 1;
-    const tx = q[`${k}x`] * s;
-    const ty = q[`${k}y`];
-    const ox = k === 'l' ? sh.lx : sh.rx;
-    const oy = k === 'l' ? sh.ly : sh.ry;
-    // the pose numbers are given as hand offsets from the shoulder, with x mirrored for the left arm
-    const j = ik(ox, oy, ox + tx, oy + ty, 14, 13, -s);
+    const ox = k === 'l' ? sh0.lx : sh0.rx;
+    const oy = k === 'l' ? sh0.ly : sh0.ry;
+    const j = ik(ox, oy, ox + q[`${k}x`] * s, oy + q[`${k}y`], 14.5, 13.5, -s);
     return { s, j, ox, oy };
   };
   for (const k of ['l', 'r']) {
-    const { s, j, ox, oy } = hand(k);
-    ctx.strokeStyle = SKIN;
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    ctx.lineTo(j.ex, j.ey);
-    ctx.lineTo(j.hx, j.hy);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(160,100,60,.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(ox + 2, oy);
-    ctx.lineTo(j.ex + 2, j.ey);
-    ctx.lineTo(j.hx + 2, j.hy);
-    ctx.stroke();
-    ctx.fillStyle = SKIN;
-    ctx.beginPath();
-    ctx.arc(j.hx, j.hy, 4.4, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(j.hx + s * 2.6, j.hy - 2.2, 1.9, 2.8, s * 0.6, 0, TAU);
-    ctx.fill();
+    const { s, j, ox, oy } = armOf(k);
+    for (const [col, w1, w2] of [[SKIN_SHADE, 9.2, 8], [SKIN, 7.4, 6.4]]) {
+      ctx.strokeStyle = col; ctx.lineCap = 'round';
+      ctx.lineWidth = w1; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(j.ex, j.ey); ctx.stroke();
+      ctx.lineWidth = w2; ctx.beginPath(); ctx.moveTo(j.ex, j.ey); ctx.lineTo(j.hx, j.hy); ctx.stroke();
+    }
+    const ang = Math.atan2(j.hy - j.ey, j.hx - j.ex);
+    if (k === 'l' && q.basket > 0.4) {
+      // a woven basket hangs from the left hand
+      ctx.save();
+      ctx.translate(j.hx, j.hy);
+      ctx.strokeStyle = '#7A5A2A'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 8, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.fillStyle = '#C9A44C';
+      ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(10, 8); ctx.lineTo(7, 21); ctx.quadraticCurveTo(0, 24, -7, 21); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,10,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.save(); ctx.clip();
+      for (let i = -12; i < 12; i += 4) { ctx.beginPath(); ctx.moveTo(i, 8); ctx.lineTo(i + 8, 24); ctx.moveTo(i + 8, 8); ctx.lineTo(i, 24); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = '#E8456A';
+      for (const [bx, by] of [[-4, 7], [0, 5.5], [4, 7]]) { ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    hand(ctx, j.hx, j.hy, ang, q.open || 0, s);
     if (k === 'r' && q.umbrella > 0.4) {
       ctx.save();
       ctx.translate(j.hx, j.hy);
-      ctx.strokeStyle = '#4A7A2A';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 2);
-      ctx.lineTo(0, -16);
-      ctx.stroke();
+      ctx.strokeStyle = '#4A7A2A'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -16); ctx.stroke();
       ctx.translate(2, -22);
       ctx.rotate(-0.12);
       litLeaf(ctx, { len: 74, wid: 52, seed: 8, shadow: true, deep: '#0F5A40', mid: '#26A363', lit: '#B7EC6A', light: -1, tip: 0.1, veins: 8 });
       ctx.restore();
     }
   }
-  // the ponytail swings beside her face, with a little lag
+  // the ponytail swings beside her face, with a little lag: two layered locks, a gold sheen and a leaf tie
   ctx.save();
   ctx.translate(hx, hy);
   ctx.rotate(q.tilt);
   ctx.save();
-  ctx.translate(14, -11);
+  ctx.translate(15, -13);
   ctx.rotate(-(0.22 + q.tail * 0.9));
-  const tg = ctx.createLinearGradient(0, 0, 0, 36);
-  tg.addColorStop(0, hair);
-  tg.addColorStop(1, hairDark);
-  ctx.fillStyle = tg;
-  ctx.beginPath();
-  ctx.moveTo(-3, -1);
-  ctx.bezierCurveTo(-12, 10, -9, 30, 1, 40);
-  ctx.bezierCurveTo(12, 28, 13, 10, 4, -1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(90,50,10,.5)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,230,.4)';
-  ctx.beginPath();
-  ctx.moveTo(-2, 5);
-  ctx.quadraticCurveTo(-5, 20, 1, 33);
-  ctx.stroke();
-  ctx.fillStyle = '#3FA070';
-  ctx.beginPath();
-  ctx.ellipse(0, 1, 5, 3.4, 0, 0, TAU);
-  ctx.fill();
+  for (const [dx, wv, len, col0, col1] of [[2, 0.62, 38, hairDark, hairDark], [0, 0.62, 40, hair, hairDark]]) {
+    const tg = ctx.createLinearGradient(0, 0, 0, len);
+    tg.addColorStop(0, col0); tg.addColorStop(1, col1);
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.moveTo(-4 + dx, -1);
+    ctx.bezierCurveTo(-16 * wv + dx, 10, -12 * wv + dx, len - 10, 1 + dx, len);
+    ctx.bezierCurveTo(16 * wv + dx, len - 12, 17 * wv + dx, 10, 5 + dx, -1);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(90,50,10,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = hairLight; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-3, 6); ctx.quadraticCurveTo(-8, 22, -1, 38); ctx.stroke();
+  ctx.strokeStyle = 'rgba(122,74,18,.4)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(3, 4); ctx.quadraticCurveTo(6, 20, 3, 36); ctx.moveTo(0, 6); ctx.quadraticCurveTo(1, 22, 1, 40); ctx.stroke();
+  litLeaf(ctx, { len: 11, wid: 6, seed: 3, shadow: false, deep: '#0F5A40', mid: '#2FA86A', lit: '#9BE060', veins: 0, wet: false, tip: 0.2 });
   ctx.restore();
   ctx.restore();
-  // head
+  // head: back hair, ears, face, fringe
   ctx.save();
   ctx.translate(hx, hy);
   ctx.rotate(q.tilt);
-  const fg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 20);
-  fg.addColorStop(0, '#FBE2C8');
+  const bh = ctx.createRadialGradient(-4, -8, 4, 0, -2, 25);
+  bh.addColorStop(0, hair); bh.addColorStop(1, hairDark);
+  ctx.fillStyle = bh;
+  ctx.beginPath(); ctx.ellipse(0, -3, 22, 22, 0, 0, TAU); ctx.fill();
+  // ears
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = SKIN;
+    ctx.beginPath(); ctx.ellipse(s * 19.5, 2.5, 3.6, 5, s * 0.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(220,130,110,.45)';
+    ctx.beginPath(); ctx.ellipse(s * 19.8, 2.8, 1.7, 3, s * 0.15, 0, TAU); ctx.fill();
+  }
+  const fg = ctx.createRadialGradient(-5, -6, 2, 0, 0, 22);
+  fg.addColorStop(0, '#FDE9D2');
   fg.addColorStop(1, SKIN);
   ctx.fillStyle = fg;
-  ctx.beginPath();
-  ctx.arc(0, 0, 17, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(170,110,70,.4)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  // hair cap
-  const hg = ctx.createLinearGradient(-16, -18, 12, 4);
-  hg.addColorStop(0, '#F2D880');
-  hg.addColorStop(1, hair);
+  ctx.beginPath(); ctx.ellipse(0, 1, 19.5, 19, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(170,110,70,.4)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // fringe, swept from a side parting, and a bright strand
+  const hg = ctx.createLinearGradient(-18, -22, 14, 2);
+  hg.addColorStop(0, hairLight);
+  hg.addColorStop(0.5, hair);
+  hg.addColorStop(1, hairDark);
   ctx.fillStyle = hg;
   ctx.beginPath();
-  ctx.moveTo(-18, 2);
-  ctx.bezierCurveTo(-20, -20, 10, -26, 18, -4);
-  ctx.bezierCurveTo(10, -12, 2, -10, -6, -6);
-  ctx.bezierCurveTo(-10, -4, -14, -2, -18, 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(120,80,20,.45)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,230,.5)';
-  ctx.beginPath();
-  ctx.moveTo(-10, -14);
-  ctx.quadraticCurveTo(0, -20, 8, -13);
-  ctx.stroke();
-  // tie
+  ctx.moveTo(-20, 3);
+  ctx.bezierCurveTo(-24, -24, 14, -30, 20, -4);
+  ctx.bezierCurveTo(14, -9, 6, -13, -2, -11);
+  ctx.bezierCurveTo(-9, -10, -15, -4, -20, 3);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,80,20,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,235,.65)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-12, -16); ctx.quadraticCurveTo(-1, -23, 9, -16); ctx.stroke();
+  ctx.strokeStyle = 'rgba(122,74,18,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-8, -12); ctx.quadraticCurveTo(-1, -17, 8, -11); ctx.stroke();
+  // the leaf tie
   ctx.fillStyle = '#3FA070';
-  ctx.beginPath();
-  ctx.arc(12, -8, 3, 0, TAU);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -11, 4.6, 3, -0.6, 0, TAU); ctx.fill();
+  // rim light on the side the sun is on
+  ctx.strokeStyle = 'rgba(205,255,150,.6)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 1, 19.6, -1.15, 0.15); ctx.stroke();
   // face
-  const lx = (q.look.x || 0) * 1.6 + (q.up > 0.5 ? 0 : 0);
+  const lx = (q.look.x || 0) * 1.6;
   const ly = (q.look.y || 0) * 1.2 - q.up * 1.8;
   for (const s of [-1, 1]) {
-    const ex = s * 6.5 + lx;
-    const ey = 1 + ly;
-    ctx.fillStyle = '#3A2A1C';
+    const ex = s * 7.4 + lx;
+    const ey = 3 + ly;
+    const open = 1 - q.blink * 0.92;
+    // the white, a brown iris, a dark pupil
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(ex, ey, 3.9, 4.6 * open, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7A4A26';
+    ctx.beginPath(); ctx.ellipse(ex + lx * 0.2, ey + 0.3, 2.8, 3.5 * open, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2A1A10';
+    ctx.beginPath(); ctx.ellipse(ex + lx * 0.2, ey + 0.4, 1.5, 2 * open, 0, 0, TAU); ctx.fill();
+    if (q.blink < 0.5) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(ex - 1, ey - 1.5, 1.15, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + 1.2, ey + 1.4, 0.55, 0, TAU); ctx.fill();
+    }
+    // upper lid and lashes
+    ctx.strokeStyle = '#3A2414'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ex - 4.2, ey + 0.3 * open); ctx.quadraticCurveTo(ex, ey - 5.4 * open, ex + 4.2, ey + 0.3 * open); ctx.stroke();
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(ex + s * 3.9, ey - 0.6); ctx.lineTo(ex + s * 6, ey - 2.3); ctx.stroke();
+    // brows
+    ctx.strokeStyle = 'rgba(122,74,18,.8)'; ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(ex, ey, 2.3, 3.1 * (1 - q.blink * 0.9), 0, 0, TAU);
-    ctx.fill();
-    if (q.blink < 0.5) { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(ex - 0.8, ey - 1.1, 0.9, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(120,80,20,.7)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(ex - 3, -5 - q.brow * 1.8 + (s > 0 ? q.brow * 0.8 : 0));
-    ctx.quadraticCurveTo(ex, -7 - q.brow * 2, ex + 3, -5 - q.brow * 1.5);
+    ctx.moveTo(ex - 4, -4.5 - q.brow * 1.8 + (s > 0 ? q.brow * 0.8 : 0));
+    ctx.quadraticCurveTo(ex, -7.6 - q.brow * 2, ex + 4, -4.8 - q.brow * 1.5);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(240,120,120,.4)';
-    ctx.beginPath();
-    ctx.ellipse(s * 10.5, 6.5, 3.4, 2.2, 0, 0, TAU);
-    ctx.fill();
+    ctx.fillStyle = 'rgba(238,110,110,.38)';
+    ctx.beginPath(); ctx.ellipse(s * 12, 9.5, 4, 2.6, 0, 0, TAU); ctx.fill();
   }
-  ctx.strokeStyle = '#B05A4A';
-  ctx.lineWidth = 1.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
+  // nose line, freckles, mouth
+  ctx.strokeStyle = 'rgba(176,96,70,.7)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-1.2, 8.2); ctx.quadraticCurveTo(0.6, 10, 1.9, 8.6); ctx.stroke();
+  ctx.fillStyle = 'rgba(160,100,60,.4)';
+  for (const [fx, fy] of [[-9.5, 7.2], [-7.6, 8.6], [-11, 9], [9.5, 7.2], [7.6, 8.6], [11, 9]]) { ctx.beginPath(); ctx.arc(fx, fy, 0.7, 0, TAU); ctx.fill(); }
   const sm = q.smile;
-  ctx.moveTo(-4.5, 8.5 - sm * 0.6);
-  ctx.quadraticCurveTo(0, 9 + sm * 3.4, 4.5, 8.5 - sm * 0.6);
-  ctx.stroke();
+  ctx.strokeStyle = '#B05A4A'; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.moveTo(-5, 13.4 - sm * 0.6); ctx.quadraticCurveTo(0, 14 + sm * 4, 5, 13.4 - sm * 0.6); ctx.stroke();
+  if (sm > 0.85) { ctx.fillStyle = 'rgba(150,40,50,.55)'; ctx.beginPath(); ctx.moveTo(-4, 13.9); ctx.quadraticCurveTo(0, 14 + sm * 4.4, 4, 13.9); ctx.quadraticCurveTo(0, 15.2, -4, 13.9); ctx.fill(); }
+  if (q.ear > 0.5) { ctx.fillStyle = 'rgba(255,255,255,.0)'; }
   ctx.restore();
   ctx.restore();
 }
