@@ -571,7 +571,9 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       const ax = G.W * (L.portrait ? 0.17 : 0.095);
       const ay = G.H * (L.portrait ? 0.93 : 0.9);
       audrey.draw(ctx, ax, ay, (G.H * 0.27) / 100);
-      pip.draw(ctx, ax + (L.portrait ? 0.17 * G.W : 130 * S), ay, 1.6 * S);
+      // in portrait the three choices fill the middle of the bottom strip, so Pip waits on the right of them
+      const pipX = L.portrait && mode === 'rest' ? G.W * 0.9 : ax + (L.portrait ? 0.17 * G.W : 130 * S);
+      pip.draw(ctx, pipX, ay, 1.6 * S);
     },
     start() {
       setup();
