@@ -166,7 +166,7 @@ Reference frames: landscape 1024 x 768 and portrait 768 x 1024. Coordinates belo
 
 **Forest.** Landscape: back wall of canopy at the top 35 per cent (depth layers + the great kapok trunk in the middle, its crown reaching off the top), a mid band of branches with the epiphytes, a front band of forest floor with the ground plants, a trickle crossing diagonally at the bottom right; Audrey and Pip bottom-left on a root. Portrait: same bands stacked, a longer canopy, Audrey and Pip bottom-centre. Plants as in section 5.1; hollows are dry cracks with a dark seed.
 
-**Free play.** The play scene in the *noon* hour (bright, neutral), no chapter sign, the top row of three canopy slots (84 px each), the basket with 9 tile types in two columns (landscape: the right column grows to 2 x 5 tiles and the piece panel becomes a row under the board's bottom edge).
+**Free play.** The play scene in the *morning* hour, no chapter sign, its own picture (a canopy trunk at the left, a limb reaching over the board with an orchid, a bromeliad, an air plant and a staghorn on it), dashed rings that show where a dew leaf and a seedling go while the canopy is empty, the three canopy slots and Clear in the speech band (64 px, landscape) or the top row (72 px, portrait), the basket of 9 tile types along the bottom band (landscape) or in two rows (portrait). An empty slot shows a sprout and its number; a kept one shows a miniature of its leaves.
 
 **Pick a puzzle.** The Forest scene blurred behind (the down-and-up blur, k 5), round leaf frames in a grid (5 columns landscape, 4 columns portrait), each 96 px, each showing its sleeper awake in colour; only visited puzzles are drawn; the one she is on is the largest (112) with a soft ring.
 

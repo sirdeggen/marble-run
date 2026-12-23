@@ -159,6 +159,9 @@ At most 12 words a line, one idea a line, no exclamation marks. `who` is the spe
 | `g-drop-swell` | narrator | The dewdrop gathers. Watch it grow. |
 | `g-splash` | narrator | Too fast. The little one flinched. |
 | `g-stall` | narrator | The moss held it. A steeper slope will let it go. |
+| `g-stall-flat` | narrator | It rests flat. Tilt the leaf and it will slide. |
+| `g-stall-hard` | narrator | It rests there. Send it down another way. |
+| `g-own-way` | narrator | It drinks. Your own way works too. |
 | `g-soil` | narrator | The soil drank it. Nothing is wasted. |
 | `g-mend` | narrator | The tip uncurls. It is mended. |
 | `g-merge` | narrator | Two drops touch and become one bigger drop. |
@@ -202,7 +205,7 @@ Layout (CSS pixels; `s` = safe-area insets from `env()`, read once with a probe 
 
 | Orientation | Columns and bands | Board |
 |---|---|---|
-| **Landscape** (w > h) | left column 156 (Home 84, Hint 84, Undo 84 stacked from the top, then Audrey and Pip on a foreground branch in the lower half); right column 188 (the **basket** as a 2 x N grid of 84 px tiles, below it the **piece panel**, at the very bottom the **Let it fall** pod, 96 px) | `Wb = w - 156 - 188 - 24 - s.left - s.right`, `Hb = 0.8 Wb`. If `Hb > h - 64 - 96 - s.top - s.bottom` then `Hb = h - 160 - s.top - s.bottom`, `Wb = 1.25 Hb`. Centred between the columns, top at `s.top + 64`. At 1024x768: 656 x 525, 65.6 px per unit. At 1366x1024: 998 x 798. |
+| **Landscape** (w > h) | left column 112 (Home, Hint, Undo and **Forest**, each 84, stacked from the top; Audrey and Pip stand below them on a branch at the bottom left); right column 112 (the **piece panel**, four 84 px pods, only while a piece is selected, and at the very bottom the **Let it fall** pod, a glass drop of 96 px); a **speech band** 66 px high across the top between the columns; a **basket band** of 108 px along the bottom (tiles 84, or 68 in free play, never less than 64) which is also the soil the board stands on | `Wb = w - 112 - 112 - 16 - s.left - s.right`; the board top is `s.top + 78`, `Hb = h - 108 - 78 - s.top - s.bottom`, and if `1.25 Hb > Wb` then `Hb = 0.8 Wb`. Centred between the columns. At 1024x768: 728 x 582, 72.8 px per unit (the first build gave 656 x 525); at 1366x1024: 1050 x 840. |
 | **Portrait** (h >= w) | top band 76 (Home left; chapter leaf sign centre; Hint and Undo right, each 84 wide); board; below it one band: left Audrey (about 150 tall), right Pip, between them the basket row (tiles 84) with the piece panel taking the same row when a piece is selected; **Let it fall** pod 96 at the board's lower right corner, overlapping the soil strip | `Wb = w - 28 - s.left - s.right`, `Hb = 0.8 Wb`, top at `s.top + 76`. At 768x1024: 740 x 592. |
 | **Phone** (min side < 600) | like portrait; the tiles drop to 64; characters 90 tall; scale 36 px per unit at 390 wide | usable, not the target |
 
@@ -308,13 +311,13 @@ Fifteen designed puzzles in five chapters. The data is in `docs/design/puzzles.m
 | # | Id | Chapter | Diff | New idea | Tray | Sleepers | Layouts met | Random layouts that win | One-step neighbours of stored 1 that win | Layouts found with a piece kind taken away |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `first-drop` | 1 | 1 | A tilted leaf carries a drop sideways. | 1 leaf | hardy | 38 | 3.29 % | 50 % of 6 | - |
-| 2 | `over-the-root` | 1 | 2 | A drop that leaves a leaf end keeps flying, so it can clear something in the way. | 2 leaf | hardy | 6 | 0.02 % | 55 % of 11 | - |
+| 2 | `over-the-root` | 1 | 2 | A drop that leaves a leaf end keeps flying, so it can clear something in the way. | 2 leaf | hardy | 6 | 0.02 % | 73 % of 11 | - |
 | 3 | `both-sides` | 1 | 3 | Two drops, two leaves: give each its own way. | 2 leaf, 1 longleaf | hardy, hardy | 69 | 0.7 % | 60 % of 10 | - |
 | 4 | `softly` | 2 | 4 | Moss slows a drop. A fast drop splashes a small plant. | 1 leaf, 2 moss | tender | 2 | 0 % | 50 % of 16 | no moss: 0 |
-| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | tender | 5 | 0 % | 7 % of 15 | no moss: 0 |
+| 5 | `the-bank` | 2 | 5 | Slow the drop on the way down, not only at the very end. | 2 leaf, 2 moss | tender | 5 | 0 % | 29 % of 14 | no moss: 2 |
 | 6 | `long-way-down` | 2 | 5 | Speed up to clear the mound, slow down to arrive. | 1 longleaf, 2 leaf, 2 moss | tender | 7 | 0 % | 20 % of 15 | no moss: 0 |
 | 7 | `the-jump` | 3 | 5 | A steeper, longer slide throws the drop farther. Guess first. | 1 leaf, 1 longleaf | hardy | 7 | 0.2 % | 50 % of 2 | - |
-| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | hardy | 23 | 0 % | 8 % of 12 | no cap: 0 |
+| 8 | `springy` | 3 | 6 | A tight leaf bounces a drop; its tilt aims the bounce. | 1 cap, 1 leaf | hardy | 23 | 0 % | 17 % of 12 | no cap: 0 |
 | 9 | `double-bounce` | 3 | 7 | Every bounce loses a little height, so start high and bounce twice. | 2 cap, 1 leaf | hardy | 15 | 0 % | 25 % of 16 | no cap: 0 |
 | 10 | `tip-the-log` | 4 | 5 | A heavy drop on the log’s high end tips it and throws the bead up. | 1 leaf | tender | 12 | 1.14 % | 25 % of 4 | - |
 | 11 | `heavy-enough` | 4 | 6 | Two small drops join into one heavy drop that is enough. | 2 leaf, 1 moss | tender | 82 | 0.59 % | 25 % of 4 | no one small drop: 1 |
@@ -349,7 +352,7 @@ Chapter 1, difficulty 2. **The one new idea:** A drop that leaves a leaf end kee
 ![plan of over-the-root](design/img/over-the-root.png)
 
 * Sources: (1.5, 1) 1 drop
-* Sleepers: `fern` mouth (7.2, 7.3) half width 0.9, no limit
+* Sleepers: `fern` mouth (7.2, 7.3) half width 1.2, no limit
 * Fixed scenery: wood `root` (4.6, 3.4) to (4.6, 7.7)
 * Tray: 2 leaf
 * Stored solution 1 (2 pieces): leaf (2, 2) turn 15 ; leaf (4, 3) turn 0. Result: drinks at 7.0 u/s, blooms at 4.0 s.
@@ -394,12 +397,12 @@ Chapter 2, difficulty 5. **The one new idea:** Slow the drop on the way down, no
 ![plan of the-bank](design/img/the-bank.png)
 
 * Sources: (1.5, 0.8) 1 drop
-* Sleepers: `nest-fern` mouth (8, 4.7) half width 0.8, gentle limit 3.4
+* Sleepers: `nest-fern` mouth (8, 4.7) half width 1.2, gentle limit 3.4
 * Fixed scenery: stone `ledge` (6.2, 5) to (9.6, 5)
 * Tray: 2 leaf, 2 moss
-* Stored solution 1 (3 pieces): moss (2, 2) turn 45 ; moss (4, 4) turn 30 ; leaf (6, 4.5) turn 0. Result: drinks at 2.4 u/s, blooms at 4.2 s.
-* Stored solution 2 (3 pieces): leaf (2, 1.5) turn 30 ; leaf (4.5, 3.5) turn 30 ; moss (5.5, 4.5) turn 0. Result: drinks at 3.1 u/s, blooms at 2.5 s.
-* Exact data (machine form): `[[{"kind":"moss","x":2,"y":2,"a":45},{"kind":"moss","x":4,"y":4,"a":30},{"kind":"leaf","x":6,"y":4.5,"a":0}],[{"kind":"leaf","x":2,"y":1.5,"a":30},{"kind":"leaf","x":4.5,"y":3.5,"a":30},{"kind":"moss","x":5.5,"y":4.5,"a":0}]]`
+* Stored solution 1 (3 pieces): leaf (2, 1.5) turn 30 ; leaf (4.5, 3.5) turn 30 ; moss (5.5, 4.5) turn 0. Result: drinks at 3.1 u/s, blooms at 2.5 s.
+* Stored solution 2 (3 pieces): moss (2, 2) turn 45 ; moss (4, 4) turn 30 ; leaf (6, 4.5) turn 0. Result: drinks at 2.4 u/s, blooms at 4.2 s.
+* Exact data (machine form): `[[{"kind":"leaf","x":2,"y":1.5,"a":30},{"kind":"leaf","x":4.5,"y":3.5,"a":30},{"kind":"moss","x":5.5,"y":4.5,"a":0}],[{"kind":"moss","x":2,"y":2,"a":45},{"kind":"moss","x":4,"y":4,"a":30},{"kind":"leaf","x":6,"y":4.5,"a":0}]]`
 * Lines: invite "The nest fern sits up on the ledge."; success "The nest fern opens like a green bird’s nest."; hint 1 "Soft water reaches the ledge from above."; field note "A bird’s-nest fern grows high on a tree, not in soil."
 
 #### 6. The Long Way Down (`long-way-down`)
@@ -439,7 +442,7 @@ Chapter 3, difficulty 6, **guess first** (section 3.7). **The one new idea:** A 
 ![plan of springy](design/img/springy.png)
 
 * Sources: (1.5, 1) 1 drop
-* Sleepers: `bromeliad` mouth (8.2, 7.3) half width 1, no limit
+* Sleepers: `bromeliad` mouth (8.2, 7.3) half width 1.5, no limit
 * Fixed scenery: wood `wall` (5.5, 3.6) to (5.5, 7.7)
 * Tray: 1 cap, 1 leaf
 * Stored solution 1 (2 pieces): leaf (2, 2.5) turn 45 ; cap (3, 4.5) turn 0. Result: drinks at 7.0 u/s, blooms at 3.1 s.
@@ -768,7 +771,7 @@ Reference frames: landscape 1024 x 768 and portrait 768 x 1024. Coordinates belo
 
 **Forest.** Landscape: back wall of canopy at the top 35 per cent (depth layers + the great kapok trunk in the middle, its crown reaching off the top), a mid band of branches with the epiphytes, a front band of forest floor with the ground plants, a trickle crossing diagonally at the bottom right; Audrey and Pip bottom-left on a root. Portrait: same bands stacked, a longer canopy, Audrey and Pip bottom-centre. Plants as in section 5.1; hollows are dry cracks with a dark seed.
 
-**Free play.** The play scene in the *noon* hour (bright, neutral), no chapter sign, the top row of three canopy slots (84 px each), the basket with 9 tile types in two columns (landscape: the right column grows to 2 x 5 tiles and the piece panel becomes a row under the board's bottom edge).
+**Free play.** The play scene in the *morning* hour, no chapter sign, its own picture (a canopy trunk at the left, a limb reaching over the board with an orchid, a bromeliad, an air plant and a staghorn on it), dashed rings that show where a dew leaf and a seedling go while the canopy is empty, the three canopy slots and Clear in the speech band (64 px, landscape) or the top row (72 px, portrait), the basket of 9 tile types along the bottom band (landscape) or in two rows (portrait). An empty slot shows a sprout and its number; a kept one shows a miniature of its leaves.
 
 **Pick a puzzle.** The Forest scene blurred behind (the down-and-up blur, k 5), round leaf frames in a grid (5 columns landscape, 4 columns portrait), each 96 px, each showing its sleeper awake in colour; only visited puzzles are drawn; the one she is on is the largest (112) with a soft ring.
 
@@ -1037,7 +1040,7 @@ The gate also checks: no page scrolling, no external requests, no 4xx/5xx, contr
 
 `node docs/design/verify.mjs` (about 20 s) checks: all 15 puzzles have two stored solutions (see the ladder); each is a valid placement under `place.mjs`; each wins in the reference simulator; each still wins for 25 combinations of spawn x (+-0.06) and sideways speed (+-0.12); each uses only tray pieces and not more of a kind than the tray holds; an empty board wins none; every line of text has at most 12 words, a known speaker and no exclamation mark. `node docs/design/make-doc.mjs` regenerates this file from `parts/*.md` and the data (the plan pictures `docs/design/img/*.png` were drawn with `render.mjs`).
 
-`node docs/design/measure.mjs` (about 2 minutes) writes `measure.json`: how open each puzzle is (random layouts that win, forgiving neighbours) and the necessity tests (the same search with a piece kind taken out of the tray, and with one small drop instead of two). Moss, the springy leaf and the log are needed (0 layouts found without them); the wheel is needed in puzzle 14 (0) and puzzle 15 (0) and has a fiddly leaf-only fluke in puzzle 13 (2 layouts); the single small drop has one fluke in puzzle 11. Flukes are left in: they are real physics, and a child who finds one has earned it.
+`node docs/design/measure.mjs` (about 2 minutes) writes `measure.json`: how open each puzzle is (random layouts that win, forgiving neighbours) and the necessity tests (the same search with a piece kind taken out of the tray, and with one small drop instead of two). Moss, the springy leaf and the log are needed (0 layouts found without them); the wheel is needed in puzzle 14 (0) and puzzle 15 (0) and has a fiddly leaf-only fluke in puzzle 13 (2 layouts; a random search finds a few more, about one in 8 000 random layouts); the single small drop has one fluke in puzzle 11. Flukes are left in: they are real physics, and a child who finds one has earned it. The game is honest about them: a puzzle that exists to teach a piece (`uses` in `puzzles.mjs`) and is won without it says "It drinks. Your own way works too." instead of its success line, and does not teach the chapter idea afterwards (`usesIdea` in `rules.js`). Round 1 widened the mouths of the fern, the nest fern and the bromeliad and put the better stored path first for The Bank; the moss is still needed there except for two flukes (the hill climb finds 2 layouts without it) and the share of forgiving neighbours rose from 7 to 29 per cent.
 
 The search that found the layouts (`search.mjs`: random placement, hill climbing with `score`, `prune` to remove unneeded pieces, `curate.mjs` to store two) is kept so a changed number can be re-checked. If a constant in `sim.mjs` is changed (gravity, a friction, a lever stop) re-run `curate.mjs <id>` for every puzzle and read `verify.mjs`.
 
@@ -1110,3 +1113,32 @@ Written after the game was built from this specification. Each item says what th
 * Looked at in screenshots in both orientations: the title, the prologue panels, the play scene of every chapter, the guessing stones, the success scene, the three resting scenes (the third is the natural pause: Pip thinking, the line "Pip is yawning...", Home beside the three buttons), the ending panels, the Forest, the picker, New game, the grown-ups note, free play. The input paths were exercised by script: tap-tap, a touch-type drag (the piece sits 0.8 to 1 unit above the finger), Undo, Pick up, dragging a piece back onto the basket, the twist handle, a free-play run with a dew leaf, a seedling and a leaf, a curled plant, its card and **Give it a gentle drop**.
 * The layout test accepts a smaller board scale where the viewport leaves less room: 33 px per unit on a phone (29 in free play, which needs a third row of controls) and 54 on an iPad with 44 px side insets (60 without insets).
 * The hub tone `dew` is for the studio hub to colour; this repo has no tone map.
+
+## 12. Review, round 1: what changed and what was not changed
+
+Two critics reviewed the finished build. Every finding was reproduced; this is what happened to each.
+
+### 12.1 Fixed
+
+* **Picker and kapok taps.** The empty canopy strip and the picker grid were direct children of `.ui`, where `.ui > * { pointer-events: auto }` made them swallow taps: puzzle 3 could not be opened and the Great Kapok could not be reached. The containers are now `pointer-events: none` and only their buttons take taps; the kapok has a tap area of its own (`kapokRect`, the trunk) and `hookState().plants` reports a point on it which no other plant would catch.
+* **The false moss line.** The stall line is chosen by what the drop rests on (the segment in `drop.on.mat`): moss, a hard surface (stone, wood), or a flat leaf each have a true line.
+* **A drop that sits on a lip.** `watchStill` in `play.js`: if no live drop has moved faster than 0.15 u/s for 4 s, the drops soak in (the same `sink` as before, so a guess resolves too) and the run ends; the Let it go back pod pulses after 2 s of stillness. `sim.js` is unchanged.
+* **A way out.** A **Forest** pod in every puzzle and in free play (left column in landscape, second pod of the top row in portrait). Free play reaches the story through the Forest's Go on pod.
+* **Hints.** Hint 1 and hint 2 ring the piece the line talks about (`HINT1_KIND`), hint 2 names it ("Pip shows one springy leaf"), Pip hops toward it and Audrey points, and the ghost is drawn at 80 per cent with a moving dashed ring.
+* **The first leaf.** In puzzles 1 to 3, after 6 quiet seconds the right basket tile gently pulses; at the 25 s hop a ghost of the first leaf drifts from the tile to its place once.
+* **Guessing.** A **Not yet** pod backs out of the stone screen; a drop that sinks on a ledge now resolves the guess.
+* **Mending.** The mend line is spoken, and the success line waits 2.6 s behind it.
+* **Ending.** Continue after the story leads to the ending (all fifteen woken and not yet seen) or the resting scene (seen); the resting scene's speech leaf stops short of Calm.
+* **Picker labels and the seedling switch** (it names its current state: "Any drop" or "Gentle"); the phone speaker is 64 px.
+* **Layout.** See 3.1: the board is 11 per cent wider, the soil band under it is 14 per cent of the height, the speech sits in a band on top, Audrey is 28 per cent of the height and Pip stands beside her, free play keeps its slots and Clear in the speech band.
+* **Art.** The light of the hour (`paintLight`: a low gold sun for dawn, a morning shaft, a hard top light with dark edges for noon, amber from the right for the afternoon), a darker, crisper middle layer, the plate behind the board halved in blur and veil, pieces with a contact shadow; the dewdrop drawn 2.15 x its physical size with a halo, a dark rim, a caustic crescent and a streak that fades over 0.42 s, ripples, droplets and a glint on every landing and a leaf that bends 1.5 to 5 degrees and springs back; sleepers drawn 140 to 170 px across on dry earth that droop until they drink; Audrey redrawn (face, ears, lashes, freckles, hands with fingers, leaf dress with veins, a fuller ponytail, rim light, ten poses including crouching, pointing and the basket); Pip with a wet gloss; the Forest redrawn (next point); the prologue's first picture (plates of cracked earth, wilted leaves) and a slow push-in on every panel; a hanging chapter sign with a painted medallion; the title with sun shafts and a mossy log; a paper page for grown-ups; speech leaves in three looks (dew, bark, glass); Let it fall as a glass drop; a free-play canopy of its own.
+* **The Forest.** Two limbs (bark, moss, ferns, vines; `LIMBS` in `species.js`) carry the seven epiphytes, nine ground plants stand in three rows (far, middle, near) with atmospheric haze on the far ones, the floor is a hazy far hill, a middle bank and near soil with roots, sleepers that have not drunk are small dry seed-mounds (or a moss pad with a seed on a limb), the Great Kapok is a pale ghost until it drinks, the light is the chapter's hour, fireflies drift over the floor once four are awake. `test/forest.test.js` checks that no two sleepers overlap and that none stands where Audrey, Pip, the buttons or the speech leaf are, in both orientations.
+
+### 12.2 Not changed, and why
+
+* **"The prologue is five identical screens."** Wrong: the five panels are five different pictures (the dry floor, Audrey beside a ladybird on a huge leaf, Pip with one eye open, the bead growing, the drop and the seedling), as `docs/design/parts/06-art.md` says. The critic's script most likely did not advance past the first. The first picture was weak, though, and was redrawn.
+* **"Undo is spoken when the stack is empty."** Wrong: `doUndo` returns before it says anything when there is nothing to undo (the undo sound still plays).
+* **"Listeners creep by two per replay."** Not reproduced: after a forced garbage collection the count is flat over eight replays (91 listeners, 238 nodes).
+* **"Free play needs a Story pod."** Free play has the Forest pod and the Forest has Go on, two taps to the story; a sixth pod in the left column would stand on Audrey.
+* **One scoop.** The leaf-only layouts are real physics and stay (see the appendix), but the game no longer says something untrue about them.
+* **The first-drop and over-the-root ladder.** The first is intentionally open; the second was widened.
