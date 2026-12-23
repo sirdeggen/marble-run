@@ -72,6 +72,7 @@ export function paintWorld(ctx, W, H, o) {
     drawSoft(ctx, silhouetteLayer(W, H, { kind: 'leaf', colors: ['#F2FF9A', '#C8F26A'], n: Math.round(9 * area), len0: 170 * S, len1: 320 * S, y0: H * 0.0, y1: H * 0.42, k: 5, seed: seed + 6, spread: 3, glow: 0.3 }), 0, 0, W, H);
     ctx.restore();
   }
+  if (o.flavor === 1) dryMidground(ctx, W, H, S, hr, seed);
   if (o.flavor === 2) bank(ctx, W, H, S, hr, seed);
   if (o.flavor === 4) fallenLog(ctx, W, H, S, hr, seed);
   if (o.flavor === 5) kapokTrunk(ctx, W, H, S, hr, seed);
@@ -89,6 +90,77 @@ export function paintWorld(ctx, W, H, o) {
   else shafts(ctx, W, H, { color: hr.shaft[0], alpha: hr.shaft[1] * 0.7, skew: hr.shaft[2], seed: seed + 4, count: 2 });
   bokeh(ctx, W, H, { seed: seed + 9, n: Math.round(24 * area), alpha: hr.night ? 0.5 : 1, color: hr.night ? [200, 230, 150] : [255, 245, 170] });
   if (o.board) setPieces(ctx, W, H, S, hr, o);
+}
+
+/**
+ * The dry floor's middle distance: hazy trunks of the nearer trees (darker and crisper than the far ones), lianas hanging between them,
+ * and two low mist layers. The trunks sit mostly at the sides and the middle ones are pale and soft, so the play pieces stay clear.
+ */
+function dryMidground(ctx, W, H, S, hr, seed) {
+  const r = rng(seed + 31);
+  const trunkSpecs = [[0.07, 1.15, 1, 1], [0.27, 0.85, 0.85, 2.5], [0.52, 0.6, 0.5, 5], [0.74, 0.9, 0.85, 2.5], [0.93, 1.2, 1, 1]];
+  for (const [fx, wd, alpha, blur] of trunkSpecs) {
+    const x = W * fx + (r() - 0.5) * 30 * S;
+    const w = (58 + r() * 26) * S * wd;
+    const base = H * (0.74 + r() * 0.05);
+    const layer = blurred((c) => {
+      const gg = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      gg.addColorStop(0, '#2A2010');
+      gg.addColorStop(0.5, '#54442A');
+      gg.addColorStop(0.82, '#8E7440');
+      gg.addColorStop(1, '#CDB06A');
+      c.fillStyle = gg;
+      c.beginPath();
+      c.moveTo(x - w * 0.46, -10);
+      c.lineTo(x + w * 0.46, -10);
+      c.lineTo(x + w * 0.54, base * 0.7);
+      c.quadraticCurveTo(x + w * 0.62, base * 0.95, x + w * 1.15, base + 20 * S);
+      c.lineTo(x - w * 1.15, base + 20 * S);
+      c.quadraticCurveTo(x - w * 0.62, base * 0.95, x - w * 0.54, base * 0.7);
+      c.closePath();
+      c.fill();
+      // bark furrows and a few knots
+      c.strokeStyle = 'rgba(30,22,8,.35)'; c.lineWidth = 2 * S;
+      for (let i = 0; i < 9; i += 1) {
+        const bx = x + (r() - 0.5) * w * 0.8;
+        c.beginPath(); c.moveTo(bx, base * (0.05 + r() * 0.2)); c.bezierCurveTo(bx + 6 * S, base * 0.35, bx - 6 * S, base * 0.55, bx + (r() - 0.5) * 10 * S, base * (0.65 + r() * 0.2)); c.stroke();
+      }
+      c.fillStyle = 'rgba(40,30,12,.4)';
+      c.beginPath(); c.ellipse(x - w * 0.12, base * 0.42, 7 * S, 12 * S, 0, 0, TAU); c.fill();
+    }, W, H, blur);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    drawSoft(ctx, layer, 0, 0, W, H);
+    ctx.restore();
+  }
+  // lianas: a few thin hanging vines, each with a row of small tired leaves
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [fx, len] of [[0.19, 0.5], [0.4, 0.34], [0.62, 0.4], [0.82, 0.55]]) {
+    const x = W * fx + (r() - 0.5) * 20 * S;
+    const sway = (r() - 0.5) * 70 * S;
+    ctx.strokeStyle = 'rgba(70,56,26,.6)'; ctx.lineWidth = 3.2 * S;
+    ctx.beginPath(); ctx.moveTo(x, -10); ctx.bezierCurveTo(x + sway, H * len * 0.35, x - sway * 0.7, H * len * 0.7, x + sway * 0.3, H * len); ctx.stroke();
+    ctx.strokeStyle = 'rgba(214,190,120,.5)'; ctx.lineWidth = 1.2 * S;
+    ctx.beginPath(); ctx.moveTo(x + 2 * S, -10); ctx.bezierCurveTo(x + sway + 2 * S, H * len * 0.35, x - sway * 0.7 + 2 * S, H * len * 0.7, x + sway * 0.3 + 2 * S, H * len); ctx.stroke();
+    for (let i = 1; i <= 7; i += 1) {
+      const t = i / 8; const m = 1 - t;
+      const px = m * m * m * x + 3 * m * m * t * (x + sway) + 3 * m * t * t * (x - sway * 0.7) + t * t * t * (x + sway * 0.3);
+      const py = m * m * m * -10 + 3 * m * m * t * (H * len * 0.35) + 3 * m * t * t * (H * len * 0.7) + t * t * t * (H * len);
+      ctx.save(); ctx.translate(px, py); ctx.rotate((i % 2 ? 1 : -1) * 0.9 + 1.2);
+      litLeaf(ctx, { len: 26 * S, wid: 11 * S, seed: i + 3, shadow: false, deep: '#6A5A2A', mid: '#9A8A48', lit: '#D8C27A', veins: 0, wet: false, tip: 0.2 });
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  // two layers of low mist drifting between the trunks
+  for (const [cy, a, k] of [[0.5, 0.26, 18], [0.66, 0.3, 22]]) {
+    const layer = blurred((c) => {
+      c.fillStyle = hr.mist[0];
+      for (let i = 0; i < 9; i += 1) { c.beginPath(); c.ellipse(W * (i / 8) + (r() - 0.5) * 80 * S, H * cy + (r() - 0.5) * 26 * S, (130 + r() * 110) * S, (16 + r() * 18) * S, 0, 0, TAU); c.fill(); }
+    }, W, H, k);
+    ctx.save(); ctx.globalAlpha = a; drawSoft(ctx, layer, 0, 0, W, H); ctx.restore();
+  }
 }
 
 /** What makes each chapter its own place: drawn crisp at the two sides of the board, so the middle stays calm. */
