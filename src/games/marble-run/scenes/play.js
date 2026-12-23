@@ -196,7 +196,7 @@ export function createPlay(G, args) {
     const bd = L.board;
     place(card, { x: bd.x + bd.w * 0.12, y: bd.y + bd.h * 0.03, w: bd.w * 0.76, h: bd.h * 0.2 });
     place(stones, { x: bd.x, y: L.portrait ? bd.y + bd.h + 10 : bd.y + bd.h + 8, w: bd.w, h: 64 });
-    place(signEl, { x: bd.x + bd.w * 0.2, y: bd.y + bd.h * 0.12, w: bd.w * 0.6, h: bd.h * 0.3 });
+    place(signEl, { x: bd.x + bd.w * 0.5 - Math.min(bd.w * 0.34, 250), y: bd.y + bd.h * 0.075, w: Math.min(bd.w * 0.68, 500), h: Math.min(bd.h * 0.2, 112) });
     board.setAttribute('aria-label', describe());
     layoutStones();
     updateVisibility();
@@ -1425,7 +1425,7 @@ export function createPlay(G, args) {
     else if (firstOfChapter && !woken()) {
       S.signUp = true;
       const hourName = hr.name;
-      signEl.innerHTML = `<div class="n">Chapter ${puzzle.chapter}</div><div class="t">${chapterDef.title}</div><div class="hr">${hourName}</div>`;
+      signEl.innerHTML = signHTML(puzzle.chapter, chapterDef.title, hourName);
       signEl.classList.remove('hidden', 'lift');
       G.sounds.sign();
       G.say(chapterDef.intro[0].id);
@@ -1478,6 +1478,18 @@ export function createPlay(G, args) {
     resize() { layoutAll(); G.markPieces(); },
     get S() { return S; },
   };
+}
+
+const SIGN_ICON = {
+  1: '<path d="M8 50C12 30 24 14 46 8" fill="none" stroke="#2F7A3A" stroke-width="3" stroke-linecap="round"/><g fill="#4DB070"><ellipse cx="14" cy="38" rx="9" ry="3.4" transform="rotate(-30 14 38)"/><ellipse cx="22" cy="28" rx="9" ry="3.4" transform="rotate(-42 22 28)"/><ellipse cx="32" cy="20" rx="9" ry="3.4" transform="rotate(-58 32 20)"/><ellipse cx="22" cy="40" rx="8" ry="3" transform="rotate(20 22 40)"/><ellipse cx="32" cy="30" rx="8" ry="3" transform="rotate(8 32 30)"/><ellipse cx="42" cy="22" rx="7" ry="3" transform="rotate(-8 42 22)"/></g>',
+  2: '<ellipse cx="28" cy="42" rx="22" ry="11" fill="#7A8A8C"/><path d="M8 40C14 24 42 24 48 40C40 34 16 34 8 40Z" fill="#6FB84A"/><g fill="#BFE86A"><circle cx="16" cy="34" r="3"/><circle cx="26" cy="31" r="3.4"/><circle cx="37" cy="33" r="3"/></g>',
+  3: '<circle cx="28" cy="28" r="11" fill="#FFE27A"/><g stroke="#FFD04A" stroke-width="3.4" stroke-linecap="round"><path d="M28 6v7M28 43v7M6 28h7M43 28h7M12 12l5 5M39 39l5 5M44 12l-5 5M17 39l-5 5"/></g>',
+  4: '<rect x="4" y="18" width="40" height="22" rx="9" fill="#8A5E38"/><ellipse cx="44" cy="29" rx="7" ry="11" fill="#C99A62"/><ellipse cx="44" cy="29" rx="3.4" ry="6" fill="none" stroke="#7A4E2A" stroke-width="1.6"/><path d="M8 24h26M8 32h22" stroke="#5A3A24" stroke-width="1.6" stroke-linecap="round"/><path d="M12 18c4-8 10-8 12 0" fill="#6FB84A"/>',
+  5: '<circle cx="28" cy="28" r="17" fill="none" stroke="#D8B070" stroke-width="4"/><g stroke="#D8B070" stroke-width="3.4" stroke-linecap="round"><path d="M28 11v34M11 28h34M16 16l24 24M40 16L16 40"/></g><circle cx="28" cy="28" r="5" fill="#8A5E38"/><path d="M44 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFF2A8"/>',
+};
+/** The chapter sign: a plank hung by vines from two leaves, a painted medallion of the chapter's place, carved letters. */
+function signHTML(n, title, hour) {
+  return `<i class="rope l"></i><i class="rope r"></i><svg class="hook l" viewBox="0 0 40 30" aria-hidden="true"><path d="M2 26C6 8 26 2 38 6C30 14 20 24 2 26Z" fill="#3FA070" stroke="#0F5A40" stroke-width="1.4"/><path d="M5 24C16 16 26 10 36 7" stroke="#C2EC6A" stroke-width="1.2" fill="none"/></svg><svg class="hook r" viewBox="0 0 40 30" aria-hidden="true"><path d="M38 26C34 8 14 2 2 6C10 14 20 24 38 26Z" fill="#3FA070" stroke="#0F5A40" stroke-width="1.4"/><path d="M35 24C24 16 14 10 4 7" stroke="#C2EC6A" stroke-width="1.2" fill="none"/></svg><div class="plank"><svg class="med" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#0E4A3A" stroke="#E8C878" stroke-width="3"/><g transform="translate(0 0)">${SIGN_ICON[n] || SIGN_ICON[1]}</g></svg><div class="tx"><div class="n">Chapter ${n}</div><div class="t">${title}</div><div class="hr">${hour}</div></div></div>`;
 }
 
 function PUZZLE_FIRST(puzzle) {

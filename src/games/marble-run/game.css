@@ -64,12 +64,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .wipe { position: absolute; inset: 0; z-index: 50; display: none; overflow: hidden; pointer-events: auto; }
 
 /* the chapter sign, the species card, the guessing stones */
-.chsign { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #FFF7C8; z-index: 5;
-  background: linear-gradient(160deg, rgba(20, 110, 70, .95), rgba(8, 60, 48, .95)); border: 4px solid #A8DB58; border-radius: 40% 12% 40% 12%; box-shadow: 0 14px 24px rgba(0, 30, 25, .5), inset 0 0 0 2px rgba(255, 255, 200, .25);
-  animation: signdrop .6s cubic-bezier(.3, 1.5, .5, 1) both; pointer-events: none; transform-origin: 50% 0; }
-.chsign .n { font: 800 22px 'Grandstander'; color: #C2EC6A; }
-.chsign .t { font: 800 clamp(30px, 4.4vw, 46px)/1.05 'Grandstander'; text-shadow: 0 3px 0 #0A3B3A, 0 0 14px rgba(255, 255, 160, .4); padding: 0 24px; }
-.chsign .hr { font: 700 20px 'Andika'; color: #F5FFE6; opacity: .9; }
+.chsign { position: absolute; z-index: 5; color: #FFF7C8; animation: signdrop .7s cubic-bezier(.3, 1.5, .5, 1) both; pointer-events: none; transform-origin: 50% 0; }
+.chsign .plank { position: absolute; left: 0; right: 0; bottom: 0; top: 22px; display: flex; align-items: center; gap: 14px; padding: 8px 22px 8px 12px; border-radius: 14px 30px 14px 30px;
+  background: repeating-linear-gradient(92deg, rgba(60, 30, 10, .0) 0 9px, rgba(60, 30, 10, .16) 9px 10px, rgba(255, 220, 160, .05) 10px 18px), linear-gradient(180deg, #A9783F 0%, #7A5230 55%, #4E3019 100%);
+  border: 3px solid #3B2412; box-shadow: 0 14px 22px rgba(0, 25, 20, .5), inset 0 2px 0 rgba(255, 226, 170, .45), inset 0 -4px 8px rgba(30, 14, 4, .5); }
+.chsign .med { flex: none; width: 66px; height: 66px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.chsign .tx { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.chsign .n { font: 800 18px/1 'Grandstander'; color: #D8F27A; text-shadow: 0 2px 0 #2A1608; letter-spacing: .04em; }
+.chsign .t { font: 800 clamp(26px, 3.6vw, 40px)/1.05 'Grandstander'; color: #FFF0B8; text-shadow: 0 2px 0 #2A1608, 0 0 10px rgba(255, 220, 120, .3); }
+.chsign .hr { font: 700 18px/1.1 'Andika'; color: #F3E3BE; opacity: .95; text-shadow: 0 1px 0 #2A1608; }
+.chsign .rope { position: absolute; top: 4px; width: 3px; height: 30px; background: linear-gradient(90deg, #2E7A3A, #7DCB52); border-radius: 2px; }
+.chsign .rope.l { left: 18%; } .chsign .rope.r { right: 18%; }
+.chsign .hook { position: absolute; top: -6px; width: 36px; height: 27px; } .chsign .hook.l { left: calc(18% - 18px); } .chsign .hook.r { right: calc(18% - 18px); }
 .chsign.lift { animation: signlift .5s ease-in both; }
 @keyframes signdrop { 0% { transform: translateY(-120%) rotate(-3deg); } 70% { transform: translateY(4%) rotate(1deg); } 100% { transform: none; } }
 @keyframes signlift { to { transform: translateY(-140%) rotate(2deg); opacity: 0; } }
@@ -121,7 +127,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .phone .pod:not(.big):not(.tile) .w { font-size: 15px; }
 .phone .speech .line { font-size: 24px; line-height: 1.12; }
 .phone .speech .spk { width: 64px; height: 64px; }
-.phone .chsign .t { font-size: 26px; }
+.phone .chsign .t { font-size: 24px; } .phone .chsign .med { width: 52px; height: 52px; }
 
 .pod.primary .sleeper { position: absolute; left: 10px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); border-radius: 50%; box-shadow: 0 0 0 2px #D9FF9E; }
 .pod.primary.has { padding-left: 52px; }
@@ -135,3 +141,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 
 .pcell { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .plabel { font: 800 16px/1.05 'Grandstander', sans-serif; color: #F5FFE6; text-align: center; text-shadow: 0 1px 0 #06362B, 0 2px 6px rgba(0, 40, 30, .7); max-width: 150px; }
+
+.stage.push canvas.bg, .stage.push canvas.live, .stage.push .fgwrap { animation: pushin 16s ease-out forwards; transform-origin: 50% 62%; }
+@keyframes pushin { from { transform: scale(1); } to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .stage.push canvas.bg, .stage.push canvas.live, .stage.push .fgwrap { animation: none; } }

@@ -30,6 +30,10 @@ export function createStory(G, { kind }) {
     G.say(p.id, { who: p.who });
     live.set(i);
     G.paintBg();
+    // a slow push-in on every picture (off when motion is reduced)
+    const el = G.stage.el;
+    el.classList.remove('push');
+    if (!G.reduced) { void el.offsetWidth; el.classList.add('push'); }
   }
   function advance() {
     if (G.changing) return;
@@ -49,7 +53,7 @@ export function createStory(G, { kind }) {
     foreground: () => live.foreground(i),
     live: (ctx, dt, t) => live.draw(ctx, dt, t),
     start() { layout(); show(); G.sounds.setBedHour(kind === 'prologue' ? 'dawn' : 'rain'); },
-    destroy() { G.stage.input.onpointerdown = null; live.destroy(); },
+    destroy() { G.stage.input.onpointerdown = null; G.stage.el.classList.remove('push'); live.destroy(); },
     hookState: () => ({ panel: i }),
     hookScene: () => kind,
     setLine: (l) => speech.set(l),

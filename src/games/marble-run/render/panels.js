@@ -63,30 +63,81 @@ function clouds(ctx, W, H, hour, alpha) {
   ctx.save(); ctx.globalAlpha = alpha; drawSoft(ctx, c, 0, 0, W, H); ctx.restore();
 }
 
+
+/** Plates of dry earth in perspective: each plate has a lit edge on its upper left and a dark crack along the rest. */
+function crackedEarth(ctx, W, H, gy, seed, S) {
+  const r = rng(seed);
+  const g = ctx.createLinearGradient(0, gy, 0, H);
+  g.addColorStop(0, '#B09068'); g.addColorStop(0.35, '#8A6A46'); g.addColorStop(1, '#3A2616');
+  ctx.fillStyle = g; ctx.fillRect(0, gy, W, H - gy);
+  const rows = 9;
+  const yAt = (k) => gy + (H - gy) * Math.pow(k / rows, 1.7);
+  const pts = [];
+  for (let k = 0; k <= rows; k += 1) {
+    const y = yAt(k); const cw = (24 + (k / rows) * 150) * S; const n = Math.ceil(W / cw) + 2;
+    const row = [];
+    for (let c = 0; c < n; c += 1) row.push([(c - 1 + (k % 2) * 0.5) * cw + (r() - 0.5) * cw * 0.5, y + (r() - 0.5) * (yAt(Math.min(rows, k + 1)) - yAt(Math.max(0, k - 1))) * 0.25]);
+    pts.push(row);
+  }
+  for (let k = 0; k < rows; k += 1) {
+    const a = pts[k]; const b = pts[k + 1];
+    const n = Math.min(a.length, b.length) - 1;
+    const depth = k / rows;
+    for (let c = 0; c < n; c += 1) {
+      const q = [a[c], a[c + 1], b[Math.min(b.length - 1, Math.round(c * b.length / a.length) + 1)], b[Math.round(c * b.length / a.length)]];
+      const lg = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
+      const tone = r();
+      lg.addColorStop(0, `rgb(${Math.round(170 - depth * 70 + tone * 22)},${Math.round(136 - depth * 60 + tone * 16)},${Math.round(98 - depth * 44 + tone * 10)})`);
+      lg.addColorStop(1, `rgb(${Math.round(132 - depth * 66)},${Math.round(100 - depth * 56)},${Math.round(70 - depth * 40)})`);
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i += 1) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = `rgba(24,12,5,${0.55 + depth * 0.3})`; ctx.lineWidth = (1.2 + depth * 4.2) * S;
+      ctx.stroke();
+      // the lit rim: the upper left edges of the plate catch the low light
+      ctx.strokeStyle = 'rgba(255,232,185,.38)'; ctx.lineWidth = (0.8 + depth * 1.8) * S;
+      ctx.beginPath(); ctx.moveTo(q[3][0] + 1, q[3][1] + 1.5); ctx.lineTo(q[0][0] + 1, q[0][1] + 1.5); ctx.lineTo(q[1][0], q[1][1] + 1.5); ctx.stroke();
+    }
+  }
+  // a haze at the horizon where the earth meets the pale air
+  const hz = ctx.createLinearGradient(0, gy - 8, 0, gy + (H - gy) * 0.22);
+  hz.addColorStop(0, 'rgba(236,222,196,.6)'); hz.addColorStop(1, 'rgba(236,222,196,0)');
+  ctx.fillStyle = hz; ctx.fillRect(0, gy - 8, W, (H - gy) * 0.3);
+}
+
 export function paintPanel(ctx, W, H, kind, i, G) {
   const S = scaleOf(W, H);
   const portrait = H >= W;
   if (kind === 'prologue') {
     if (i === 0) {
+      // the dry season: a pale sky, wilted leaves, plates of cracked earth with a lit edge and a dark one, dust in the air
       paintWorld(ctx, W, H, { hour: 'dawn', flavor: 1, seed: 71, sunX: W * 0.3, sunY: H * 0.1 });
-      ctx.fillStyle = 'rgba(176,168,150,.42)'; ctx.fillRect(0, 0, W, H);
-      const gy = H * 0.52;
-      const g = ctx.createLinearGradient(0, gy, 0, H);
-      g.addColorStop(0, '#8A6A48'); g.addColorStop(0.4, '#5A3F2B'); g.addColorStop(1, '#2A1A10');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, gy);
-      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, gy + Math.sin(x * 0.01) * 8);
-      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-      cracks(ctx, 0, gy + 6, W, H, 4, 1.1);
-      // drooping seedling stubs
-      const r = rng(9);
-      for (let k = 0; k < 6; k += 1) {
-        const x = W * (0.12 + k * 0.15 + (r() - 0.5) * 0.05); const y = gy + (H - gy) * (0.15 + r() * 0.5); const s = (0.7 + (y - gy) / (H - gy)) * 56 * S;
-        ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#8A9A5A'; ctx.lineWidth = Math.max(3, s * 0.08); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(0, -s * 0.6, s * 0.5, -s * 0.5); ctx.stroke();
-        for (const sd of [-1, 1]) { ctx.save(); ctx.translate(s * 0.4 * (sd > 0 ? 1.2 : 0.4), -s * 0.45); ctx.rotate(sd * 0.5 + 1.2); litLeaf(ctx, { len: s * 0.8, wid: s * 0.3, seed: k + sd + 5, shadow: false, veins: 3, vein: 0.3, wet: false, deep: '#4A5A2A', mid: '#7A8A44', lit: '#B5B86A' }); ctx.restore(); }
+      ctx.fillStyle = 'rgba(196,186,160,.5)'; ctx.fillRect(0, 0, W, H);
+      const gy = H * (portrait ? 0.56 : 0.5);
+      crackedEarth(ctx, W, H, gy, 5, S);
+      // wilted leaves hang from the top corners, brown at their tips
+      const wl = rng(12);
+      for (const [x, y, a, len] of [[-0.02, -0.03, 1.2, 0.5], [0.12, -0.05, 1.45, 0.42], [0.94, -0.03, 1.9, 0.5], [1.02, 0.04, 2.1, 0.4], [0.82, -0.06, 1.7, 0.36]]) {
+        ctx.save(); ctx.translate(W * x, H * y); ctx.rotate(a); ctx.translate(Math.max(W, H) * len * 0.5, 0);
+        litLeaf(ctx, { len: Math.max(W, H) * len, wid: Math.max(W, H) * len * 0.3, seed: Math.floor(wl() * 99), shadow: true, deep: '#2A3A1C', mid: '#6A7A3A', lit: '#B8B466', light: -1, veins: 10, vein: 0.5, wet: false, tip: 0.3 });
         ctx.restore();
       }
+      // drooping seedlings, near ones larger
+      const r = rng(9);
+      for (let k = 0; k < 7; k += 1) {
+        const x = W * (0.08 + k * 0.13 + (r() - 0.5) * 0.05); const y = gy + (H - gy) * (0.18 + r() * 0.55); const s2 = (0.6 + (y - gy) / (H - gy)) * 70 * S;
+        ctx.save(); ctx.translate(x, y); ctx.strokeStyle = '#8A9A5A'; ctx.lineWidth = Math.max(3, s2 * 0.08); ctx.lineCap = 'round';
+        ctx.fillStyle = 'rgba(20,10,4,.35)'; ctx.beginPath(); ctx.ellipse(0, 2, s2 * 0.4, s2 * 0.08, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(0, -s2 * 0.6, s2 * 0.5, -s2 * 0.4); ctx.stroke();
+        for (const sd of [-1, 1]) { ctx.save(); ctx.translate(s2 * 0.4 * (sd > 0 ? 1.2 : 0.4), -s2 * 0.4); ctx.rotate(sd * 0.5 + 1.5); litLeaf(ctx, { len: s2 * 0.8, wid: s2 * 0.3, seed: k + sd + 5, shadow: false, veins: 3, vein: 0.3, wet: false, deep: '#4A5A2A', mid: '#7A8A44', lit: '#B5B86A' }); ctx.restore(); }
+        ctx.restore();
+      }
+      // dust hanging in the low light
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const dg = ctx.createLinearGradient(0, gy - H * 0.14, 0, gy + H * 0.06);
+      dg.addColorStop(0, 'rgba(255,225,180,0)'); dg.addColorStop(0.6, 'rgba(255,225,180,.22)'); dg.addColorStop(1, 'rgba(255,225,180,0)');
+      ctx.fillStyle = dg; ctx.fillRect(0, gy - H * 0.14, W, H * 0.2);
+      ctx.restore();
       finish(ctx, W, H, HOURS.dawn);
     } else if (i === 1) {
       paintWorld(ctx, W, H, { hour: 'morning', flavor: 3, seed: 72 });
