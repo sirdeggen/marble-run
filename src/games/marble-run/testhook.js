@@ -23,6 +23,7 @@ export function installTestHook(G) {
         puzzle: null, chapter: null, signUp: false, running: false, settled: true, solved: false,
         tray: [], placed: [], selected: null, panel: null, solution: [], guess: null, line: G.line || '',
         ...extra,
+        signUp: !!extra.signUp || G.changing,
         woken: PUZZLES.filter((p) => G.save.woken[p.id]).map((p) => p.id),
         hasSave: hasProgress(G.save), saveKey: KEY,
         viewport: { w: G.W, h: G.H },

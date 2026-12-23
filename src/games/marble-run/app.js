@@ -129,12 +129,13 @@ export function mountApp(root, { audio, onHome }) {
         const reduce = G.reduced;
         stage.ui.classList.toggle('calm', reduce);
         G.scene.start?.();
+        G.uncovering = true;
       };
       if (instant || !G.scene || !G.W) { swap(); return; }
       G.changing = true;
       G.sounds.wipe();
       G.hush(900);
-      wipe.run({ W: G.W, H: G.H, dpr: G.dpr, reduced: G.reduced, mid: swap, done: () => { G.changing = false; } });
+      wipe.run({ W: G.W, H: G.H, dpr: G.dpr, reduced: G.reduced, mid: swap, done: () => { G.changing = false; G.uncovering = false; } });
     },
     exit() { store.flush(); onHome?.(); },
   };

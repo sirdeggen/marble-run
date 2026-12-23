@@ -14,6 +14,7 @@ export function createStory(G, { kind }) {
   ui.append(speech.el, skip, home);
   const live = createPanelLive(G, kind);
   let busy = false;
+  let shownAt = -9; // loop time when this picture came: a hasty double tap must not skip a line nobody heard
   function layout() {
     const L = G.layout();
     const B = L.btn;
@@ -27,6 +28,7 @@ export function createStory(G, { kind }) {
   }
   function show() {
     const p = panels[i];
+    shownAt = G.time;
     G.say(p.id, { who: p.who });
     live.set(i);
     G.paintBg();
@@ -36,7 +38,7 @@ export function createStory(G, { kind }) {
     if (!G.reduced) { void el.offsetWidth; el.classList.add('push'); }
   }
   function advance() {
-    if (G.changing) return;
+    if (G.changing || G.time - shownAt < 1.2) return;
     if (i < panels.length - 1) { i += 1; G.sounds.press(); G.hush(200); show(); } else finish();
   }
   function finish() {

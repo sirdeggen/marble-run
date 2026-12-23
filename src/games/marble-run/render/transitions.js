@@ -29,6 +29,7 @@ export function createWipe(host) {
     run({ W, H, dpr, reduced, mid, done }) {
       draw(W, H, dpr);
       el.style.display = 'block';
+      el.style.pointerEvents = 'auto';
       const finish = () => { el.style.display = 'none'; done?.(); };
       if (reduced || !el.animate) {
         el.style.background = '#0A3B3A';
@@ -43,6 +44,7 @@ export function createWipe(host) {
       const a = canvas.animate([{ transform: 'translate(-70%, 52%) rotate(-24deg)' }, { transform: 'translate(0, 0) rotate(-24deg)' }], { duration: 350, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
       a.onfinish = () => {
         mid();
+        el.style.pointerEvents = 'none'; // the leaf is leaving: the new board takes touches already
         const b = canvas.animate([{ transform: 'translate(0, 0) rotate(-24deg)' }, { transform: 'translate(70%, -52%) rotate(-24deg)' }], { duration: 350, easing: 'cubic-bezier(.2,.4,.5,1)', fill: 'forwards' });
         b.onfinish = finish;
       };

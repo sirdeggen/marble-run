@@ -481,7 +481,7 @@ export function createPlay(G, args) {
     return { x: high[0] + dir.x * 0.35, y: high[1] - 0.45, left: !high[2] };
   }
   function boardDown(e) {
-    if (G.changing) return;
+    if (G.changing && !G.uncovering) return;
     if (S.phase === 'success') return;
     if (S.signUp) { liftSign(); e.preventDefault(); return; }
     if (S.guessing) return;

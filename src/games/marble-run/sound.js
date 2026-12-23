@@ -148,12 +148,17 @@ export function createSounds(audio, { now = () => (globalThis.performance ? perf
         g.gain.linearRampToValueAtTime(0.0001, time + 1.68);
         o.connect(g); o2.connect(g); g.connect(dest);
         o.start(time); o2.start(time); o.stop(time + 1.7); o2.stop(time + 1.7);
+        o.onended = () => { o.onended = null; try { o.disconnect(); o2.disconnect(); g.disconnect(); } catch { /* gone */ } if (swell?.o === o) swell = null; };
         swell = { o, o2, g, ctx };
       });
     }),
     stopSwell() {
       if (!swell) return;
-      try { swell.g.gain.cancelScheduledValues(swell.ctx.currentTime); swell.g.gain.setTargetAtTime(0.0001, swell.ctx.currentTime, 0.03); } catch { /* already over */ }
+      try {
+        const t = swell.ctx.currentTime;
+        swell.g.gain.cancelScheduledValues(t); swell.g.gain.setTargetAtTime(0.0001, t, 0.03);
+        swell.o.stop(t + 0.2); swell.o2.stop(t + 0.2); // end the oscillators with the swell, not 1.7 s later
+      } catch { /* already over */ }
       swell = null;
     },
     fall: cue('fall', 100, () => tone({ freq: 1175, dur: 0.08, type: 'sine', gain: 0.04, slideTo: 780 })),

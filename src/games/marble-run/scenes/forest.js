@@ -371,7 +371,8 @@ export function createForest(G, { mode: mode0, chapter, next, ending }) {
       c.restore();
       b.append(cv);
       b.style.width = b.style.height = `${size}px`;
-      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); G.sounds.press(); G.go('play', { puzzleId: p.id }); });
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', () => { G.sounds.press(); G.go('play', { puzzleId: p.id }); }); // on release, so a swipe that starts on a tile opens nothing
       grid.append(h('div', { class: 'pcell' }, b, h('div', { class: 'plabel' }, PUZZLE_LINES[p.id].name)));
     });
   }
