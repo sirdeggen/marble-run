@@ -7,6 +7,7 @@ import { titleLayout } from '../layout.js';
 import { paintPerch } from './board.js';
 import { finish, paintShafts, paintWorld, scaleOf } from './scenes.js';
 import { HOURS } from './palette.js';
+import { plantSprite } from './plants.js';
 
 const FONT = "800 100px Grandstander, 'Andika', sans-serif";
 
@@ -27,7 +28,7 @@ export function titleGeom(W, H, T) {
     : { cx: Math.max(sign.tipX, W * 0.27) + W * 0.03, cy: H * 0.62, len: leafLen, wid: leafLen * 0.4, ang: -0.06 };
   leaf.cx = sign.tipX + (portrait ? 0 : W * 0.01);
   const audrey = portrait ? { x: W * 0.15, y: H * 0.93, s: (H * 0.27) / 100 } : { x: W * 0.12, y: H * 0.9, s: (H * 0.3) / 100 };
-  const pip = { x: leaf.cx - leaf.len * 0.34, y: leaf.cy - leaf.wid * 0.02, s: 1.25 * S };
+  const pip = { x: leaf.cx - leaf.len * 0.34, y: leaf.cy - leaf.wid * 0.02, s: 1.75 * S };
   return { portrait, S, sign, leaf, audrey, pip, sun: { x: W * 0.8, y: H * 0.1 } };
 }
 
@@ -244,6 +245,18 @@ export function paintTitle(ctx, W, H) {
     const lx = T.primary.x - 56 * g.S;
     mossBranch(ctx, g.portrait ? lx : lx, ly, W + 50, ly + 12 * g.S, 34 * g.S, 33);
     for (const [fx, a2] of [[0.78, -0.4], [0.9, 0.3]]) { ctx.save(); ctx.translate(W * fx, ly + 4 * g.S); for (let i = 0; i < 4; i += 1) { ctx.save(); ctx.rotate(-1.57 + (i - 1.5) * 0.4 + a2 * 0.3); ctx.translate(20 * g.S, 0); litLeaf(ctx, { len: 52 * g.S, wid: 15 * g.S, seed: 70 + i, shadow: false, tip: 0.3, veins: 5, vein: 0.45, wet: false, deep: '#0C4B3E', mid: '#1B8F5E', lit: '#9BE060' }); ctx.restore(); } ctx.restore(); }
+  }
+  // warm colour against all the green: an orange heliconia and a pink orchid standing on the log beside the buttons
+  {
+    const T = titleLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 }, { hasSave: true });
+    const ly = T.freePlay.y + T.freePlay.h + 26 * g.S + 6 * g.S;
+    for (const [id, fx, ws] of [['heliconia', g.portrait ? 0.885 : 0.975, 14], ['slipper-orchid', g.portrait ? 0.385 : (T.primary.x - 78) / W, 12]]) {
+      const w = ws * g.S * 1.5; const stem = w * (id === 'heliconia' ? 3.4 : 3.0);
+      const sp = plantSprite(id, w, 1, { stem, tender: false, dpr: 2 });
+      ctx.save(); ctx.shadowColor = 'rgba(0,30,20,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+      ctx.drawImage(sp.canvas, W * fx - sp.ox, ly - stem - sp.oy, sp.w, sp.h);
+      ctx.restore();
+    }
   }
   // the broad leaf the drop falls into
   const lf = g.leaf;

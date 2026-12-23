@@ -165,3 +165,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3B3A; ove
 .pod.fall:hover, .pod.fall:focus-visible { box-shadow: none; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px #FFF2A8) drop-shadow(0 8px 10px rgba(0, 30, 25, .5)); }
 .pod.fall:active, .pod.fall.press { box-shadow: none; }
 .pod.waits { opacity: .55; }
+
+/* the one warm thing among the greens: Begin and Continue glow like a bead of amber in the light */
+.pod.primary { background: linear-gradient(155deg, #FFE28E 0%, #F4AC3E 55%, #C86C1A 100%); color: #3A1A04; box-shadow: inset 3px 3px 0 rgba(255, 250, 215, .7), inset 0 0 0 3px #FFF2A8, 0 0 26px rgba(255, 196, 90, .7), 0 10px 16px rgba(0, 30, 25, .5); animation: amber 3.4s ease-in-out infinite; }
+.pod.primary .w, .pod.primary .sub { text-shadow: 0 1px 0 rgba(255, 246, 205, .75); color: #3A1A04; }
+.pod.primary .ico { filter: drop-shadow(0 1px 0 rgba(255, 246, 205, .8)); }
+.pod.primary .ico * { stroke: #3A1A04; }
+.pod.primary .rib { opacity: .5; }
+@keyframes amber { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+@media (prefers-reduced-motion: reduce) { .pod.primary { animation: none; } }
